@@ -1,0 +1,36 @@
+# Dandroid TV (TCL 55C645K) Conservative Bloat Candidates
+# Target: V8-R51MT02-LF1V903.021315 (Android TV 11, API 30)
+# Audited: 2026-11-22 (read-only live audit on 192.168.86.41:5555)
+#
+# RULES:
+# - Never add Google Play Services/Store/GSF, Backdrop/Ambient, Widevine/DRM,
+#   UK Freeview/DVB/HbbTV, com.tcl.tv, TCL settings/shortcut/input-picker,
+#   voice/Alexa/assistant, IMEs, com.dandroid.tv, or any core dock app.
+# - Stock Google TV launcher (com.google.android.tvlauncher) is intentionally
+#   EXCLUDED here; disable it only manually in Task 8 AFTER Dandroid TV is
+#   verified as the active HOME activity.
+
+# --- TCL Telemetry & Account Sync ---
+com.tcl.bi
+com.tcl.usercenter
+
+# --- TCL Promotional Launchers, Store Demo & Background Daemons ---
+com.tcl.esticker
+com.tcl.waterfall.overseas
+com.tcl.channelplus
+com.tcl.tv.tclhome_passive
+com.tcl.dashboard
+com.tcl.overseasappshow
+com.tcl.partnercustomizer
+com.tcl.messagebox
+com.tcl.notereminder
+com.tcl.browser
+com.tcl.gallery
+
+# --- Preinstalled Promotional 3rd-Party & Unused Google TV Extras ---
+tv.wuaki.apptv
+com.google.android.videos
+com.google.android.play.games
+com.google.android.apps.tachyon
+com.google.android.feedback
+com.google.android.tvrecommendations
