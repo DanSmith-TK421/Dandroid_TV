@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
@@ -23,6 +24,7 @@ import com.dandroid.tv.data.WallpaperStore
 import com.dandroid.tv.databinding.ActivityMainBinding
 import com.dandroid.tv.model.DockAppSpec
 import com.dandroid.tv.model.DockItemId
+import com.dandroid.tv.model.InstalledApp
 import com.dandroid.tv.model.WallpaperConfig
 import com.dandroid.tv.model.WallpaperMode
 import java.text.SimpleDateFormat
@@ -48,6 +50,7 @@ class MainActivity : AppCompatActivity() {
 
     private var currentWallpaperConfig: WallpaperConfig = WallpaperConfig()
     private var activeAppDialog: AlertDialog? = null
+    private var isClosingOverlays: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,8 +92,15 @@ class MainActivity : AppCompatActivity() {
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
+                    val wallpaperOverlay = (0 until binding.overlayHost.childCount)
+                        .map { binding.overlayHost.getChildAt(it) }
+                        .filterIsInstance<WallpaperOverlayView>()
+                        .firstOrNull()
                     when {
-                        binding.overlayHost.visibility == View.VISIBLE -> closeActiveOverlays()
+                        wallpaperOverlay != null && wallpaperOverlay.isQrModalVisible() ->
+                            wallpaperOverlay.closeQrModal()
+                        binding.overlayHost.visibility == View.VISIBLE ->
+                            closeActiveOverlays()
                         binding.vpnPill.isFocused || binding.inputsChip.isFocused ->
                             dockController.focusLastOrDefault()
                         // Home launcher ignores Back at the root dock level.
@@ -139,6 +149,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        isClosingOverlays = true
+        try {
+            closeMountedOverlayChildren()
+        } finally {
+            isClosingOverlays = false
+        }
         wallpaperController.release()
         super.onDestroy()
     }
@@ -150,25 +166,90 @@ class MainActivity : AppCompatActivity() {
     }
 
     internal fun closeActiveOverlays() {
-        activeAppDialog?.dismiss()
-        activeAppDialog = null
+        if (isClosingOverlays) return
+        isClosingOverlays = true
+        try {
+            activeAppDialog?.dismiss()
+            activeAppDialog = null
 
-        val focusWasInOverlay = binding.overlayHost.hasFocus()
-        binding.overlayHost.removeAllViews()
-        binding.overlayHost.visibility = View.GONE
+            val focusWasInOverlay = binding.overlayHost.hasFocus()
+            closeMountedOverlayChildren()
+            binding.overlayHost.visibility = View.GONE
+            binding.homeContent.descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
 
-        val focus = currentFocus
-        if (focusWasInOverlay || focus == null || !focus.isShown) {
-            dockController.focusLastOrDefault()
+            val focus = currentFocus
+            if (focusWasInOverlay || focus == null || !focus.isShown) {
+                dockController.focusLastOrDefault()
+            }
+        } finally {
+            isClosingOverlays = false
         }
     }
 
     internal fun openWallpapersOverlay() {
-        Toast.makeText(this, R.string.msg_wallpapers_placeholder, Toast.LENGTH_SHORT).show()
+        val overlay = WallpaperOverlayView(this)
+        mountOverlay(overlay)
+        overlay.open(
+            store = wallpaperStore,
+            networkMonitor = networkStatusMonitor,
+            onConfigChanged = ::applyWallpaperConfig,
+            onClose = ::closeActiveOverlays
+        )
     }
 
     internal fun openSettingsOverlay() {
-        Toast.makeText(this, R.string.msg_settings_placeholder, Toast.LENGTH_SHORT).show()
+        val overlay = SettingsOverlayView(this)
+        mountOverlay(overlay)
+        overlay.open(
+            catalog = appCatalogRepository,
+            networkMonitor = networkStatusMonitor,
+            inputsComponent = AppCatalogRepository.DEFAULT_INPUTS_COMPONENT,
+            onOpenWallpapers = ::openWallpapersOverlay,
+            onLaunchApp = ::launchInstalledApp,
+            onClose = ::closeActiveOverlays
+        )
+    }
+
+    private fun closeMountedOverlayChildren() {
+        for (i in 0 until binding.overlayHost.childCount) {
+            when (val child = binding.overlayHost.getChildAt(i)) {
+                is WallpaperOverlayView -> child.close()
+                is SettingsOverlayView -> child.close()
+            }
+        }
+        binding.overlayHost.removeAllViews()
+    }
+
+    private fun mountOverlay(overlayView: View) {
+        activeAppDialog?.dismiss()
+        activeAppDialog = null
+
+        val wasClosing = isClosingOverlays
+        isClosingOverlays = true
+        try {
+            closeMountedOverlayChildren()
+        } finally {
+            isClosingOverlays = wasClosing
+        }
+
+        binding.homeContent.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        binding.overlayHost.addView(overlayView)
+        binding.overlayHost.visibility = View.VISIBLE
+    }
+
+    private fun launchInstalledApp(app: InstalledApp) {
+        val intent = (packageManager.getLeanbackLaunchIntentForPackage(app.packageName)
+            ?: packageManager.getLaunchIntentForPackage(app.packageName))
+            ?.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        if (intent != null) {
+            startActivitySafe(intent, app.label)
+        } else {
+            Toast.makeText(
+                this,
+                getString(R.string.msg_launch_failed_fmt, app.label),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
     private fun handleDockClick(id: DockItemId) {

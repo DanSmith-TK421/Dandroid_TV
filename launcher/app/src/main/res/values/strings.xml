@@ -27,4 +27,46 @@
     <string name="action_launch">Launch</string>
     <string name="action_app_info">Android App Info</string>
     <string name="action_uninstall">Uninstall</string>
+
+    <string name="overlay_close">Close</string>
+    <string name="overlay_done">Done</string>
+
+    <string name="wp_title">Wallpapers &amp; Aerial Rotation</string>
+    <string name="wp_subtitle">Choose an offline atmospheric preset or upload photos from your phone over LAN</string>
+    <string name="wp_add_photos_phone">Add Photos from Phone</string>
+    <string name="wp_section_mode">Display Mode</string>
+    <string name="wp_mode_static">Static</string>
+    <string name="wp_mode_rotation">Photo Rotation</string>
+    <string name="wp_section_interval">Rotation Interval</string>
+    <string name="wp_interval_1m">1m</string>
+    <string name="wp_interval_5m">5m</string>
+    <string name="wp_interval_15m">15m</string>
+    <string name="wp_interval_30m">30m</string>
+    <string name="wp_section_presets">Built-in Presets</string>
+    <string name="wp_preset_dark_aurora">Dark Aurora</string>
+    <string name="wp_preset_warm_sunset">Warm Sunset Aerial</string>
+    <string name="wp_preset_deep_horizon">Deep Horizon</string>
+    <string name="wp_section_uploaded">Uploaded Photos</string>
+    <string name="wp_no_uploaded_photos">No uploaded photos yet. Click Add Photos from Phone to transfer JPEG or PNG images.</string>
+    <string name="wp_photo_active">ACTIVE</string>
+    <string name="wp_photo_use">Use</string>
+    <string name="wp_photo_delete">Delete</string>
+    <string name="wp_qr_title">Send Photos from Phone</string>
+    <string name="wp_qr_instructions">Scan with your phone camera or open the URL below on the same Wi-Fi/LAN network.</string>
+    <string name="wp_qr_status_waiting">Upload server running · Waiting for photos…</string>
+    <string name="wp_qr_status_imported_fmt">Imported %1$d photo(s) from phone.</string>
+    <string name="wp_qr_no_lan_warning">No local LAN IPv4 detected · Connect Ethernet or Wi-Fi to upload from phone.</string>
+    <string name="wp_qr_start_failed">Unable to start local photo upload server.</string>
+
+    <string name="settings_title">Settings &amp; All Apps</string>
+    <string name="settings_subtitle">Quick TV controls, live diagnostics, and all installed apps</string>
+    <string name="settings_android_settings">Android System Settings</string>
+    <string name="settings_tv_inputs">TV HDMI Inputs</string>
+    <string name="settings_wallpapers">Wallpapers &amp; QR Upload</string>
+    <string name="settings_default_launcher">Default Launcher</string>
+    <string name="settings_section_diagnostics">System Diagnostics</string>
+    <string name="settings_section_all_apps">All Apps</string>
+    <string name="settings_no_apps">No additional launchable applications found.</string>
+    <string name="diag_no_ip">No IP</string>
+    <string name="diag_summary_fmt">RAM: %1$d MB free / %2$d MB total  ·  %3$s (%4$s)  ·  %5$s  ·  Dandroid TV v%6$s</string>
 </resources>
