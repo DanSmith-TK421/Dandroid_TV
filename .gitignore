@@ -1,0 +1,8 @@
+backups/
+.superpowers/
+launcher/.gradle/
+launcher/**/build/
+launcher/local.properties
+launcher/keystore/
+*.tmb
+*.apk
