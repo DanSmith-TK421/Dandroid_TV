@@ -3,6 +3,7 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $ScriptsDir = Join-Path $RepoRoot "scripts"
 $CommonScript = Join-Path $ScriptsDir "tv-common.ps1"
+$BackupScript = Join-Path $ScriptsDir "tv-backup-and-audit.ps1"
 $DebloatScript = Join-Path $ScriptsDir "tv-debloat.ps1"
 $VerifyApkScript = Join-Path $ScriptsDir "verify-apk-compat.ps1"
 
@@ -245,12 +246,153 @@ function Test-VerifyApkCompatChecksSizeManifestAndAbi {
     }
 }
 
+function Test-AdbRunnerHandlesBenignStderrAndOptionalFailure {
+    $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("dandroid-test-stderr-" + [Guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
+    $origPath = $env:Path
+    try {
+        $binDir = Join-Path $tempDir "bin"
+        $backupRoot = Join-Path $tempDir "backups"
+        New-Item -ItemType Directory -Path $binDir -Force | Out-Null
+
+        $adbMock = @'
+@echo off
+echo %* | findstr /C:"cmd shortcut" >nul
+if %errorlevel%==0 (
+    echo Unknown command: shortcut 1>&2
+    exit /b 1
+)
+echo * daemon started successfully 1>&2
+echo %* | findstr /C:"resolve-activity" >nul
+if %errorlevel%==0 (
+    echo com.google.android.tvlauncher/.MainActivity
+    exit /b 0
+)
+echo %* | findstr /C:"settings list global" >nul
+if %errorlevel%==0 (
+    echo window_animation_scale=1.0
+    echo transition_animation_scale=1.0
+    echo animator_duration_scale=1.0
+    exit /b 0
+)
+echo package:com.tcl.tv
+exit /b 0
+'@
+        Set-Content -Path (Join-Path $binDir "adb.cmd") -Value $adbMock -Encoding ASCII
+
+        $env:Path = "$binDir;$origPath"
+        . $CommonScript
+        $stdoutLines = Invoke-AdbShellCommand -Serial "192.168.86.41:5555" -ShellCommand "pm list packages -e"
+        Assert-True (($stdoutLines -join "`n") -eq "package:com.tcl.tv") "Expected clean stdout without stderr pollution when exit code is 0."
+
+        $optionalLines = @(Invoke-AdbShellCommand -Serial "192.168.86.41:5555" -ShellCommand "cmd shortcut get-default-launcher" -Optional 3>$null)
+        Assert-True ($optionalLines.Count -eq 0) "Expected -Optional ADB failure writing to stderr to return empty array rather than aborting."
+
+        $createdBackupDir = & $BackupScript -Serial "192.168.86.41:5555" -BackupRoot $backupRoot 3>$null
+
+        Assert-True (Test-Path (Join-Path $createdBackupDir "packages-enabled.txt")) "Expected backup script to succeed despite benign ADB stderr and optional shortcut failure."
+        Assert-True (Test-Path (Join-Path $createdBackupDir "restore.ps1")) "Expected restore.ps1 to be created."
+        $restoreText = Get-Content -LiteralPath (Join-Path $createdBackupDir "restore.ps1") -Raw -Encoding UTF8
+        Assert-True ($restoreText -like "*cmd package set-home-activity com.google.android.tvlauncher/.MainActivity*") "Expected restore.ps1 to preserve home activity."
+    }
+    finally {
+        $env:Path = $origPath
+        if (Test-Path $tempDir) { Remove-Item -Recurse -Force $tempDir }
+    }
+}
+
+function Test-DebloatPartialFailurePersistsRolledBackPackages {
+    $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("dandroid-test-partial-" + [Guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
+    $origPath = $env:Path
+    try {
+        $binDir = Join-Path $tempDir "bin"
+        $backupDir = Join-Path $tempDir "backup"
+        New-Item -ItemType Directory -Path $binDir -Force | Out-Null
+        New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
+
+        $adbMock = @'
+@echo off
+echo * daemon notice 1>&2
+echo %* | findstr /C:"com.tcl.exhibit" >nul
+if %errorlevel%==0 (
+    echo Failure [not-installed] 1>&2
+    exit /b 1
+)
+exit /b 0
+'@
+        Set-Content -Path (Join-Path $binDir "adb.cmd") -Value $adbMock -Encoding ASCII
+
+        $pkgFile = Join-Path $tempDir "packages.txt"
+        Set-Content -Path $pkgFile -Value "com.tcl.ocean.instructions`r`ncom.tcl.exhibit" -Encoding UTF8
+
+        $env:Path = "$binDir;$origPath"
+        $threw = $false
+        try {
+            & $DebloatScript -Serial "192.168.86.41:5555" -PackagesFile $pkgFile -BackupDir $backupDir *> $null
+        }
+        catch {
+            $threw = $true
+        }
+
+        Assert-True $threw "Expected tv-debloat.ps1 to throw when second package fails."
+        $restorePath = Join-Path $backupDir "restore.ps1"
+        Assert-True (Test-Path $restorePath) "Expected restore.ps1 to be created even on partial failure."
+        $restoreText = Get-Content -LiteralPath $restorePath -Raw -Encoding UTF8
+        Assert-True ($restoreText -like "*pm enable --user 0 com.tcl.ocean.instructions*") "Expected succeeded package com.tcl.ocean.instructions to be persisted in restore.ps1."
+        Assert-True ($restoreText -notlike "*pm enable --user 0 com.tcl.exhibit*") "Expected failed package com.tcl.exhibit NOT to be persisted in restore.ps1."
+    }
+    finally {
+        $env:Path = $origPath
+        if (Test-Path $tempDir) { Remove-Item -Recurse -Force $tempDir }
+    }
+}
+
+function Test-DebloatAppendHandlesPrefixOverlappingPackages {
+    . $CommonScript
+
+    $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("dandroid-test-prefix-" + [Guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
+    $origPath = $env:Path
+    try {
+        $binDir = Join-Path $tempDir "bin"
+        $backupDir = Join-Path $tempDir "backup"
+        New-Item -ItemType Directory -Path $binDir -Force | Out-Null
+        New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
+
+        Set-Content -Path (Join-Path $binDir "adb.cmd") -Value "@echo off`r`nexit /b 0" -Encoding ASCII
+
+        $restorePath = Join-Path $backupDir "restore.ps1"
+        $initialRestore = New-RestoreScriptContent -DisabledPackages @("com.tcl.appmarket2") -OriginalScales @{} -PreviousHomeActivity ""
+        Set-Content -Path $restorePath -Value $initialRestore -Encoding UTF8
+
+        $pkgFile = Join-Path $tempDir "packages.txt"
+        Set-Content -Path $pkgFile -Value "com.tcl.app" -Encoding UTF8
+
+        $env:Path = "$binDir;$origPath"
+        & $DebloatScript -Serial "192.168.86.41:5555" -PackagesFile $pkgFile -BackupDir $backupDir *> $null
+        & $DebloatScript -Serial "192.168.86.41:5555" -PackagesFile $pkgFile -BackupDir $backupDir *> $null
+
+        $restoreText = Get-Content -LiteralPath $restorePath -Raw -Encoding UTF8
+        Assert-True ($restoreText -match 'pm enable --user 0 com\.tcl\.appmarket2(?=["\s]|$)') "Expected existing com.tcl.appmarket2 entry to remain."
+        $appMatches = [regex]::Matches($restoreText, 'pm enable --user 0 com\.tcl\.app(?=["\s]|$)')
+        Assert-True ($appMatches.Count -eq 1) "Expected com.tcl.app to be appended exactly once (found $($appMatches.Count))."
+    }
+    finally {
+        $env:Path = $origPath
+        if (Test-Path $tempDir) { Remove-Item -Recurse -Force $tempDir }
+    }
+}
+
 $tests = @(
     "Test-DenylistRejectsProtectedPackages",
     "Test-DenylistAllowsBloatCandidates",
     "Test-RestoreScriptContainsAllReversals",
     "Test-DebloatDryRunDoesNotInvokeAdb",
-    "Test-VerifyApkCompatChecksSizeManifestAndAbi"
+    "Test-VerifyApkCompatChecksSizeManifestAndAbi",
+    "Test-AdbRunnerHandlesBenignStderrAndOptionalFailure",
+    "Test-DebloatPartialFailurePersistsRolledBackPackages",
+    "Test-DebloatAppendHandlesPrefixOverlappingPackages"
 )
 
 $failures = 0

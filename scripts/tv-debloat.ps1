@@ -38,52 +38,75 @@ if ($DryRun) {
     return
 }
 
-$adbArgs = if ([string]::IsNullOrWhiteSpace($Serial)) { @() } else { @("-s", $Serial) }
+function Save-DisabledPackagesToRestoreScript {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$TargetBackupDir,
 
-function Invoke-AdbShellMutate {
-    param([Parameter(Mandatory = $true)][string]$Command)
+        [string[]]$DisabledPackages = @()
+    )
 
-    Write-Host "adb shell $Command"
-    $output = & adb @script:adbArgs shell $Command 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        throw "ADB command failed ($LASTEXITCODE): $Command`n$($output | Out-String)"
+    if ($DisabledPackages.Count -eq 0 -or [string]::IsNullOrWhiteSpace($TargetBackupDir)) {
+        return
     }
-}
 
-$disabledPackages = New-Object System.Collections.Generic.List[string]
-foreach ($pkg in $packages) {
-    Invoke-AdbShellMutate -Command "pm disable-user --user 0 $pkg"
-    $disabledPackages.Add($pkg)
-}
-
-foreach ($scale in $scaleSettings) {
-    Invoke-AdbShellMutate -Command "settings put global $($scale.Key) $($scale.Value)"
-}
-
-if (-not [string]::IsNullOrWhiteSpace($BackupDir)) {
-    if (-not (Test-Path -LiteralPath $BackupDir -PathType Container)) {
-        New-Item -ItemType Directory -Path $BackupDir -Force | Out-Null
+    if (-not (Test-Path -LiteralPath $TargetBackupDir -PathType Container)) {
+        New-Item -ItemType Directory -Path $TargetBackupDir -Force | Out-Null
     }
-    $restorePath = Join-Path $BackupDir "restore.ps1"
+
+    $restorePath = Join-Path $TargetBackupDir "restore.ps1"
     if (Test-Path -LiteralPath $restorePath -PathType Leaf) {
         $existing = Get-Content -LiteralPath $restorePath -Raw -Encoding UTF8
+        if ($null -eq $existing) { $existing = "" }
         $toAppend = New-Object System.Collections.Generic.List[string]
-        foreach ($pkg in $disabledPackages) {
-            $enableCmd = "pm enable --user 0 $pkg"
-            if ($existing -notlike "*$enableCmd*") {
+        $seenNew = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+
+        foreach ($pkg in $DisabledPackages) {
+            $trimmed = $pkg.Trim()
+            if ([string]::IsNullOrWhiteSpace($trimmed) -or -not $seenNew.Add($trimmed)) {
+                continue
+            }
+            $enableCmd = "pm enable --user 0 $trimmed"
+            $exactPattern = '(?m)(?:^|["\s])' + [regex]::Escape($enableCmd) + '(?:["\s]|$)'
+            if ($existing -notmatch $exactPattern) {
                 $toAppend.Add("Invoke-AdbShell `"$enableCmd`"")
             }
         }
+
         if ($toAppend.Count -gt 0) {
+            if ($existing.Length -gt 0 -and -not $existing.EndsWith("`n")) {
+                Add-Content -LiteralPath $restorePath -Value "" -Encoding UTF8
+            }
             Add-Content -LiteralPath $restorePath -Value $toAppend -Encoding UTF8
         }
     }
     else {
         $restoreContent = New-RestoreScriptContent `
-            -DisabledPackages $disabledPackages.ToArray() `
+            -DisabledPackages $DisabledPackages `
             -OriginalScales @{} `
             -PreviousHomeActivity ""
         Set-Content -LiteralPath $restorePath -Value $restoreContent -Encoding UTF8
+    }
+}
+
+$disabledPackages = New-Object System.Collections.Generic.List[string]
+try {
+    foreach ($pkg in $packages) {
+        $cmd = "pm disable-user --user 0 $pkg"
+        Write-Host "adb shell $cmd"
+        [void](Invoke-AdbShellCommand -Serial $Serial -ShellCommand $cmd)
+        $disabledPackages.Add($pkg)
+    }
+
+    foreach ($scale in $scaleSettings) {
+        $cmd = "settings put global $($scale.Key) $($scale.Value)"
+        Write-Host "adb shell $cmd"
+        [void](Invoke-AdbShellCommand -Serial $Serial -ShellCommand $cmd)
+    }
+}
+finally {
+    if ($disabledPackages.Count -gt 0 -and -not [string]::IsNullOrWhiteSpace($BackupDir)) {
+        Save-DisabledPackagesToRestoreScript -TargetBackupDir $BackupDir -DisabledPackages $disabledPackages.ToArray()
     }
 }
 

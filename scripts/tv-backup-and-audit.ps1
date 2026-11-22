@@ -7,26 +7,6 @@ param(
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "tv-common.ps1")
 
-$adbArgs = if ([string]::IsNullOrWhiteSpace($Serial)) { @() } else { @("-s", $Serial) }
-
-function Invoke-AdbShellQuery {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$ShellCommand,
-        [switch]$Optional
-    )
-
-    $output = & adb @script:adbArgs shell $ShellCommand 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        if ($Optional) {
-            Write-Warning "Optional ADB query failed ($LASTEXITCODE): $ShellCommand"
-            return @()
-        }
-        throw "ADB query failed ($LASTEXITCODE): $ShellCommand`n$($output | Out-String)"
-    }
-    return $output
-}
-
 function Get-AnimationScalesFromSettings {
     param([string[]]$GlobalSettingsLines)
 
@@ -80,13 +60,13 @@ $queries = @(
 
 $captured = @{}
 foreach ($q in $queries) {
-    $result = Invoke-AdbShellQuery -ShellCommand $q.Command -Optional:($q.Optional)
+    $result = Invoke-AdbShellCommand -Serial $Serial -ShellCommand $q.Command -Optional:($q.Optional)
     $captured[$q.File] = @($result)
     Set-Content -Path (Join-Path $backupDir $q.File) -Value $result -Encoding UTF8
 }
 
-$homeResolve = @(Invoke-AdbShellQuery -ShellCommand "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME")
-$shortcutLauncher = @(Invoke-AdbShellQuery -ShellCommand "cmd shortcut get-default-launcher" -Optional)
+$homeResolve = @(Invoke-AdbShellCommand -Serial $Serial -ShellCommand "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME")
+$shortcutLauncher = @(Invoke-AdbShellCommand -Serial $Serial -ShellCommand "cmd shortcut get-default-launcher" -Optional)
 $defaultHomeContent = @($homeResolve)
 if ($shortcutLauncher.Count -gt 0) {
     $defaultHomeContent += ""

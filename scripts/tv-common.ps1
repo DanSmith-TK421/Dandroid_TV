@@ -210,3 +210,56 @@ function New-RestoreScriptContent {
 
     return ($lines -join "`r`n") + "`r`n"
 }
+
+function Invoke-AdbShellCommand {
+    <#
+    .SYNOPSIS
+        Executes an ADB shell command safely under ErrorActionPreference=Continue so stderr does not abort before checking LASTEXITCODE.
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [string]$Serial = "",
+
+        [Parameter(Mandatory = $true)]
+        [string]$ShellCommand,
+
+        [switch]$Optional
+    )
+
+    $adbArgs = if ([string]::IsNullOrWhiteSpace($Serial)) { @() } else { @("-s", $Serial) }
+    $prevPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $rawOutput = & adb @adbArgs shell $ShellCommand 2>&1
+        $exitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $prevPreference
+    }
+
+    $stdout = New-Object System.Collections.Generic.List[string]
+    $stderr = New-Object System.Collections.Generic.List[string]
+    foreach ($item in @($rawOutput)) {
+        if ($null -eq $item) {
+            continue
+        }
+        if ($item -is [System.Management.Automation.ErrorRecord]) {
+            $stderr.Add($item.ToString())
+        }
+        else {
+            $stdout.Add([string]$item)
+        }
+    }
+
+    if ($exitCode -ne 0) {
+        if ($Optional) {
+            Write-Warning "Optional ADB command failed ($exitCode): $ShellCommand"
+            return [string[]]@()
+        }
+        $allLines = @($stdout.ToArray()) + @($stderr.ToArray())
+        throw "ADB command failed ($exitCode): $ShellCommand`n$($allLines -join "`n")"
+    }
+
+    return [string[]]$stdout.ToArray()
+}
