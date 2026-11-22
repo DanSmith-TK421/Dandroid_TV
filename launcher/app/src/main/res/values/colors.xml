@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_obsidian_deep">#060911</color>
+    <color name="bg_obsidian_card">#0F172A</color>
+    <color name="bg_obsidian_elevated">#1E293B</color>
+
+    <color name="accent_cyan_bright">#67E8F9</color>
+    <color name="accent_cyan">#38BDF8</color>
+    <color name="accent_cyan_soft">#7DD3FC</color>
+    <color name="accent_indigo">#6366F1</color>
+
+    <color name="text_primary_light">#F8FAFC</color>
+    <color name="text_secondary_light">#CBD5E1</color>
+    <color name="text_muted_light">#94A3B8</color>
+
+    <color name="vpn_emerald">#34D399</color>
+    <color name="vpn_emerald_text">#6EE7B7</color>
+
+    <color name="glass_border_subtle">#33FFFFFF</color>
+    <color name="glass_border_focus">#EBFFFFFF</color>
+</resources>

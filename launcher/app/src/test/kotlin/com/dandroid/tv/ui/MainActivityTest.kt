@@ -1,0 +1,265 @@
+package com.dandroid.tv.ui
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.view.View
+import android.webkit.WebView
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.dandroid.tv.R
+import com.dandroid.tv.data.WallpaperStore
+import com.dandroid.tv.model.BuiltinPreset
+import com.dandroid.tv.model.DockItemId
+import com.dandroid.tv.model.RotationInterval
+import com.dandroid.tv.model.WallpaperConfig
+import com.dandroid.tv.model.WallpaperMode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowLooper
+import org.robolectric.shadows.ShadowToast
+import java.io.ByteArrayOutputStream
+import java.nio.file.Files
+import java.util.concurrent.TimeUnit
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [30])
+class MainActivityTest {
+
+    private lateinit var context: Context
+
+    @Before
+    fun setUp() {
+        context = RuntimeEnvironment.getApplication()
+    }
+
+    @Test
+    fun onCreate_showsHybridBrandingVpnPillInputsChipAndHidesM2HomeSlot() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+
+        val brandMark = activity.findViewById<View>(R.id.brandMark)
+        val wordmarkPrimary = activity.findViewById<TextView>(R.id.brandWordmarkPrimary)
+        val wordmarkSecondary = activity.findViewById<TextView>(R.id.brandWordmarkSecondary)
+        val vpnPill = activity.findViewById<View>(R.id.vpnPill)
+        val networkChip = activity.findViewById<View>(R.id.networkChip)
+        val inputsChip = activity.findViewById<View>(R.id.inputsChip)
+        val homeChipSlot = activity.findViewById<View>(R.id.homeChipSlot)
+
+        assertEquals(View.VISIBLE, brandMark.visibility)
+        assertEquals(View.VISIBLE, wordmarkPrimary.visibility)
+        assertEquals("DANDROID", wordmarkPrimary.text.toString())
+        assertEquals(View.VISIBLE, wordmarkSecondary.visibility)
+        assertEquals("TV", wordmarkSecondary.text.toString())
+        assertEquals(View.VISIBLE, vpnPill.visibility)
+        assertEquals(View.VISIBLE, networkChip.visibility)
+        assertEquals(View.VISIBLE, inputsChip.visibility)
+        assertEquals(View.GONE, homeChipSlot.visibility)
+    }
+
+    @Test
+    fun missingAppLaunch_showsToastWithoutCrashing() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val dockContainer = activity.findViewById<LinearLayout>(R.id.dockContainer)
+
+        val pxplayTile = (0 until dockContainer.childCount)
+            .map { dockContainer.getChildAt(it) }
+            .firstOrNull { it.tag == DockItemId.PXPLAY }
+        assertNotNull("PXPlay tile should be present in dock", pxplayTile)
+
+        pxplayTile!!.performClick()
+
+        val latestToast = ShadowToast.getTextOfLatestToast()
+        assertFalse("Expected graceful Toast when app is missing", latestToast.isNullOrBlank())
+
+        val lunaTile = (0 until dockContainer.childCount)
+            .map { dockContainer.getChildAt(it) }
+            .firstOrNull { it.tag == DockItemId.LUNA }
+        assertNotNull("Luna tile should be present in dock", lunaTile)
+
+        lunaTile!!.performClick()
+        assertFalse("Expected graceful Toast when Luna is missing", ShadowToast.getTextOfLatestToast().isNullOrBlank())
+    }
+
+    @Test
+    fun onStop_pausesWallpaperRotationAndClosesActiveOverlays() {
+        WallpaperStore(context).saveConfig(
+            WallpaperConfig(
+                mode = WallpaperMode.ROTATION,
+                interval = RotationInterval.ONE_MIN,
+                selectedPreset = BuiltinPreset.WARM_SUNSET,
+                selectedPhotoId = null
+            )
+        )
+
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+
+        assertTrue("Expected wallpaper rotation to be active after start()", activity.wallpaperController.isRotating)
+
+        val overlayHost = activity.findViewById<FrameLayout>(R.id.overlayHost)
+        val dummyOverlayChild = Button(activity).apply {
+            isFocusable = true
+            isFocusableInTouchMode = true
+        }
+        overlayHost.addView(dummyOverlayChild)
+        overlayHost.visibility = View.VISIBLE
+        dummyOverlayChild.requestFocus()
+
+        controller.pause().stop()
+
+        assertFalse("Expected wallpaper rotation handler to be stopped in onStop()", activity.wallpaperController.isRotating)
+        assertEquals(View.GONE, overlayHost.visibility)
+        assertFalse("Focus must not stay trapped inside GONE overlayHost", dummyOverlayChild.isFocused)
+    }
+
+    @Test
+    fun onNewIntent_homeIntentClosesOverlaysAndRefocusesTivimate_whileOnResumeRetainsFocus() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val inputsChip = activity.findViewById<View>(R.id.inputsChip)
+        inputsChip.isFocusableInTouchMode = true
+        assertTrue(inputsChip.requestFocus())
+
+        // Normal pause -> resume (e.g. Instant On wake / app switch back) must NOT hijack focus back to TiviMate
+        controller.pause().resume()
+        assertTrue("onResume must not hijack focus back to TiviMate", inputsChip.isFocused)
+
+        // Pressing Home key dispatches onNewIntent with CATEGORY_HOME -> focuses TiviMate
+        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        controller.newIntent(homeIntent)
+
+        val dockContainer = activity.findViewById<LinearLayout>(R.id.dockContainer)
+        val tivimateTile = dockContainer.getChildAt(0)
+        assertEquals(DockItemId.TIVIMATE, tivimateTile.tag)
+        assertTrue("HOME intent must return focus to TiviMate", tivimateTile.isFocused)
+    }
+
+    @Test
+    fun lunaFallback_routesToLunaFallbackActivityAndConfiguresSecureWebView() {
+        context.getSharedPreferences(MainActivity.PREFS_LAUNCHER, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(MainActivity.KEY_LUNA_FALLBACK_ENABLED, true)
+            .apply()
+
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val dockContainer = activity.findViewById<LinearLayout>(R.id.dockContainer)
+        val lunaTile = (0 until dockContainer.childCount)
+            .map { dockContainer.getChildAt(it) }
+            .first { it.tag == DockItemId.LUNA }
+
+        lunaTile.performClick()
+
+        val launchedIntent = shadowOf(activity).nextStartedActivity
+        assertNotNull("Expected LunaFallbackActivity launch intent", launchedIntent)
+        assertEquals(LunaFallbackActivity::class.java.name, launchedIntent.component?.className)
+        assertEquals("https://luna.amazon.co.uk", launchedIntent.getStringExtra(LunaFallbackActivity.EXTRA_URL))
+
+        val unsafeIntent = Intent(context, LunaFallbackActivity::class.java)
+            .putExtra(LunaFallbackActivity.EXTRA_URL, "javascript:alert(1)")
+        val lunaController = Robolectric.buildActivity(LunaFallbackActivity::class.java, unsafeIntent).setup()
+        val webView = lunaController.get().findViewById<WebView>(R.id.lunaWebView)
+        assertTrue(webView.settings.javaScriptEnabled)
+        assertTrue(webView.settings.domStorageEnabled)
+        assertFalse(webView.settings.mediaPlaybackRequiresUserGesture)
+        assertEquals(LunaFallbackActivity.DEFAULT_LUNA_URL, shadowOf(webView).lastLoadedUrl)
+    }
+
+    @Test
+    fun backPress_returnsFocusFromTopBarToDockWithoutFinishingLauncher() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val inputsChip = activity.findViewById<View>(R.id.inputsChip)
+        inputsChip.isFocusableInTouchMode = true
+        assertTrue(inputsChip.requestFocus())
+
+        activity.onBackPressedDispatcher.onBackPressed()
+
+        val dockContainer = activity.findViewById<LinearLayout>(R.id.dockContainer)
+        assertTrue("Back from top bar should return focus to dock", dockContainer.hasFocus())
+        assertFalse("Home launcher must not finish on Back press", activity.isFinishing)
+
+        // Pressing Back again at root dock should also not finish
+        activity.onBackPressedDispatcher.onBackPressed()
+        assertFalse(activity.isFinishing)
+    }
+
+    @Test
+    fun longPressDockApp_showsQuickActionDialogAndClosesCleanlyOnStop() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val dockContainer = activity.findViewById<LinearLayout>(R.id.dockContainer)
+        val tivimateTile = dockContainer.getChildAt(0)
+
+        assertTrue(tivimateTile.performLongClick())
+        val dialog = ShadowAlertDialog.getLatestDialog()
+        assertNotNull("Expected quick action dialog on long press", dialog)
+        assertTrue(dialog.isShowing)
+
+        controller.pause().stop()
+        assertFalse("Active app dialog must dismiss on onStop()", dialog.isShowing)
+    }
+
+    @Test
+    fun wallpaperController_rotatesUploadedPhotosAndStopsCleanly() {
+        val tempDir = Files.createTempDirectory("dandroid-wp-ctrl-test").toFile()
+        try {
+            val store = WallpaperStore(context, tempDir)
+            val png1 = createSolidPng(32, 18, Color.BLUE)
+            val png2 = createSolidPng(32, 18, Color.GREEN)
+            store.importPhoto(png1).getOrThrow()
+            Thread.sleep(15)
+            store.importPhoto(png2).getOrThrow()
+
+            val primary = ImageView(context)
+            val secondary = ImageView(context)
+            val wpController = WallpaperController(primary, secondary, store)
+
+            wpController.applyConfig(
+                WallpaperConfig(
+                    mode = WallpaperMode.ROTATION,
+                    interval = RotationInterval.ONE_MIN,
+                    selectedPreset = BuiltinPreset.DARK_AURORA
+                )
+            )
+            assertTrue(wpController.isRotating)
+            assertNotNull(primary.drawable)
+
+            ShadowLooper.idleMainLooper(60, TimeUnit.SECONDS)
+            assertNotNull("Secondary view should receive crossfaded next photo", secondary.drawable)
+
+            wpController.stopRotation()
+            assertFalse(wpController.isRotating)
+            wpController.release()
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    private fun createSolidPng(width: Int, height: Int, color: Int): ByteArray {
+        val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        bmp.eraseColor(color)
+        return ByteArrayOutputStream().use { out ->
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+            bmp.recycle()
+            out.toByteArray()
+        }
+    }
+}

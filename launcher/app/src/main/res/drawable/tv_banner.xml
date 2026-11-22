@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Dark Obsidian Backdrop -->
+    <path android:pathData="M0,0 L320,0 L320,180 L0,180 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="320"
+                android:endY="180">
+                <item android:offset="0.0" android:color="#FF060911" />
+                <item android:offset="0.55" android:color="#FF0B1120" />
+                <item android:offset="1.0" android:color="#FF070A12" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Soft Cyan & Indigo Ambient Glows -->
+    <path android:pathData="M0,0 L320,0 L320,180 L0,180 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="84"
+                android:centerY="74"
+                android:gradientRadius="140">
+                <item android:offset="0.0" android:color="#2E38BDF8" />
+                <item android:offset="1.0" android:color="#0038BDF8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0 L320,0 L320,180 L0,180 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="250"
+                android:centerY="126"
+                android:gradientRadius="140">
+                <item android:offset="0.0" android:color="#296366F1" />
+                <item android:offset="1.0" android:color="#006366F1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Prism Glass Squircle Mark -->
+    <group
+        android:translateX="34"
+        android:translateY="46">
+        <path
+            android:pathData="M25,3 L63,3 A22,22 0 0,1 85,25 L85,63 A22,22 0 0,1 63,85 L25,85 A22,22 0 0,1 3,63 L3,25 A22,22 0 0,1 25,3 Z"
+            android:strokeWidth="2">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="3"
+                    android:startY="3"
+                    android:endX="85"
+                    android:endY="85">
+                    <item android:offset="0.0" android:color="#F21E293B" />
+                    <item android:offset="1.0" android:color="#FA0F172A" />
+                </gradient>
+            </aapt:attr>
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="3"
+                    android:startY="3"
+                    android:endX="85"
+                    android:endY="85">
+                    <item android:offset="0.0" android:color="#8CFFFFFF" />
+                    <item android:offset="1.0" android:color="#3338BDF8" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:pathData="M24,20 L42,20 C57,20 67,30 67,44 C67,58 57,68 42,68 L24,68 Z"
+            android:fillColor="@android:color/transparent"
+            android:strokeWidth="6.2"
+            android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="24"
+                    android:startY="20"
+                    android:endX="67"
+                    android:endY="68">
+                    <item android:offset="0.0" android:color="#FF67E8F9" />
+                    <item android:offset="0.5" android:color="#FF38BDF8" />
+                    <item android:offset="1.0" android:color="#FF6366F1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M37,32 L56,44 L37,56 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="37"
+                    android:startY="32"
+                    android:endX="56"
+                    android:endY="56">
+                    <item android:offset="0.0" android:color="#FF67E8F9" />
+                    <item android:offset="0.5" android:color="#FF38BDF8" />
+                    <item android:offset="1.0" android:color="#FF6366F1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+
+    <!-- Bold Geometric Wordmark: DANDROID -->
+    <path
+        android:pathData="M134,79 L140,79 C144,79 146,83 146,89 C146,95 144,99 140,99 L134,99 Z M150,99 L155,79 L160,99 M151.5,93 L158.5,93 M165,99 L165,79 L175,99 L175,79 M180,79 L186,79 C190,79 192,83 192,89 C192,95 190,99 186,99 L180,99 Z M197,99 L197,79 L204,79 C207,79 208,81 208,84 C208,87 207,89 204,89 L197,89 M203,89 L208,99 M218,79 C222,79 224,83 224,89 C224,95 222,99 218,99 C214,99 212,95 212,89 C212,83 214,79 218,79 Z M229,79 L229,99 M234,79 L240,79 C244,79 246,83 246,89 C246,95 244,99 240,99 L234,99 Z"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFF8FAFC"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Ultra-thin Cyan Wordmark: TV -->
+    <path
+        android:pathData="M256,79 L268,79 M262,79 L262,99 M272,79 L278,99 L284,79"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FF7DD3FC"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Cyan-Indigo Accent Hairline -->
+    <path
+        android:pathData="M133,108 L285,108"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="133"
+                android:startY="108"
+                android:endX="285"
+                android:endY="108">
+                <item android:offset="0.0" android:color="#8C67E8F9" />
+                <item android:offset="0.5" android:color="#8C38BDF8" />
+                <item android:offset="1.0" android:color="#8C6366F1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>
