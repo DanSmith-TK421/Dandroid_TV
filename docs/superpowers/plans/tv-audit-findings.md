@@ -1,7 +1,7 @@
 # TCL 55C645K Live ADB & REA Audit Findings (Read-Only Baseline)
 
 **Audit Date:** 2026-11-22  
-**Target Serial:** `192.168.86.41:5555` (wired Ethernet; Wire MAC `08:c3:b3:5c:a7:cb`)  
+**Target Serial:** `192.168.86.41:5555` (wired Ethernet; Wire MAC `<redacted>`)  
 **TV Operation Mode:** Strictly read-only (`pm`, `settings`, `dumpsys`, `cmd package`, `pull`, `exec-out screencap`). Zero state mutations performed.  
 **REA MCP Note:** `rea` MCP `inspect_adb_device` returned `capability_unavailable` (`adb` not on MCP server's pre-install `PATH`); all audit facts below were captured directly via `C:\android-sdk\platform-tools\adb.exe` without editing `mcp_config.json`.
 
