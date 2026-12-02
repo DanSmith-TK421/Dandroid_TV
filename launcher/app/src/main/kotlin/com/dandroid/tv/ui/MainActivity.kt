@@ -460,7 +460,7 @@ class MainActivity : AppCompatActivity() {
             ?: (ESTIMATED_DOCK_HEIGHT_DP * density)
         val drawerMarginTop = (binding.appDrawerScroll.layoutParams as? ViewGroup.MarginLayoutParams)
             ?.topMargin?.toFloat() ?: (DRAWER_TOP_MARGIN_DP * density)
-        val drawerTopPad = binding.appDrawerScroll.paddingTop.takeIf { it > 0 }?.toFloat()
+        val drawerTopPad = binding.appDrawerGrid.paddingTop.takeIf { it > 0 }?.toFloat()
             ?: (DRAWER_SCROLL_TOP_PAD_DP * density)
         val peekPx = DRAWER_PEEK_DP * density
         return (containerHeight - (sheetTopPad + dockHeight + drawerMarginTop + drawerTopPad + peekPx))

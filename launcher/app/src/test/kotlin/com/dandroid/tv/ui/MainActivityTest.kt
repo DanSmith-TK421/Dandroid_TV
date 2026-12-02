@@ -125,11 +125,14 @@ class MainActivityTest {
         )
 
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val sheet = activity.findViewById<LinearLayout>(R.id.dockAndDrawerSheet)
         val dockContainer = activity.findViewById<LinearLayout>(R.id.dockContainer)
         val drawerScroll = activity.findViewById<ScrollView>(R.id.appDrawerScroll)
         val drawerGrid = activity.findViewById<GridLayout>(R.id.appDrawerGrid)
 
+        assertTrue("Sheet parent must clip child RenderNodes at bounds", sheet.clipChildren)
         assertTrue("Drawer ScrollView must clip scrolled children below dock", drawerScroll.clipChildren)
+        assertTrue("Drawer ScrollView must clip to padding so dispatchDraw clips scrolled rows", drawerScroll.clipToPadding)
         val dockTileLp = dockContainer.getChildAt(0).layoutParams as ViewGroup.MarginLayoutParams
         val drawerTileLp = drawerGrid.getChildAt(0).layoutParams as ViewGroup.MarginLayoutParams
         assertEquals("Dock and Drawer tiles must match width", dockTileLp.width, drawerTileLp.width)
