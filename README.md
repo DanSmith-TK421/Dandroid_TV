@@ -3,7 +3,7 @@
 [![Android CI](https://github.com/DanSmith-TK421/Dandroid_TV/actions/workflows/ci.yml/badge.svg)](https://github.com/DanSmith-TK421/Dandroid_TV/actions/workflows/ci.yml)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![Android TV](https://img.shields.io/badge/Android%20TV-API%2028--34-3DDC84?logo=android&logoColor=white)
-![APK Size](https://img.shields.io/badge/R8%20APK-1.11%20MB-38BDF8)
+![APK Size](https://img.shields.io/badge/R8%20APK-1.15%20MB-38BDF8)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 
 A fast, bloat-free, Apple tvOS–inspired native Android TV launcher and safe ADB debloat toolkit purpose-built for the **TCL 55C645K** (`V8-R51MT02`, Android TV 11 / 32-bit `armv7l` / 2 GB RAM) and compatible Android TV devices.
@@ -12,11 +12,11 @@ A fast, bloat-free, Apple tvOS–inspired native Android TV launcher and safe AD
 
 ## Key Features
 
-- **Pure Aerial Dock Layout:** Unobstructed full-bleed wallpaper canvas, centered ultra-light clock + date, top-left Prism Glass **DANDROID TV** lockup, and live top-right `VPN ON`/`VPN OFF`, `LAN`/`Wi-Fi`, and native TCL **Inputs** chips.
-- **Curated 8-Tile Frosted Dock:** `TiviMate` (focused on launch & `Home` press, preserves `Instant On` wake state), `BBC iPlayer`, `Prime Video`, `YouTube`, `PXPlay`, `Amazon Luna` (auto-prefers native `com.amazon.spiderpork` with built-in hardware-accelerated `https://luna.amazon.co.uk` WebView fallback), `Surfshark` (with live emerald split-tunnel dots), and `Settings`.
-- **Apple tvOS–Style Sliding App Drawer:** Row 0 peeks cleanly beneath the dock; pressing **Down** slides up a full 6-column landscape app drawer preferring 16:9 Android TV Leanback banners (`ViewOutlineProvider` rounded corners, crisp focus ring + elevation, automatic system-stub filtering and Freeview ITVX deduplication).
+- **Pure Aerial Dock Layout:** Unobstructed full-bleed wallpaper canvas, centered ultra-light clock + date, top-left Prism Glass **DANDROID TV** lockup (click or press **Left** from column 0 to open the floating sidebar), and top-right live `VPN ON`/`VPN OFF`, `LAN`/`Wi-Fi`, native TCL **Inputs**, and **Settings** chips.
+- **Customizable 6-Tile Frosted Dock & Aligned App Drawer:** Dock and 6-column App Drawer share identical `16:9` `126dp × 72dp` landscape tiles with `22dp` horizontal negative space and `14dp` vertical breathing room (`1.08×` focus zoom, Leanback banners preferred, system-stub filtering and Freeview ITVX deduplication). Row 0 peeks cleanly beneath the dock and slides up on **Down**; dock apps (defaulting to `TiviMate`, `BBC iPlayer`, `Prime Video`, `YouTube`, `PXPlay`, and `Amazon Luna` with automatic native/`https://luna.amazon.co.uk` WebView fallback) omit labels inside the frosted dock pill and include **Live D-pad Move Mode** plus long-press menus to reorder, pin, swap dock slots, or remove tiles (with **Reset Tile Order** in Settings).
+- **Apple tvOS–Style Floating Left Sidebar:** Frosted translucent slide-out sidebar (`QuickSidebarView`) with quick controls (**HDMI Inputs**, **Wallpapers & QR**, **Surfshark VPN**, **Ambient Mode**, **Settings & Stats**) and up to 5 persisted **Recent Apps**.
 - **On-Demand Wi-Fi QR Phone Photo Uploader:** Embedded NanoHTTPD + ZXing server that runs **strictly while the QR modal is open**, secures uploads with an ephemeral per-session token, downsamples photos to `<= 1920x1080` max two active bitmaps, and works offline alongside offline aerial presets (*Dark Aurora*, *Warm Sunset Aerial*, *Deep Horizon*) and timed rotation (`1m`–`30m`).
-- **2×2 Live Hardware & Settings Dashboard:** Displays used/free/total RAM & `%` bar, Dandroid TV PSS/Private Dirty footprint, ZRAM swap, internal storage usage, active wallpaper disk stats, live LAN IPv4 / VPN tunnel status, CPU cores, uptime, installed app count, plus shortcuts to **Wallpapers & QR Upload**, **Android System Settings**, **HDMI Inputs**, and **Default Launcher**.
+- **2×2 Live Hardware & Settings Dashboard:** Displays used/free/total RAM & `%` bar, Dandroid TV PSS/Private Dirty footprint, ZRAM swap, internal storage usage, active wallpaper disk stats, live LAN IPv4 / VPN tunnel status, CPU cores, uptime, installed app count, plus shortcuts to **Wallpapers & QR Upload**, **Reset Tile Order**, **Android System Settings**, **HDMI Inputs**, and **Default Launcher**.
 - **Safe Reversible Debloat & One-Command Rollback:** PowerShell ADB suite enforces a strict protected-package denylist (protecting GMS, Play Store, Widevine DRM, UK Freeview, Backdrop Ambient Mode, `com.tcl.tv`, IMEs, and core apps), uses reversible `pm disable-user --user 0`, sets animation scales to `0.5`, and maintains an exact `backups/<timestamp>/restore.ps1` script.
 
 ---
@@ -26,7 +26,7 @@ A fast, bloat-free, Apple tvOS–inspired native Android TV launcher and safe AD
 ```text
 ├── launcher/                  # Native Kotlin / Android Views launcher APK (com.dandroid.tv)
 │   ├── app/src/main/          # Activities, UI controllers, data repositories, NanoHTTPD/ZXing upload, XML/vectors
-│   └── app/src/test/          # 9 Robolectric/JUnit unit test suites (46 tests)
+│   └── app/src/test/          # 12 Robolectric/JUnit unit test suites (54 tests)
 ├── scripts/                   # PowerShell ADB backup, audit, denylist-guarded debloat, and APK compat checks
 │   ├── tv-common.ps1
 │   ├── tv-backup-and-audit.ps1
@@ -58,7 +58,7 @@ Run PowerShell safety & rollback tests from the repository root:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/Run-ScriptTests.ps1
 ```
 
-### 2. Build Signed R8 Release APK (~1.11 MB Pure DEX)
+### 2. Build Signed R8 Release APK (~1.15 MB Pure DEX)
 Generate a local untracked signing keystore once under `launcher/keystore/` (gitignored):
 ```powershell
 New-Item -ItemType Directory -Force launcher\keystore | Out-Null
@@ -98,7 +98,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File backups\<timestamp>\rest
 
 ## Roadmap
 
-- **Milestone 1 (Active):** Native Pure Aerial Dock launcher, Apple tvOS sliding App Drawer, on-demand QR photo uploader, expanded hardware telemetry, safe reversible ADB debloat (`~123 MB` bloat daemons + `~100 MB` launcher PSS saved on TCL 55C645K), and per-app TiviMate split-tunnel VPN setup.
+- **Milestone 1 (Active):** Native Pure Aerial Dock launcher, unified 6-column customizable Dock & sliding App Drawer with Live Move Mode, floating Apple tvOS Left Sidebar, on-demand QR photo uploader, expanded 2×2 hardware telemetry, safe reversible ADB debloat (`~123 MB` bloat daemons + `~100 MB` launcher PSS saved on TCL 55C645K), and per-app TiviMate split-tunnel VPN setup.
 - **Milestone 2 (Planned):** Frosted Smart Home slide-over panel with local LAN **Tapo** RTSP camera tiles/device controls and **Tado** heating/hot-water controls (`homeChipSlot` reserved in `activity_main.xml`).
 
 ---
