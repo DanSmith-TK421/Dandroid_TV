@@ -177,3 +177,40 @@ Validated with `Assert-SafeToDisable` and `scripts/tv-debloat.ps1 -DryRun` (exit
 - `com.tcl.guard`, `com.tcl.system.server`, `com.tcl.xian.StartandroidService`: Persistent / device authentication system services.
 - `com.tcl.MultiScreenInteraction_TV`, `com.tcl.miracast`, `com.tcl.t_solo`, `com.tcl.ui_mediaCenter`, `com.tcl.autopair`, `com.tcl.tcl_bt_rcu_service`: Hardware casting, Bluetooth Listen Alone, RCU pairing, and USB media center.
 - All `uk.co.freeview.*`, `com.google.android.backdrop`, `com.google.android.gms`, `com.google.android.gsf`, `com.android.vending`, `com.google.android.inputmethod.latin`, `com.tcl.inputmethod.international`, and all core dock apps.
+
+---
+
+## 6. Task 8 Live Deployment, Default Home Switch & Post-Debloat Results
+
+**Deployed On:** `192.168.86.41:5555` (`TCL 55C645K` / `BeyondTV6`, `V8-R51MT02-LF1V903.021315`, Android TV 11 API 30)  
+**Deployed APK:** `launcher/app/build/outputs/apk/release/app-release.apk` (`com.dandroid.tv` `v1.0.0`, `1,147,748` bytes, pure DEX, v1/v2/v3 signed)
+
+### Default `HOME` Activity Switch
+- Staged install (`adb install -r`) succeeded and launched `com.dandroid.tv/.ui.MainActivity` cleanly (`TotalTime: 1464 ms`, `0` `AndroidRuntime:E` crashes; captured [dandroid-staged-home.png](../../backups/20261122-212806/dandroid-staged-home.png)).
+- Executed `adb shell cmd package set-home-activity com.dandroid.tv/.ui.MainActivity` (`android.app.role.HOME` holder updated to `com.dandroid.tv`). Because Android TV 11 (`android.software.leanback_only`) still resolves `com.google.android.tvlauncher` first via manifest `mPriority=2` vs user launcher `priority=0`, disabled `com.google.android.tvlauncher` (`pm disable-user --user 0`) with explicit user approval.
+- Verified `cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN` resolves directly to `com.dandroid.tv/.ui.MainActivity` (`priority=0, isDefault=true`) and `KEYCODE_HOME` resumes `com.dandroid.tv/.ui.MainActivity`.
+
+### Reversible Debloat & Animation Scales
+- Executed `scripts/tv-debloat.ps1 -Serial 192.168.86.41:5555 -PackagesFile docs/superpowers/plans/bloat-candidates.txt -BackupDir backups\20261122-212806` (exit `0`).
+- **20 packages disabled by Task 8** (`pm disable-user --user 0`, 21 total in `pm list packages -d` including pre-existing `au.com.stan.and`):
+  - **Stock Launcher (1):** `com.google.android.tvlauncher`
+  - **TCL Telemetry & Sync (2):** `com.tcl.bi`, `com.tcl.usercenter`
+  - **TCL Promo/Demo/Background Daemons (11):** `com.tcl.esticker`, `com.tcl.waterfall.overseas`, `com.tcl.channelplus`, `com.tcl.tv.tclhome_passive`, `com.tcl.dashboard`, `com.tcl.overseasappshow`, `com.tcl.partnercustomizer`, `com.tcl.messagebox`, `com.tcl.notereminder`, `com.tcl.browser`, `com.tcl.gallery`
+  - **Preinstalled 3rd-Party & Google TV Extras (6):** `tv.wuaki.apptv`, `com.google.android.videos`, `com.google.android.play.games`, `com.google.android.apps.tachyon`, `com.google.android.feedback`, `com.google.android.tvrecommendations`
+- **Animation scales updated:** `window_animation_scale=0.5`, `transition_animation_scale=0.5`, `animator_duration_scale=0.5`.
+- **Protected packages & intents verified active (`enabled=True`):** `ar.tvplayer.tv`, `uk.co.freeview.bbc`, `com.amazon.amazonvideo.livingroom`, `com.google.android.youtube.tv`, `psplay.grill.com`, `com.google.android.backdrop`, `com.google.android.gms`, `com.android.vending`, `com.tcl.tv`, `com.dandroid.tv`; `cmd package resolve-activity --brief -a com.android.tv.action.VIEW_INPUTS` still resolves directly to `com.tcl.tv/com.tcl.sourcemenu.sourcemanager.EnableViewInputLauncher`.
+- **Rollback verified (`backups\20261122-212806\restore.ps1`):** Restores animation scales (`1.0`), re-enables all 20 packages (including `com.google.android.tvlauncher`) **before** calling `cmd package set-home-activity com.google.android.tvlauncher/.MainActivity`.
+
+### Cold Boot & Before/After Memory Comparison
+- Executed `adb reboot`; TV booted cleanly (`sys.boot_completed=1`) with zero `AndroidRuntime:E` crashes and `ActivityTaskManager` launching `com.dandroid.tv/.ui.MainActivity` as root `type=home` task (`Task #12331`). *(Note: `ar.tvplayer.tv` / TiviMate took foreground shortly after boot, likely via TiviMate's Auto-start on boot setting or remote input; pressing `Home` immediately returned to `com.dandroid.tv/.ui.MainActivity`.)*
+- Captured post-debloat snapshot (`backups\20261122-212806\meminfo-post-debloat.txt`, `29,431` bytes) and compared against Section 4 baseline (`meminfo-baseline.txt`):
+
+| Metric / Process | Baseline (`meminfo-baseline.txt`) | Post-Debloat (`meminfo-post-debloat.txt`) | Delta / Notes |
+|---|---|---|---|
+| `Home` Launcher PSS (`tvlauncher` vs `dandroid`) | `129,372 KB` (`178,304 KB` RSS) | **`26,392 KB` (`79,676 KB` RSS; `18,544 KB` Private Dirty)** | **-102,980 KB (~100.6 MB) PSS** saved on Home |
+| Bloat Daemons PSS (`tvrecommendations`, `partnercustomizer`, `bi`, `overseasappshow`, `usercenter`, `messagebox`, `tclhome_passive`) | `~123,314 KB` PSS resident | **`0 KB` (not running)** | **~123 MB PSS** eliminated permanently |
+| `MemAvailable` (`/proc/meminfo`) | `461,728 KB` (~451 MB) | **`470,784 KB` (~460 MB)** | **+9,056 KB** even with Prime Video (`92.2 MB`), TiviMate (`106.4 MB`), and YouTube (`71.2 MB`) open |
+| `Used RAM` (`dumpsys meminfo`) | `1,325,197 KB` | **`1,305,338 KB`** | **-19,859 KB** under heavier active app load |
+| `ZRAM` physical / swap | `95,396 KB` / `486,720 KB` | **`72,488 KB` / `408,064 KB`** | **-22,908 KB** physical ZRAM pressure |
+
+*(Note: After the subsequent server restart and 10-day clock jump `2026-11-22 -> 2026-12-02`, wireless ADB hit Android 11's 7-day RSA authorization timeout (`device unauthorized`), so final post-debloat Home screenshots will be captured cleanly alongside Task 9 verification once the user re-accepts the TV ADB prompt.)*
