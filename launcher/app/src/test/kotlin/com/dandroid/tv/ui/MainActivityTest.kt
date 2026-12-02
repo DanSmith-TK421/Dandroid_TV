@@ -123,7 +123,7 @@ class MainActivityTest {
     }
 
     @Test
-    fun missingAppLaunch_showsToastWithoutCrashing() {
+    fun missingAppLaunch_showsToastWithoutCrashing_andLunaUsesFallbackByDefault() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         val dockContainer = activity.findViewById<LinearLayout>(R.id.dockContainer)
@@ -138,13 +138,28 @@ class MainActivityTest {
         val latestToast = ShadowToast.getTextOfLatestToast()
         assertFalse("Expected graceful Toast when app is missing", latestToast.isNullOrBlank())
 
+        // By default, missing native Amazon Luna routes cleanly to LunaFallbackActivity
         val lunaTile = (0 until dockContainer.childCount)
             .map { dockContainer.getChildAt(it) }
             .firstOrNull { it.tag == DockItemId.LUNA }
         assertNotNull("Luna tile should be present in dock", lunaTile)
 
         lunaTile!!.performClick()
-        assertFalse("Expected graceful Toast when Luna is missing", ShadowToast.getTextOfLatestToast().isNullOrBlank())
+        val lunaIntent = shadowOf(activity).nextStartedActivity
+        assertNotNull("Expected LunaFallbackActivity launch intent by default", lunaIntent)
+        assertEquals(LunaFallbackActivity::class.java.name, lunaIntent.component?.className)
+
+        // When fallback is explicitly disabled, clicking missing Luna shows Toast without crashing
+        context.getSharedPreferences(MainActivity.PREFS_LAUNCHER, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(MainActivity.KEY_LUNA_FALLBACK_ENABLED, false)
+            .apply()
+        val disabledActivity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val disabledLunaTile = (0 until disabledActivity.findViewById<LinearLayout>(R.id.dockContainer).childCount)
+            .map { disabledActivity.findViewById<LinearLayout>(R.id.dockContainer).getChildAt(it) }
+            .first { it.tag == DockItemId.LUNA }
+        disabledLunaTile.performClick()
+        assertFalse("Expected graceful Toast when fallback is disabled", ShadowToast.getTextOfLatestToast().isNullOrBlank())
     }
 
     @Test

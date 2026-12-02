@@ -199,6 +199,42 @@ class AppCatalogRepositoryTest {
         )
     }
 
+    @Test
+    fun listAllLaunchableApps_hidesSystemStubsAndDeduplicatesFreeviewItvWrapper() {
+        val hiddenCases = listOf(
+            "com.android.camera2" to "Camera",
+            "com.android.messaging" to "Messaging",
+            "com.tcl.initsetup" to "Initial Setup",
+            "org.chromium.webview_shell" to "WebView Shell",
+            "uk.co.freeview.systemdistributor" to "distributor"
+        )
+        hiddenCases.forEachIndexed { idx, (pkg, label) ->
+            registerLaunchableApp(
+                packageName = pkg,
+                activityName = "$pkg.MainActivity$idx",
+                label = label,
+                category = Intent.CATEGORY_LAUNCHER
+            )
+        }
+        registerLaunchableApp(
+            packageName = "uk.co.freeview.itv",
+            activityName = "uk.co.freeview.templatewrapper.MainActivity",
+            label = "ITVX",
+            category = Intent.CATEGORY_LEANBACK_LAUNCHER
+        )
+        registerLaunchableApp(
+            packageName = "air.ITVMobilePlayer",
+            activityName = "com.itv.tenft.itvhub.ItvActivity",
+            label = "ITVX",
+            category = Intent.CATEGORY_LEANBACK_LAUNCHER
+        )
+
+        val repo = AppCatalogRepository(context.packageManager, selfPackageName = "com.dandroid.tv")
+        val apps = repo.listAllLaunchableApps()
+
+        assertEquals(listOf(InstalledApp(label = "ITVX", packageName = "air.ITVMobilePlayer")), apps)
+    }
+
     private fun registerLaunchableApp(
         packageName: String,
         activityName: String,

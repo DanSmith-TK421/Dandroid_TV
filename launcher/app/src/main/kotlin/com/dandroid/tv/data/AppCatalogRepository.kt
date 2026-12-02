@@ -75,6 +75,7 @@ class AppCatalogRepository(
         for (info in resolved) {
             val packageName = info.activityInfo?.packageName?.trim().orEmpty()
             if (packageName.isEmpty() || packageName == selfPackageName) continue
+            if (packageName in HIDDEN_DRAWER_PACKAGES) continue
             if (uniqueByPackage.containsKey(packageName)) continue
 
             val label = info.loadLabel(pm)
@@ -83,6 +84,10 @@ class AppCatalogRepository(
                 ?.takeIf { it.isNotEmpty() }
                 ?: packageName
             uniqueByPackage[packageName] = InstalledApp(label = label, packageName = packageName)
+        }
+
+        if (uniqueByPackage.containsKey(STANDALONE_ITVX_PACKAGE)) {
+            uniqueByPackage.remove(FREEVIEW_ITV_WRAPPER_PACKAGE)
         }
 
         return uniqueByPackage.values.sortedWith(
@@ -121,6 +126,17 @@ class AppCatalogRepository(
         const val DEFAULT_INPUTS_COMPONENT =
             "com.tcl.tv/com.tcl.sourcemenu.sourcemanager.EnableViewInputLauncher"
         const val ACTION_VIEW_INPUTS = "com.android.tv.action.VIEW_INPUTS"
+
+        private const val STANDALONE_ITVX_PACKAGE = "air.ITVMobilePlayer"
+        private const val FREEVIEW_ITV_WRAPPER_PACKAGE = "uk.co.freeview.itv"
+
+        internal val HIDDEN_DRAWER_PACKAGES = setOf(
+            "com.android.camera2",
+            "com.android.messaging",
+            "com.tcl.initsetup",
+            "org.chromium.webview_shell",
+            "uk.co.freeview.systemdistributor"
+        )
 
         private val DOCK_SPECS = listOf(
             DockAppSpec(

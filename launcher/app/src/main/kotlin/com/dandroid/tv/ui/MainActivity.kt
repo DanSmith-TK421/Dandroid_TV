@@ -549,7 +549,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun isLunaFallbackEnabled(): Boolean =
         getSharedPreferences(PREFS_LAUNCHER, MODE_PRIVATE)
-            .getBoolean(KEY_LUNA_FALLBACK_ENABLED, false)
+            .getBoolean(KEY_LUNA_FALLBACK_ENABLED, true)
 
     companion object {
         internal const val PREFS_LAUNCHER = "dandroid_launcher_prefs"
