@@ -460,8 +460,11 @@ class MainActivity : AppCompatActivity() {
             ?: (ESTIMATED_DOCK_HEIGHT_DP * density)
         val drawerMarginTop = (binding.appDrawerScroll.layoutParams as? ViewGroup.MarginLayoutParams)
             ?.topMargin?.toFloat() ?: (DRAWER_TOP_MARGIN_DP * density)
+        val drawerTopPad = binding.appDrawerScroll.paddingTop.takeIf { it > 0 }?.toFloat()
+            ?: (DRAWER_SCROLL_TOP_PAD_DP * density)
         val peekPx = DRAWER_PEEK_DP * density
-        return (containerHeight - (sheetTopPad + dockHeight + drawerMarginTop + peekPx)).coerceAtLeast(0f)
+        return (containerHeight - (sheetTopPad + dockHeight + drawerMarginTop + drawerTopPad + peekPx))
+            .coerceAtLeast(0f)
     }
 
     private fun closeMountedSidebarChildren() {
@@ -793,9 +796,10 @@ class MainActivity : AppCompatActivity() {
         private const val DRAWER_ANIM_MS = 240L
         private const val CLOCK_FADE_MS = 160L
         private const val DEFAULT_TV_HEIGHT_DP = 540f
-        private const val SHEET_TOP_PAD_DP = 64f
+        private const val SHEET_TOP_PAD_DP = 60f
         private const val ESTIMATED_DOCK_HEIGHT_DP = 96f
-        private const val DRAWER_TOP_MARGIN_DP = 18f
+        private const val DRAWER_TOP_MARGIN_DP = 6f
+        private const val DRAWER_SCROLL_TOP_PAD_DP = 12f
         private const val DRAWER_PEEK_DP = 24f
     }
 }

@@ -10,12 +10,14 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import com.dandroid.tv.R
 import com.dandroid.tv.data.WallpaperStore
@@ -124,7 +126,15 @@ class MainActivityTest {
 
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val dockContainer = activity.findViewById<LinearLayout>(R.id.dockContainer)
+        val drawerScroll = activity.findViewById<ScrollView>(R.id.appDrawerScroll)
         val drawerGrid = activity.findViewById<GridLayout>(R.id.appDrawerGrid)
+
+        assertTrue("Drawer ScrollView must clip scrolled children below dock", drawerScroll.clipChildren)
+        val dockTileLp = dockContainer.getChildAt(0).layoutParams as ViewGroup.MarginLayoutParams
+        val drawerTileLp = drawerGrid.getChildAt(0).layoutParams as ViewGroup.MarginLayoutParams
+        assertEquals("Dock and Drawer tiles must match width", dockTileLp.width, drawerTileLp.width)
+        assertEquals("Dock and Drawer tiles must match leftMargin", dockTileLp.leftMargin, drawerTileLp.leftMargin)
+        assertEquals("Dock and Drawer tiles must match rightMargin", dockTileLp.rightMargin, drawerTileLp.rightMargin)
 
         assertFalse(activity.isAppDrawerExpanded)
         assertEquals(1, drawerGrid.childCount)

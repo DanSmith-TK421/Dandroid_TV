@@ -120,6 +120,8 @@ class AppDrawerController(
 
         val inflater = LayoutInflater.from(grid.context)
         val bannerMap = AppTileRenderer.resolveLeanbackBanners(pm, boundApps.map { it.packageName })
+        val horizontalMarginPx = AppTileRenderer.dpToPx(grid.context, TILE_HORIZONTAL_MARGIN_DP).toInt()
+        val bottomMarginPx = AppTileRenderer.dpToPx(grid.context, TILE_BOTTOM_MARGIN_DP).toInt()
 
         for ((index, app) in boundApps.withIndex()) {
             val spec = catalog.findSpecForPackage(app.packageName)
@@ -135,6 +137,17 @@ class AppDrawerController(
                 showVpnDot = spec?.showVpnDot == true && vpnActive,
                 isMovingTile = isMoveMode && index == movingIndex
             )
+            // GridLayout.LayoutParams ignores layout_marginHorizontal in XML on API 30; enforce explicitly.
+            val gridLp = (tile.layoutParams as? GridLayout.LayoutParams) ?: GridLayout.LayoutParams(
+                tile.layoutParams ?: ViewGroup.MarginLayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+            gridLp.leftMargin = horizontalMarginPx
+            gridLp.rightMargin = horizontalMarginPx
+            gridLp.bottomMargin = bottomMarginPx
+            tile.layoutParams = gridLp
             tile.tag = app.packageName
             tile.isFocusable = focusEnabled
             tile.isFocusableInTouchMode = focusEnabled
@@ -261,5 +274,7 @@ class AppDrawerController(
 
     companion object {
         const val COLUMN_COUNT = 6
+        private const val TILE_HORIZONTAL_MARGIN_DP = 11f
+        private const val TILE_BOTTOM_MARGIN_DP = 16f
     }
 }

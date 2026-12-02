@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.ScrollView
@@ -69,6 +70,9 @@ class AppDrawerControllerTest {
 
         assertTrue(controller.focusRowZeroColumn(0))
         val firstTile = grid.getChildAt(0)
+        val firstLp = firstTile.layoutParams as ViewGroup.MarginLayoutParams
+        assertTrue("Drawer tile leftMargin must be positive", firstLp.leftMargin > 0)
+        assertEquals("Drawer tile horizontal margins must match", firstLp.leftMargin, firstLp.rightMargin)
         assertTrue(firstTile.isFocusable)
         assertEquals("Netflix", firstTile.findViewById<TextView>(R.id.tileLabel).text.toString())
         assertEquals(View.VISIBLE, firstTile.findViewById<ImageView>(R.id.tileBanner).visibility)
@@ -95,6 +99,9 @@ class AppDrawerControllerTest {
         assertEquals(listOf(0 to 1), reorders)
         assertEquals("com.netflix.ninja", grid.getChildAt(1).tag)
         assertEquals("org.videolan.vlc", grid.getChildAt(0).tag)
+        val movedLp = grid.getChildAt(1).layoutParams as ViewGroup.MarginLayoutParams
+        assertEquals(firstLp.leftMargin, movedLp.leftMargin)
+        assertEquals(firstLp.rightMargin, movedLp.rightMargin)
 
         controller.exitMoveMode()
         assertFalse(controller.isMoveMode)
