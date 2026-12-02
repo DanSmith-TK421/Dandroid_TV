@@ -13,9 +13,9 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.view.View
 import android.widget.FrameLayout
-import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import com.dandroid.tv.R
 import com.dandroid.tv.data.AppCatalogRepository
@@ -24,7 +24,6 @@ import com.dandroid.tv.data.NetworkStatusMonitor
 import com.dandroid.tv.data.WallpaperStore
 import com.dandroid.tv.model.BuiltinPreset
 import com.dandroid.tv.model.DockItemId
-import com.dandroid.tv.model.InstalledApp
 import com.dandroid.tv.model.RotationInterval
 import com.dandroid.tv.model.WallpaperConfig
 import com.dandroid.tv.model.WallpaperMode
@@ -160,13 +159,7 @@ class OverlaysTest {
     }
 
     @Test
-    fun settingsOverlay_listsInstalledAppsAndDisplaysSystemDiagnostics() {
-        registerLaunchableApp(
-            packageName = "com.dandroid.tv",
-            activityName = "com.dandroid.tv.ui.MainActivity",
-            label = "Dandroid TV",
-            category = Intent.CATEGORY_LEANBACK_LAUNCHER
-        )
+    fun settingsOverlay_displaysExpandedHardwareStorageNetworkAndSystemDashboard() {
         registerLaunchableApp(
             packageName = "com.netflix.ninja",
             activityName = "com.netflix.ninja.MainActivity",
@@ -204,69 +197,83 @@ class OverlaysTest {
             }
         )
 
-        val catalog = AppCatalogRepository(context.packageManager, selfPackageName = "com.dandroid.tv")
-        val monitor = NetworkStatusMonitor(context) {
-            listOf(
-                InterfaceSnapshot("eth0", isUp = true, isLoopback = false, ipv4Addresses = listOf("192.168.86.41"))
-            )
-        }
-
-        val launchedApps = mutableListOf<InstalledApp>()
+        val tempDir = Files.createTempDirectory("dandroid-settings-stats").toFile()
         val overlay = SettingsOverlayView(context)
         try {
+            val wallpaperStore = WallpaperStore(context, tempDir)
+            wallpaperStore.importPhoto(createSolidPng(40, 24, Color.MAGENTA)).getOrThrow()
+
+            val catalog = AppCatalogRepository(context.packageManager, selfPackageName = "com.dandroid.tv")
+            val monitor = NetworkStatusMonitor(context) {
+                listOf(
+                    InterfaceSnapshot("eth0", isUp = true, isLoopback = false, ipv4Addresses = listOf("192.168.86.41"))
+                )
+            }
+
+            var wallpaperClicked = false
             overlay.open(
                 catalog = catalog,
                 networkMonitor = monitor,
+                wallpaperStore = wallpaperStore,
                 inputsComponent = AppCatalogRepository.DEFAULT_INPUTS_COMPONENT,
-                onOpenWallpapers = {},
-                onLaunchApp = { launchedApps += it },
+                onOpenWallpapers = { wallpaperClicked = true },
                 onClose = {}
             )
 
-            val grid = overlay.findViewById<GridLayout>(R.id.allAppsGrid)
-            assertEquals("Expected Netflix and VLC, excluding com.dandroid.tv", 2, grid.childCount)
-            val labels = (0 until grid.childCount).map { idx ->
-                grid.getChildAt(idx).findViewById<TextView>(R.id.appLabel).text.toString()
-            }
-            assertEquals(listOf("Netflix", "VLC"), labels)
+            val memPrimary = overlay.findViewById<TextView>(R.id.statMemoryPrimary).text.toString()
+            val memDetails = overlay.findViewById<TextView>(R.id.statMemoryDetails).text.toString()
+            val memBar = overlay.findViewById<ProgressBar>(R.id.statMemoryBar)
+            assertTrue("Memory primary must display MB & percent (was: $memPrimary)", memPrimary.contains("1128 / 2048 MB"))
+            assertTrue("Memory bar must show 55% used", memBar.progress in 54..56)
+            assertTrue("Memory details must include Free RAM & PSS (was: $memDetails)", memDetails.contains("920 MB") && memDetails.contains("Launcher PSS"))
 
-            grid.getChildAt(0).performClick()
-            assertEquals(listOf(InstalledApp("Netflix", "com.netflix.ninja")), launchedApps)
+            val storageDetails = overlay.findViewById<TextView>(R.id.statStorageDetails).text.toString()
+            assertTrue("Storage details must report uploaded photo count", storageDetails.contains("Uploaded Photos: 1"))
 
-            val diagnostics = overlay.findViewById<TextView>(R.id.diagnosticsText).text.toString()
-            assertTrue("Diagnostics must contain RAM in MB (was: $diagnostics)", diagnostics.contains("MB"))
-            assertTrue("Diagnostics must contain LAN IPv4 (was: $diagnostics)", diagnostics.contains("192.168.86.41"))
-            assertTrue("Diagnostics must contain VPN state (was: $diagnostics)", diagnostics.contains("VPN ON"))
-            assertTrue("Diagnostics must contain version text (was: $diagnostics)", diagnostics.contains("1.0.0"))
+            val netPrimary = overlay.findViewById<TextView>(R.id.statNetworkPrimary).text.toString()
+            val netDetails = overlay.findViewById<TextView>(R.id.statNetworkDetails).text.toString()
+            assertTrue("Network primary must show LAN & VPN ON (was: $netPrimary)", netPrimary.contains("LAN") && netPrimary.contains("VPN ON"))
+            assertTrue("Network details must contain LAN IPv4 (was: $netDetails)", netDetails.contains("192.168.86.41"))
+
+            val sysDetails = overlay.findViewById<TextView>(R.id.statSystemDetails).text.toString()
+            assertTrue("System details must list Installed Apps: 2 (was: $sysDetails)", sysDetails.contains("Installed Apps: 2"))
+            assertTrue("System details must contain version 1.0.0 (was: $sysDetails)", sysDetails.contains("1.0.0"))
+
+            overlay.findViewById<View>(R.id.chipOpenWallpapers).performClick()
+            assertTrue("Wallpapers button in Settings must invoke onOpenWallpapers", wallpaperClicked)
         } finally {
             overlay.close()
+            tempDir.deleteRecursively()
         }
     }
 
     @Test
-    fun closingOverlay_returnsDpadFocusToDockWithoutTrappingFocusInGoneView() {
+    fun openingWallpapersFromSettings_returnsToSettingsOnClose_andOnStopCleansUp() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         val overlayHost = activity.findViewById<FrameLayout>(R.id.overlayHost)
         val dockContainer = activity.findViewById<LinearLayout>(R.id.dockContainer)
 
-        activity.openWallpapersOverlay()
-
+        activity.openSettingsOverlay()
         assertEquals(View.VISIBLE, overlayHost.visibility)
-        assertTrue("Focus must move inside overlayHost when overlay opens", overlayHost.hasFocus())
+        assertTrue(overlayHost.getChildAt(0) is SettingsOverlayView)
 
-        // Back press closes overlay and restores D-pad focus to a visible focusable dock tile
+        // Open Wallpapers from inside Settings
+        overlayHost.findViewById<View>(R.id.chipOpenWallpapers).performClick()
+        assertTrue(overlayHost.getChildAt(0) is WallpaperOverlayView)
+
+        // Back from Wallpapers returns to SettingsOverlayView cleanly
         activity.onBackPressedDispatcher.onBackPressed()
+        assertEquals(View.VISIBLE, overlayHost.visibility)
+        assertTrue(overlayHost.getChildAt(0) is SettingsOverlayView)
 
+        // Back from Settings closes overlays and returns D-pad focus to dock
+        activity.onBackPressedDispatcher.onBackPressed()
         assertEquals(View.GONE, overlayHost.visibility)
-        assertFalse("overlayHost must not retain focus when GONE", overlayHost.hasFocus())
-        assertTrue("Dock container must regain focus on overlay close", dockContainer.hasFocus())
-        val focusedDockTile = dockContainer.findFocus()
-        assertNotNull("A visible dock tile must hold focus", focusedDockTile)
-        assertEquals(View.VISIBLE, focusedDockTile!!.visibility)
-        assertTrue(focusedDockTile.isFocusable)
+        assertFalse(overlayHost.hasFocus())
+        assertTrue(dockContainer.hasFocus())
 
-        // Also test closing via onStop() while QR upload modal is active
+        // Also test onStop() cleanup while QR modal is open inside Wallpapers
         activity.openWallpapersOverlay()
         val wpOverlay = overlayHost.getChildAt(0) as WallpaperOverlayView
         wpOverlay.findViewById<View>(R.id.btnAddPhotosPhone).performClick()
@@ -275,8 +282,8 @@ class OverlaysTest {
 
         // First Back press closes QR modal only, leaving WallpaperOverlayView open
         activity.onBackPressedDispatcher.onBackPressed()
-        assertFalse("Back must close QR modal first", wpOverlay.isQrModalVisible())
-        assertFalse("Upload server must stop when QR modal closes", wpOverlay.isUploadServerRunning())
+        assertFalse(wpOverlay.isQrModalVisible())
+        assertFalse(wpOverlay.isUploadServerRunning())
         assertEquals(View.VISIBLE, overlayHost.visibility)
 
         // Reopen QR modal and verify onStop() guarantees full cleanup & focus restoration

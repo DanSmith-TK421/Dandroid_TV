@@ -35,7 +35,7 @@ class AppCatalogRepositoryTest {
     }
 
     @Test
-    fun dockApps_returnsExactNineItemsInSpecOrder() {
+    fun dockApps_returnsExactEightItemsInSpecOrder() {
         val repo = AppCatalogRepository(context.packageManager)
 
         val apps = repo.dockApps()
@@ -49,7 +49,6 @@ class AppCatalogRepositoryTest {
                 DockItemId.PXPLAY,
                 DockItemId.LUNA,
                 DockItemId.SURFSHARK,
-                DockItemId.WALLPAPERS,
                 DockItemId.SETTINGS
             ),
             apps.map { it.id }
@@ -63,7 +62,6 @@ class AppCatalogRepositoryTest {
                 "PXPlay",
                 "Amazon Luna",
                 "Surfshark",
-                "Wallpapers",
                 "Settings"
             ),
             apps.map { it.title }
@@ -81,7 +79,6 @@ class AppCatalogRepositoryTest {
         assertEquals("https://luna.amazon.co.uk", apps[5].fallbackUrl)
         assertEquals(listOf("com.surfshark.vpnclient.android"), apps[6].candidatePackages)
         assertTrue(apps[7].candidatePackages.isEmpty())
-        assertTrue(apps[8].candidatePackages.isEmpty())
     }
 
     @Test

@@ -25,7 +25,7 @@ class AppCatalogRepository(
     private val selfPackageName: String = "com.dandroid.tv"
 ) {
 
-    /** Returns the exact 9 dock items in Milestone 1 order. */
+    /** Returns the exact 8 dock items (7 core apps + Settings utility). */
     fun dockApps(): List<DockAppSpec> = DOCK_SPECS
 
     /** Resolves an ordered candidate package intent, Luna web fallback, or missing-app descriptor. */
@@ -181,17 +181,9 @@ class AppCatalogRepository(
                 showVpnDot = true
             ),
             DockAppSpec(
-                id = DockItemId.WALLPAPERS,
-                title = "Wallpapers",
-                subtitle = "Aerial Presets & QR Upload",
-                candidatePackages = emptyList(),
-                iconResName = "ic_dock_wallpapers",
-                showVpnDot = false
-            ),
-            DockAppSpec(
                 id = DockItemId.SETTINGS,
                 title = "Settings",
-                subtitle = "All Apps & System Tools",
+                subtitle = "Wallpapers & System Stats",
                 candidatePackages = emptyList(),
                 iconResName = "ic_dock_settings",
                 showVpnDot = false

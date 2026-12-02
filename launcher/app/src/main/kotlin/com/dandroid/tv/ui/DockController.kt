@@ -16,15 +16,14 @@ import kotlin.math.roundToInt
 
 /**
  * Populates the floating Layout C dock (7 core apps, non-focusable vertical divider before
- * [DockItemId.WALLPAPERS], and 2 utility squircles), manages D-pad focus animations,
- * updates the focused caption pill, and toggles VPN emerald micro-dots.
+ * [DockItemId.SETTINGS], and Settings utility), manages D-pad focus animations, delegates
+ * D-pad Down into the Apple tvOS App Drawer, and toggles VPN emerald micro-dots.
  */
 class DockController(
     private val container: LinearLayout,
-    private val captionTitle: TextView,
-    private val captionSubtitle: TextView,
     private val onItemClick: (DockItemId) -> Unit,
-    private val onItemLongPress: (DockItemId) -> Unit
+    private val onItemLongPress: (DockItemId) -> Unit,
+    private val onMoveDown: (columnIndex: Int) -> Unit = {}
 ) {
 
     private val tilesById = LinkedHashMap<DockItemId, View>()
@@ -32,28 +31,27 @@ class DockController(
     private var lastFocusedId: DockItemId = DockItemId.TIVIMATE
     private val focusInterpolator = DecelerateInterpolator()
 
-    /** Renders [apps] into [container], inserting a non-focusable divider before [DockItemId.WALLPAPERS]. */
+    /** Renders [apps] into [container], inserting a non-focusable divider before [DockItemId.SETTINGS]. */
     fun bind(apps: List<DockAppSpec>, vpnActive: Boolean) {
         container.removeAllViews()
         tilesById.clear()
         specsById.clear()
 
         val inflater = LayoutInflater.from(container.context)
-        for (spec in apps) {
-            if (spec.id == DockItemId.WALLPAPERS) {
+        for ((index, spec) in apps.withIndex()) {
+            if (spec.id == DockItemId.SETTINGS) {
                 container.addView(createDividerView(container.context))
             }
-            val tile = createTileView(inflater, spec)
+            val tile = createTileView(inflater, spec, index)
             tilesById[spec.id] = tile
             specsById[spec.id] = spec
             container.addView(tile)
         }
 
         updateVpnIndicator(vpnActive)
-        specsById[DockItemId.TIVIMATE]?.let(::updateCaption)
     }
 
-    /** Requests focus on the default TiviMate tile and updates the dock caption. */
+    /** Requests focus on the default TiviMate tile. */
     fun focusDefault(): Boolean = focusItem(DockItemId.TIVIMATE)
 
     /** Requests focus on the tile matching [id] (falling back to the first focusable tile). */
@@ -61,7 +59,6 @@ class DockController(
         val spec = specsById[id] ?: specsById.values.firstOrNull() ?: return false
         val tile = tilesById[spec.id] ?: return false
         lastFocusedId = spec.id
-        updateCaption(spec)
         return tile.requestFocus() || tile.requestFocusFromTouch()
     }
 
@@ -77,7 +74,7 @@ class DockController(
         }
     }
 
-    private fun createTileView(inflater: LayoutInflater, spec: DockAppSpec): View {
+    private fun createTileView(inflater: LayoutInflater, spec: DockAppSpec, logicalIndex: Int): View {
         val tile = inflater.inflate(R.layout.item_dock_app, container, false)
         val squircleContainer = tile.findViewById<View>(R.id.tileSquircleContainer)
         val squircleBg = tile.findViewById<View>(R.id.tileSquircleBg)
@@ -97,7 +94,6 @@ class DockController(
         tile.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) {
                 lastFocusedId = spec.id
-                updateCaption(spec)
             }
             squircleContainer.animate().cancel()
             squircleContainer.animate()
@@ -121,10 +117,18 @@ class DockController(
         }
 
         tile.setOnKeyListener { view, keyCode, event ->
+            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN && event.action == KeyEvent.ACTION_DOWN) {
+                onMoveDown(logicalIndex.coerceAtMost(MAX_DRAWER_COLUMN))
+                return@setOnKeyListener true
+            }
             val isConfirmKey = keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
                 keyCode == KeyEvent.KEYCODE_ENTER ||
                 keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
-            if (isConfirmKey && event.action == KeyEvent.ACTION_DOWN && event.isLongPress) {
+            if (isConfirmKey &&
+                event.action == KeyEvent.ACTION_DOWN &&
+                event.isLongPress &&
+                event.repeatCount == 1
+            ) {
                 view.performLongClick()
             } else {
                 false
@@ -152,11 +156,6 @@ class DockController(
         }
     }
 
-    private fun updateCaption(spec: DockAppSpec) {
-        captionTitle.text = spec.title
-        captionSubtitle.text = spec.subtitle
-    }
-
     private fun tileBackgroundRes(id: DockItemId): Int = when (id) {
         DockItemId.TIVIMATE -> R.drawable.bg_tile_tivimate
         DockItemId.IPLAYER -> R.drawable.bg_tile_iplayer
@@ -165,7 +164,6 @@ class DockController(
         DockItemId.PXPLAY -> R.drawable.bg_tile_pxplay
         DockItemId.LUNA -> R.drawable.bg_tile_luna
         DockItemId.SURFSHARK -> R.drawable.bg_tile_surfshark
-        DockItemId.WALLPAPERS,
         DockItemId.SETTINGS -> R.drawable.bg_tile_utility
     }
 
@@ -177,7 +175,6 @@ class DockController(
         "ic_dock_pxplay" -> R.drawable.ic_dock_pxplay
         "ic_dock_luna" -> R.drawable.ic_dock_luna
         "ic_dock_surfshark" -> R.drawable.ic_dock_surfshark
-        "ic_dock_wallpapers" -> R.drawable.ic_dock_wallpapers
         "ic_dock_settings" -> R.drawable.ic_dock_settings
         else -> R.drawable.ic_dock_settings
     }
@@ -189,5 +186,6 @@ class DockController(
         private const val FOCUS_SCALE = 1.12f
         private const val FOCUS_ANIM_MS = 140L
         private const val DIVIDER_COLOR = 0x33FFFFFF
+        private const val MAX_DRAWER_COLUMN = 5
     }
 }

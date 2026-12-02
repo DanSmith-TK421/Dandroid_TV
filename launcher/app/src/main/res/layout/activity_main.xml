@@ -34,26 +34,122 @@
         android:layout_height="match_parent"
         android:background="@drawable/bg_scrim_aerial" />
 
-    <LinearLayout
+    <!-- Expanded App Drawer blurred/darkened backdrop -->
+    <View
+        android:id="@+id/drawerBackdropScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:background="#CC050914"
+        android:visibility="gone" />
+
+    <FrameLayout
         android:id="@+id/homeContent"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipChildren="false"
-        android:clipToPadding="false"
-        android:orientation="vertical"
-        android:paddingHorizontal="36dp"
-        android:paddingTop="22dp"
-        android:paddingBottom="22dp">
+        android:clipToPadding="false">
 
-        <!-- Top Bar -->
+        <!-- Centerpiece Live Clock & Date (no Static/Dynamic clutter) -->
+        <LinearLayout
+            android:id="@+id/centerClockContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="158dp"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextClock
+                android:id="@+id/clockText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-thin"
+                android:format12Hour="HH:mm"
+                android:format24Hour="HH:mm"
+                android:letterSpacing="-0.02"
+                android:shadowColor="#8C000000"
+                android:shadowDy="4"
+                android:shadowRadius="16"
+                android:textColor="@color/text_primary_light"
+                android:textSize="62sp" />
+
+            <TextView
+                android:id="@+id/dateModeSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:letterSpacing="0.14"
+                android:shadowColor="#A6000000"
+                android:shadowDy="2"
+                android:shadowRadius="8"
+                android:textAllCaps="true"
+                android:textColor="#D9F1F5F9"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Sliding Dock + Apple tvOS App Drawer Sheet -->
+        <LinearLayout
+            android:id="@+id/dockAndDrawerSheet"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:paddingHorizontal="36dp"
+            android:paddingTop="68dp">
+
+            <LinearLayout
+                android:id="@+id/dockContainer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:background="@drawable/bg_dock_glass"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:descendantFocusability="afterDescendants"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp" />
+
+            <ScrollView
+                android:id="@+id/appDrawerScroll"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="14dp"
+                android:layout_weight="1"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:descendantFocusability="afterDescendants"
+                android:focusable="false"
+                android:overScrollMode="never"
+                android:paddingBottom="28dp"
+                android:scrollbars="none">
+
+                <GridLayout
+                    android:id="@+id/appDrawerGrid"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:alignmentMode="alignBounds"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:columnCount="6"
+                    android:paddingTop="6dp" />
+            </ScrollView>
+        </LinearLayout>
+
+        <!-- Persistent Top Bar -->
         <LinearLayout
             android:id="@+id/topBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_gravity="top"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingHorizontal="36dp"
+            android:paddingTop="22dp">
 
-            <!-- Left: Hybrid Logo A Mark + Logo B Typography -->
             <LinearLayout
                 android:id="@+id/brandLockup"
                 android:layout_width="0dp"
@@ -98,7 +194,6 @@
                     android:textSize="15sp" />
             </LinearLayout>
 
-            <!-- Right: VPN Pill, LAN/Wi-Fi Badge, M2 Home Slot (GONE), Inputs Chip -->
             <LinearLayout
                 android:id="@+id/statusBar"
                 android:layout_width="wrap_content"
@@ -114,6 +209,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:nextFocusDown="@+id/dockContainer"
                     android:nextFocusRight="@+id/inputsChip"
                     android:orientation="horizontal"
                     android:paddingHorizontal="12dp"
@@ -172,6 +268,7 @@
                     android:background="@drawable/bg_chip_glass"
                     android:clickable="true"
                     android:focusable="true"
+                    android:nextFocusDown="@+id/dockContainer"
                     android:nextFocusLeft="@+id/vpnPill"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="6dp"
@@ -180,105 +277,9 @@
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
+    </FrameLayout>
 
-        <!-- Centerpiece Live Clock & Wallpaper Mode Subtitle -->
-        <LinearLayout
-            android:id="@+id/centerClockContainer"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <TextClock
-                android:id="@+id/clockText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-thin"
-                android:format12Hour="HH:mm"
-                android:format24Hour="HH:mm"
-                android:letterSpacing="-0.02"
-                android:shadowColor="#8C000000"
-                android:shadowDy="4"
-                android:shadowRadius="16"
-                android:textColor="@color/text_primary_light"
-                android:textSize="62sp" />
-
-            <TextView
-                android:id="@+id/dateModeSubtitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:letterSpacing="0.14"
-                android:shadowColor="#A6000000"
-                android:shadowDy="2"
-                android:shadowRadius="8"
-                android:textAllCaps="true"
-                android:textColor="#D9F1F5F9"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- Focused Caption Pill + Floating Frosted Pill Dock -->
-        <LinearLayout
-            android:id="@+id/dockSection"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:gravity="center_horizontal"
-            android:orientation="vertical">
-
-            <LinearLayout
-                android:id="@+id/captionPill"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:background="@drawable/bg_caption_pill"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="6dp">
-
-                <TextView
-                    android:id="@+id/captionTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/text_primary_light"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/captionSeparator"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=" · "
-                    android:textColor="@color/text_muted_light"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/captionSubtitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/text_secondary_light"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/dockContainer"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_dock_glass"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:descendantFocusability="afterDescendants"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="10dp" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- Reserved Overlay Host for Task 7 Wallpaper & Settings Overlays -->
+    <!-- Full-screen Overlay Host (Wallpapers & Settings) -->
     <FrameLayout
         android:id="@+id/overlayHost"
         android:layout_width="match_parent"

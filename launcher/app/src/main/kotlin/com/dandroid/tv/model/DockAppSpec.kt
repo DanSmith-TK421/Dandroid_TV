@@ -1,6 +1,6 @@
 package com.dandroid.tv.model
 
-/** Identifiers for the 9 items in the pure aerial launcher dock (7 apps + 2 utilities). */
+/** Identifiers for the 8 items in the pure aerial launcher dock (7 apps + Settings utility). */
 enum class DockItemId {
     TIVIMATE,
     IPLAYER,
@@ -9,7 +9,6 @@ enum class DockItemId {
     PXPLAY,
     LUNA,
     SURFSHARK,
-    WALLPAPERS,
     SETTINGS
 }
 
@@ -24,7 +23,7 @@ data class DockAppSpec(
     val fallbackUrl: String? = null
 )
 
-/** Launchable application displayed in the Settings -> All Apps grid. */
+/** Launchable application displayed in the App Drawer. */
 data class InstalledApp(
     val label: String,
     val packageName: String

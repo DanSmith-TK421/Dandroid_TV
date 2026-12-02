@@ -1,9 +1,9 @@
 package com.dandroid.tv.ui
 
 import android.content.Context
+import android.view.KeyEvent
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.TextView
 import com.dandroid.tv.R
 import com.dandroid.tv.data.AppCatalogRepository
 import com.dandroid.tv.model.DockItemId
@@ -24,8 +24,6 @@ class DockControllerTest {
 
     private lateinit var context: Context
     private lateinit var container: LinearLayout
-    private lateinit var captionTitle: TextView
-    private lateinit var captionSubtitle: TextView
 
     @Before
     fun setUp() {
@@ -33,28 +31,26 @@ class DockControllerTest {
         container = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
         }
-        captionTitle = TextView(context)
-        captionSubtitle = TextView(context)
     }
 
     @Test
-    fun bind_renders7AppsDividerAnd2Utilities_focusesTivimateByDefault() {
+    fun bind_renders7AppsDividerAndSettings_focusesTivimateByDefault() {
         val catalog = AppCatalogRepository(context.packageManager)
         val clicked = mutableListOf<DockItemId>()
         val longPressed = mutableListOf<DockItemId>()
+        val movedDownCols = mutableListOf<Int>()
         val controller = DockController(
             container = container,
-            captionTitle = captionTitle,
-            captionSubtitle = captionSubtitle,
             onItemClick = { clicked += it },
-            onItemLongPress = { longPressed += it }
+            onItemLongPress = { longPressed += it },
+            onMoveDown = { movedDownCols += it }
         )
 
         controller.bind(catalog.dockApps(), vpnActive = false)
         val focused = controller.focusDefault()
 
         assertTrue("Expected focusDefault() to focus TiviMate", focused)
-        assertEquals(10, container.childCount)
+        assertEquals(9, container.childCount)
 
         // Indices 0..6 are the 7 core apps
         val expectedAppIds = listOf(
@@ -72,27 +68,35 @@ class DockControllerTest {
             assertTrue("Tile $expectedId must be focusable", tile.isFocusable)
         }
 
-        // Index 7 is the non-focusable vertical divider immediately before WALLPAPERS
+        // Index 7 is the non-focusable vertical divider immediately before SETTINGS
         val divider = container.getChildAt(7)
-        assertFalse("Divider immediately before WALLPAPERS must not be focusable", divider.isFocusable)
-        assertFalse("Divider immediately before WALLPAPERS must not be clickable", divider.isClickable)
+        assertFalse("Divider immediately before SETTINGS must not be focusable", divider.isFocusable)
+        assertFalse("Divider immediately before SETTINGS must not be clickable", divider.isClickable)
 
-        // Indices 8..9 are the 2 utility squircles
-        assertEquals(DockItemId.WALLPAPERS, container.getChildAt(8).tag)
+        // Index 8 is SETTINGS (Wallpapers moved inside Settings)
+        assertEquals(DockItemId.SETTINGS, container.getChildAt(8).tag)
         assertTrue(container.getChildAt(8).isFocusable)
-        assertEquals(DockItemId.SETTINGS, container.getChildAt(9).tag)
-        assertTrue(container.getChildAt(9).isFocusable)
 
-        // TiviMate is focused by default and caption reads "TiviMate"
+        // TiviMate is focused by default
         val tivimateTile = container.getChildAt(0)
         assertTrue("TiviMate tile should be focused by default", tivimateTile.isFocused)
-        assertEquals("TiviMate", captionTitle.text.toString())
 
-        // Verify click & long-press dispatch
+        // Verify click, long-press, and DPAD_DOWN dispatch into App Drawer
         container.getChildAt(1).performClick()
         container.getChildAt(0).performLongClick()
+        container.measure(
+            View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY)
+        )
+        container.layout(0, 0, 1000, 200)
+        val col2Tile = container.getChildAt(2)
+        assertTrue(col2Tile.requestFocus() || col2Tile.requestFocusFromTouch())
+        val downEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        assertTrue(col2Tile.dispatchKeyEvent(downEvent))
+
         assertEquals(listOf(DockItemId.IPLAYER), clicked)
         assertEquals(listOf(DockItemId.TIVIMATE), longPressed)
+        assertEquals(listOf(2), movedDownCols)
     }
 
     @Test
@@ -100,8 +104,6 @@ class DockControllerTest {
         val catalog = AppCatalogRepository(context.packageManager)
         val controller = DockController(
             container = container,
-            captionTitle = captionTitle,
-            captionSubtitle = captionSubtitle,
             onItemClick = {},
             onItemLongPress = {}
         )

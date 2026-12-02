@@ -1,13 +1,19 @@
 package com.dandroid.tv.ui
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.view.KeyEvent
 import android.view.View
 import android.webkit.WebView
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -49,7 +55,7 @@ class MainActivityTest {
     }
 
     @Test
-    fun onCreate_showsHybridBrandingVpnPillInputsChipAndHidesM2HomeSlot() {
+    fun onCreate_showsCleanBrandingDateWithoutWallpaperModeTextAndHidesM2HomeSlot() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
 
@@ -60,16 +66,60 @@ class MainActivityTest {
         val networkChip = activity.findViewById<View>(R.id.networkChip)
         val inputsChip = activity.findViewById<View>(R.id.inputsChip)
         val homeChipSlot = activity.findViewById<View>(R.id.homeChipSlot)
+        val dateText = activity.findViewById<TextView>(R.id.dateModeSubtitle).text.toString()
+        val dockContainer = activity.findViewById<LinearLayout>(R.id.dockContainer)
 
         assertEquals(View.VISIBLE, brandMark.visibility)
-        assertEquals(View.VISIBLE, wordmarkPrimary.visibility)
         assertEquals("DANDROID", wordmarkPrimary.text.toString())
-        assertEquals(View.VISIBLE, wordmarkSecondary.visibility)
         assertEquals("TV", wordmarkSecondary.text.toString())
         assertEquals(View.VISIBLE, vpnPill.visibility)
         assertEquals(View.VISIBLE, networkChip.visibility)
         assertEquals(View.VISIBLE, inputsChip.visibility)
         assertEquals(View.GONE, homeChipSlot.visibility)
+        assertFalse("Date subtitle must not show STATIC text", dateText.contains("STATIC", ignoreCase = true))
+        assertFalse("Date subtitle must not show ROTATION text", dateText.contains("ROTATION", ignoreCase = true))
+        assertEquals("Dock should contain 7 apps + divider + Settings", 9, dockContainer.childCount)
+    }
+
+    @Test
+    fun dpadDownExpandsAppDrawer_andBackCollapsesToDock() {
+        val pm = shadowOf(context.packageManager)
+        val comp = ComponentName("com.netflix.ninja", "com.netflix.ninja.MainActivity")
+        pm.installPackage(
+            PackageInfo().apply {
+                packageName = comp.packageName
+                applicationInfo = ApplicationInfo().apply {
+                    packageName = comp.packageName
+                    nonLocalizedLabel = "Netflix"
+                }
+            }
+        )
+        val actInfo = pm.addActivityIfNotPresent(comp)
+        actInfo.nonLocalizedLabel = "Netflix"
+        actInfo.exported = true
+        actInfo.enabled = true
+        pm.addIntentFilterForActivity(
+            comp,
+            IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER) }
+        )
+
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val dockContainer = activity.findViewById<LinearLayout>(R.id.dockContainer)
+        val drawerGrid = activity.findViewById<GridLayout>(R.id.appDrawerGrid)
+
+        assertFalse(activity.isAppDrawerExpanded)
+        assertEquals(1, drawerGrid.childCount)
+
+        // D-pad Down from dock expands App Drawer and moves focus to Row 0
+        dockContainer.getChildAt(0).dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN))
+        assertTrue("DPAD_DOWN on dock must expand App Drawer", activity.isAppDrawerExpanded)
+        assertTrue("App Drawer Row 0 must hold focus when expanded", drawerGrid.hasFocus())
+
+        // Back collapses drawer cleanly back to dock without finishing launcher
+        activity.onBackPressedDispatcher.onBackPressed()
+        assertFalse("Back press must collapse App Drawer", activity.isAppDrawerExpanded)
+        assertTrue("Dock must regain focus on App Drawer collapse", dockContainer.hasFocus())
+        assertFalse(activity.isFinishing)
     }
 
     @Test
@@ -137,11 +187,9 @@ class MainActivityTest {
         inputsChip.isFocusableInTouchMode = true
         assertTrue(inputsChip.requestFocus())
 
-        // Normal pause -> resume (e.g. Instant On wake / app switch back) must NOT hijack focus back to TiviMate
         controller.pause().resume()
         assertTrue("onResume must not hijack focus back to TiviMate", inputsChip.isFocused)
 
-        // Pressing Home key dispatches onNewIntent with CATEGORY_HOME -> focuses TiviMate
         val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         controller.newIntent(homeIntent)
 
@@ -196,7 +244,6 @@ class MainActivityTest {
         assertTrue("Back from top bar should return focus to dock", dockContainer.hasFocus())
         assertFalse("Home launcher must not finish on Back press", activity.isFinishing)
 
-        // Pressing Back again at root dock should also not finish
         activity.onBackPressedDispatcher.onBackPressed()
         assertFalse(activity.isFinishing)
     }

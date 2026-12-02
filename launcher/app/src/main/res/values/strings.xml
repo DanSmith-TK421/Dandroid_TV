@@ -13,16 +13,11 @@
     <string name="chip_inputs">Inputs</string>
     <string name="chip_home">Home</string>
 
-    <string name="mode_static_wallpaper">STATIC WALLPAPER</string>
-    <string name="mode_photo_rotation_fmt">PHOTO ROTATION · %1$s</string>
-
     <string name="luna_fallback_title">Amazon Luna</string>
 
     <string name="msg_missing_app_fmt">%1$s is not installed (%2$s)</string>
     <string name="msg_launch_failed_fmt">Unable to open %1$s</string>
     <string name="msg_inputs_unavailable">TV Inputs menu is unavailable on this device</string>
-    <string name="msg_wallpapers_placeholder">Wallpapers picker coming in next update</string>
-    <string name="msg_settings_placeholder">Settings &amp; All Apps coming in next update</string>
 
     <string name="action_launch">Launch</string>
     <string name="action_app_info">Android App Info</string>
@@ -58,15 +53,25 @@
     <string name="wp_qr_no_lan_warning">No local LAN IPv4 detected · Connect Ethernet or Wi-Fi to upload from phone.</string>
     <string name="wp_qr_start_failed">Unable to start local photo upload server.</string>
 
-    <string name="settings_title">Settings &amp; All Apps</string>
-    <string name="settings_subtitle">Quick TV controls, live diagnostics, and all installed apps</string>
+    <string name="settings_title">Settings &amp; System Stats</string>
+    <string name="settings_subtitle">Wallpapers, TV controls, and live hardware telemetry</string>
+    <string name="settings_wallpapers">Wallpapers &amp; QR Upload</string>
     <string name="settings_android_settings">Android System Settings</string>
     <string name="settings_tv_inputs">TV HDMI Inputs</string>
-    <string name="settings_wallpapers">Wallpapers &amp; QR Upload</string>
     <string name="settings_default_launcher">Default Launcher</string>
-    <string name="settings_section_diagnostics">System Diagnostics</string>
-    <string name="settings_section_all_apps">All Apps</string>
-    <string name="settings_no_apps">No additional launchable applications found.</string>
+    <string name="settings_refresh_stats">Refresh Stats</string>
+
+    <string name="stat_card_memory">Memory (RAM &amp; ZRAM)</string>
+    <string name="stat_card_storage">Storage &amp; Wallpapers</string>
+    <string name="stat_card_network">Network &amp; VPN</string>
+    <string name="stat_card_system">Device &amp; System</string>
     <string name="diag_no_ip">No IP</string>
-    <string name="diag_summary_fmt">RAM: %1$d MB free / %2$d MB total  ·  %3$s (%4$s)  ·  %5$s  ·  Dandroid TV v%6$s</string>
+    <string name="stat_memory_primary_fmt">%1$d / %2$d MB used (%3$d%%)</string>
+    <string name="stat_memory_details_fmt">Free RAM: %1$d MB · Low Memory: %2$s\nLauncher PSS: %3$.1f MB (Private: %4$.1f MB)\nZRAM Swap: %5$d / %6$d MB used</string>
+    <string name="stat_storage_primary_fmt">%1$.1f / %2$.1f GB used (%3$d%%)</string>
+    <string name="stat_storage_details_fmt">Internal Free: %1$.2f GB\nWallpaper Mode: %2$s (%3$s)\nUploaded Photos: %4$d (%5$d KB on disk)</string>
+    <string name="stat_network_primary_fmt">%1$s · %2$s</string>
+    <string name="stat_network_details_fmt">Local LAN IPv4: %1$s\nSplit Tunnel Target: TiviMate only\nQR Upload Server: Starts on demand</string>
+    <string name="stat_system_primary_fmt">%1$s (Android %2$s / API %3$d)</string>
+    <string name="stat_system_details_fmt">CPU: %1$d cores (%2$s) · Load: %3$s\nUptime: %4$s · Installed Apps: %5$d\nDandroid TV v%6$s</string>
 </resources>

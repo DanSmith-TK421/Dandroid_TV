@@ -1,28 +1,25 @@
 package com.dandroid.tv.ui
 
-import android.app.ActivityManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.provider.Settings
 import android.util.AttributeSet
 import android.view.LayoutInflater
-import android.view.View
 import android.widget.FrameLayout
 import android.widget.Toast
-import com.dandroid.tv.BuildConfig
 import com.dandroid.tv.R
 import com.dandroid.tv.data.AppCatalogRepository
 import com.dandroid.tv.data.NetworkStatusMonitor
 import com.dandroid.tv.data.NetworkTransport
-import com.dandroid.tv.databinding.ItemAllAppBinding
+import com.dandroid.tv.data.SystemStatsProvider
+import com.dandroid.tv.data.WallpaperStore
 import com.dandroid.tv.databinding.OverlaySettingsBinding
-import com.dandroid.tv.model.InstalledApp
+import com.dandroid.tv.model.WallpaperMode
 
 /**
- * Full-screen frosted Settings & All Apps overlay offering TV quick shortcuts,
- * live memory/network/VPN/version diagnostics, and a D-pad navigable All Apps grid.
+ * Full-screen frosted Settings & System Stats overlay housing Wallpapers & QR Upload,
+ * quick Android TV controls, and an expanded 2x2 hardware/network/storage telemetry dashboard.
  */
 class SettingsOverlayView @JvmOverloads constructor(
     context: Context,
@@ -33,12 +30,17 @@ class SettingsOverlayView @JvmOverloads constructor(
 
     private var catalog: AppCatalogRepository? = null
     private var networkMonitor: NetworkStatusMonitor? = null
+    private var wallpaperStore: WallpaperStore? = null
+    private var statsProvider: SystemStatsProvider? = null
     private var inputsComponent: String = AppCatalogRepository.DEFAULT_INPUTS_COMPONENT
     private var onOpenWallpapersCallback: (() -> Unit)? = null
-    private var onLaunchAppCallback: ((InstalledApp) -> Unit)? = null
     private var onCloseCallback: (() -> Unit)? = null
 
     init {
+        binding.chipOpenWallpapers.setOnClickListener {
+            onOpenWallpapersCallback?.invoke()
+        }
+
         binding.chipAndroidSettings.setOnClickListener {
             startSystemIntent(
                 Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -55,10 +57,6 @@ class SettingsOverlayView @JvmOverloads constructor(
             }
         }
 
-        binding.chipOpenWallpapers.setOnClickListener {
-            onOpenWallpapersCallback?.invoke()
-        }
-
         binding.chipDefaultLauncher.setOnClickListener {
             startSystemIntent(
                 Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -66,105 +64,134 @@ class SettingsOverlayView @JvmOverloads constructor(
             )
         }
 
+        binding.chipRefreshStats.setOnClickListener {
+            renderDashboard()
+        }
+
         binding.chipCloseSettings.setOnClickListener { close() }
     }
 
-    /** Populates live diagnostics and all launchable installed apps, then focuses the top shortcut row. */
+    /** Populates the 2x2 hardware telemetry dashboard and focuses Wallpapers & QR Upload first. */
     fun open(
         catalog: AppCatalogRepository,
         networkMonitor: NetworkStatusMonitor,
+        wallpaperStore: WallpaperStore,
         inputsComponent: String,
         onOpenWallpapers: () -> Unit,
-        onLaunchApp: (InstalledApp) -> Unit,
-        onClose: () -> Unit
+        onClose: () -> Unit,
+        statsProvider: SystemStatsProvider = SystemStatsProvider(context)
     ) {
         this.catalog = catalog
         this.networkMonitor = networkMonitor
+        this.wallpaperStore = wallpaperStore
+        this.statsProvider = statsProvider
         this.inputsComponent = inputsComponent
         this.onOpenWallpapersCallback = onOpenWallpapers
-        this.onLaunchAppCallback = onLaunchApp
         this.onCloseCallback = onClose
 
-        renderDiagnostics()
-        renderAllAppsGrid()
-        binding.chipAndroidSettings.requestFocus()
+        renderDashboard()
+        binding.chipOpenWallpapers.requestFocus()
     }
 
-    /** Clears mounted app views/callbacks cleanly and invokes [onClose]. */
+    /** Clears references/callbacks cleanly and invokes [onClose]. */
     fun close() {
-        binding.allAppsGrid.removeAllViews()
         val callback = onCloseCallback
-        onCloseCallback = null
-        onOpenWallpapersCallback = null
-        onLaunchAppCallback = null
-        catalog = null
-        networkMonitor = null
+        clearRefs()
         callback?.invoke()
     }
 
-    private fun renderDiagnostics() {
-        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-        val memInfo = ActivityManager.MemoryInfo()
-        activityManager?.getMemoryInfo(memInfo)
-        val freeMb = memInfo.availMem / BYTES_PER_MIB
-        val totalMb = memInfo.totalMem / BYTES_PER_MIB
+    override fun onDetachedFromWindow() {
+        clearRefs()
+        super.onDetachedFromWindow()
+    }
 
+    private fun clearRefs() {
+        onCloseCallback = null
+        onOpenWallpapersCallback = null
+        catalog = null
+        networkMonitor = null
+        wallpaperStore = null
+        statsProvider = null
+    }
+
+    private fun renderDashboard() {
+        val activeCatalog = catalog ?: return
+        val activeStore = wallpaperStore ?: return
+        val provider = statsProvider ?: return
+
+        val stats = provider.collect(activeCatalog, activeStore)
+        val wpConfig = activeStore.getConfig()
         val netState = networkMonitor?.currentState()
+
+        binding.statMemoryPrimary.text = context.getString(
+            R.string.stat_memory_primary_fmt,
+            stats.usedRamMb,
+            stats.totalRamMb,
+            stats.ramUsedPercent
+        )
+        binding.statMemoryBar.progress = stats.ramUsedPercent
+        binding.statMemoryDetails.text = context.getString(
+            R.string.stat_memory_details_fmt,
+            stats.freeRamMb,
+            if (stats.lowMemory) "LOW" else "Normal",
+            stats.launcherPssMb,
+            stats.launcherPrivateDirtyMb,
+            stats.swapUsedMb,
+            stats.swapTotalMb
+        )
+
+        val wpModeLabel = if (wpConfig.mode == WallpaperMode.ROTATION) "Photo Rotation" else "Static"
+        val wpDetailLabel = if (wpConfig.mode == WallpaperMode.ROTATION) {
+            wpConfig.interval.label
+        } else {
+            wpConfig.selectedPhotoId?.let { "Uploaded Photo" }
+                ?: (wpConfig.selectedPreset?.title ?: "Dark Aurora")
+        }
+        binding.statStoragePrimary.text = context.getString(
+            R.string.stat_storage_primary_fmt,
+            stats.usedStorageGb,
+            stats.totalStorageGb,
+            stats.storageUsedPercent
+        )
+        binding.statStorageBar.progress = stats.storageUsedPercent
+        binding.statStorageDetails.text = context.getString(
+            R.string.stat_storage_details_fmt,
+            stats.freeStorageGb,
+            wpModeLabel,
+            wpDetailLabel,
+            stats.uploadedPhotoCount,
+            stats.uploadedPhotoSizeKb
+        )
+
         val transportLabel = when (netState?.transport) {
             NetworkTransport.ETHERNET -> context.getString(R.string.network_lan)
             NetworkTransport.WIFI -> context.getString(R.string.network_wifi)
             NetworkTransport.NONE, null -> context.getString(R.string.network_offline)
         }
-        val ipText = netState?.lanIpv4 ?: context.getString(R.string.diag_no_ip)
         val vpnLabel = context.getString(if (netState?.vpnActive == true) R.string.vpn_on else R.string.vpn_off)
-
-        binding.diagnosticsText.text = context.getString(
-            R.string.diag_summary_fmt,
-            freeMb,
-            totalMb,
+        val ipText = netState?.lanIpv4 ?: context.getString(R.string.diag_no_ip)
+        binding.statNetworkPrimary.text = context.getString(
+            R.string.stat_network_primary_fmt,
             transportLabel,
-            ipText,
-            vpnLabel,
-            BuildConfig.VERSION_NAME
+            vpnLabel
         )
-    }
+        binding.statNetworkDetails.text = context.getString(R.string.stat_network_details_fmt, ipText)
 
-    private fun renderAllAppsGrid() {
-        val grid = binding.allAppsGrid
-        grid.removeAllViews()
-
-        val apps = catalog?.listAllLaunchableApps().orEmpty()
-        if (apps.isEmpty()) {
-            binding.allAppsEmptyText.visibility = View.VISIBLE
-            binding.allAppsScroll.visibility = View.GONE
-            return
-        }
-
-        binding.allAppsEmptyText.visibility = View.GONE
-        binding.allAppsScroll.visibility = View.VISIBLE
-
-        val inflater = LayoutInflater.from(context)
-        val pm = context.packageManager
-        for (app in apps) {
-            val cardBinding = ItemAllAppBinding.inflate(inflater, grid, false)
-            val appIcon = try {
-                pm.getApplicationIcon(app.packageName)
-            } catch (_: PackageManager.NameNotFoundException) {
-                null
-            }
-            if (appIcon != null) {
-                cardBinding.appIcon.setImageDrawable(appIcon)
-            } else {
-                cardBinding.appIcon.setImageResource(R.drawable.ic_dock_settings)
-            }
-            cardBinding.appLabel.text = app.label
-            cardBinding.root.tag = app.packageName
-            cardBinding.root.contentDescription = app.label
-            cardBinding.root.setOnClickListener {
-                onLaunchAppCallback?.invoke(app)
-            }
-            grid.addView(cardBinding.root)
-        }
+        binding.statSystemPrimary.text = context.getString(
+            R.string.stat_system_primary_fmt,
+            stats.deviceModel,
+            stats.androidVersion,
+            stats.apiLevel
+        )
+        binding.statSystemDetails.text = context.getString(
+            R.string.stat_system_details_fmt,
+            stats.cpuCores,
+            stats.primaryAbi,
+            stats.loadAverage,
+            stats.uptimeFormatted,
+            stats.installedAppsCount,
+            stats.appVersion
+        )
     }
 
     private fun startSystemIntent(intent: Intent, label: String) {
@@ -183,9 +210,5 @@ class SettingsOverlayView @JvmOverloads constructor(
                 Toast.LENGTH_SHORT
             ).show()
         }
-    }
-
-    companion object {
-        private const val BYTES_PER_MIB = 1024L * 1024L
     }
 }
