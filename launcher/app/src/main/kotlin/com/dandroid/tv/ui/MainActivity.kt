@@ -1,6 +1,7 @@
 package com.dandroid.tv.ui
 
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -21,10 +22,11 @@ import com.dandroid.tv.data.LaunchTarget
 import com.dandroid.tv.data.NetworkState
 import com.dandroid.tv.data.NetworkStatusMonitor
 import com.dandroid.tv.data.NetworkTransport
+import com.dandroid.tv.data.RecentAppsStore
+import com.dandroid.tv.data.TileLayoutStore
 import com.dandroid.tv.data.WallpaperStore
 import com.dandroid.tv.databinding.ActivityMainBinding
-import com.dandroid.tv.model.DockAppSpec
-import com.dandroid.tv.model.DockItemId
+import com.dandroid.tv.model.DockTileItem
 import com.dandroid.tv.model.InstalledApp
 import com.dandroid.tv.model.WallpaperConfig
 import java.text.SimpleDateFormat
@@ -32,9 +34,9 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Dandroid TV home launcher implementing the Pure Aerial Dock + sliding Apple tvOS App Drawer:
- * clean wallpaper canvas & clock (without mode/description clutter), 8-item frosted dock
- * (Settings includes Wallpapers & expanded telemetry), and a peekable/expandable 6-column App Drawer.
+ * Dandroid TV home launcher implementing unified 6-column Apple tvOS tiles across both Dock
+ * and sliding App Drawer, live D-pad tile reordering, a translucent floating Quick Sidebar
+ * (Quick Controls + Recent Apps), and the 2x2 Settings/Wallpapers overlays.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -42,6 +44,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var appCatalogRepository: AppCatalogRepository
     private lateinit var networkStatusMonitor: NetworkStatusMonitor
     private lateinit var wallpaperStore: WallpaperStore
+    private lateinit var tileLayoutStore: TileLayoutStore
+    private lateinit var recentAppsStore: RecentAppsStore
 
     internal lateinit var wallpaperController: WallpaperController
         private set
@@ -54,8 +58,10 @@ class MainActivity : AppCompatActivity() {
         private set
 
     private var currentWallpaperConfig: WallpaperConfig = WallpaperConfig()
+    private var currentVpnActive: Boolean = false
     private var activeAppDialog: AlertDialog? = null
     private var isClosingOverlays: Boolean = false
+    private var isClosingSidebar: Boolean = false
     private var reopenSettingsAfterWallpapers: Boolean = false
     private val drawerInterpolator = DecelerateInterpolator()
 
@@ -71,6 +77,8 @@ class MainActivity : AppCompatActivity() {
         )
         networkStatusMonitor = NetworkStatusMonitor(applicationContext)
         wallpaperStore = WallpaperStore(applicationContext)
+        tileLayoutStore = TileLayoutStore(applicationContext)
+        recentAppsStore = RecentAppsStore(applicationContext)
 
         wallpaperController = WallpaperController(
             primaryView = binding.wallpaperPrimary,
@@ -80,23 +88,37 @@ class MainActivity : AppCompatActivity() {
 
         dockController = DockController(
             container = binding.dockContainer,
-            onItemClick = ::handleDockClick,
-            onItemLongPress = { id -> showDockAppActionsDialog(id) },
-            onMoveDown = { col -> expandAppDrawer(col) }
+            pm = packageManager,
+            onItemClick = ::launchDockTile,
+            onItemLongPress = ::showDockTileActionsDialog,
+            onMoveDown = { col -> expandAppDrawer(col) },
+            onOpenSidebar = { openQuickSidebar() },
+            onMoveReorder = { from, to ->
+                tileLayoutStore.moveDockItem(from, to)
+            },
+            onMoveModeChanged = ::handleMoveModeUi
         )
 
         appDrawerController = AppDrawerController(
             scrollView = binding.appDrawerScroll,
             grid = binding.appDrawerGrid,
             pm = packageManager,
+            catalog = appCatalogRepository,
             onAppClick = ::launchInstalledApp,
-            onAppLongPress = ::showInstalledAppActionsDialog,
-            onCollapseToDock = { collapseAppDrawer(focusDock = true) }
+            onAppLongPress = ::showDrawerAppActionsDialog,
+            onCollapseToDock = { collapseAppDrawer(focusDock = true) },
+            onOpenSidebar = { openQuickSidebar() },
+            onMoveReorder = { _, _ ->
+                tileLayoutStore.saveDrawerOrderKeys(
+                    appDrawerController.currentApps().map { it.packageName }
+                )
+            },
+            onMoveModeChanged = ::handleMoveModeUi
         )
 
         val initialNetworkState = networkStatusMonitor.currentState()
-        dockController.bind(appCatalogRepository.dockApps(), initialNetworkState.vpnActive)
-        appDrawerController.bind(appCatalogRepository.listAllLaunchableApps())
+        currentVpnActive = initialNetworkState.vpnActive
+        rebindTileLists()
         applyNetworkState(initialNetworkState)
 
         applyWallpaperConfig(wallpaperStore.getConfig())
@@ -107,8 +129,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.vpnPill.setOnClickListener { handleDockClick(DockItemId.SURFSHARK) }
+        binding.brandLockup.setOnClickListener { openQuickSidebar() }
+        binding.vpnPill.setOnClickListener { openSurfsharkVpn() }
         binding.inputsChip.setOnClickListener { launchTvInputs() }
+        binding.settingsChip.setOnClickListener { openSettingsOverlay() }
 
         onBackPressedDispatcher.addCallback(
             this,
@@ -119,17 +143,24 @@ class MainActivity : AppCompatActivity() {
                         .filterIsInstance<WallpaperOverlayView>()
                         .firstOrNull()
                     when {
+                        dockController.isMoveMode -> dockController.exitMoveMode()
+                        appDrawerController.isMoveMode -> appDrawerController.exitMoveMode()
                         wallpaperOverlay != null && wallpaperOverlay.isQrModalVisible() ->
                             wallpaperOverlay.closeQrModal()
                         wallpaperOverlay != null && reopenSettingsAfterWallpapers ->
                             wallpaperOverlay.close()
                         binding.overlayHost.visibility == View.VISIBLE ->
                             closeActiveOverlays()
+                        binding.sidebarHost.visibility == View.VISIBLE ->
+                            closeQuickSidebar()
                         isAppDrawerExpanded ->
                             collapseAppDrawer(focusDock = true)
-                        binding.vpnPill.isFocused || binding.inputsChip.isFocused ->
+                        binding.brandLockup.isFocused ||
+                            binding.vpnPill.isFocused ||
+                            binding.inputsChip.isFocused ||
+                            binding.settingsChip.isFocused ->
                             dockController.focusLastOrDefault()
-                        // Home launcher ignores Back at the root dock level.
+                        // Home launcher ignores Back at root dock level.
                     }
                 }
             }
@@ -142,7 +173,9 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+            exitAnyMoveMode()
             closeActiveOverlays()
+            closeQuickSidebar(restoreFocus = false)
             collapseAppDrawer(focusDock = false)
             dockController.focusDefault()
         }
@@ -152,7 +185,7 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         applyNetworkState(networkStatusMonitor.currentState())
         networkStatusMonitor.registerListener(::applyNetworkState)
-        appDrawerController.bind(appCatalogRepository.listAllLaunchableApps())
+        rebindTileLists()
 
         val latestConfig = wallpaperStore.getConfig()
         if (latestConfig != currentWallpaperConfig) {
@@ -165,23 +198,27 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Intentionally do NOT call dockController.focusDefault() here so Instant On standby wake
-        // and returning from other views retain state rather than hijacking focus.
+        // Intentionally preserve focus state on Instant On standby wake / task switch back.
     }
 
     override fun onStop() {
         networkStatusMonitor.unregisterListener()
         wallpaperController.stopRotation()
+        exitAnyMoveMode()
         closeActiveOverlays()
+        closeQuickSidebar(restoreFocus = false)
         super.onStop()
     }
 
     override fun onDestroy() {
         isClosingOverlays = true
+        isClosingSidebar = true
         try {
             closeMountedOverlayChildren()
+            closeMountedSidebarChildren()
         } finally {
             isClosingOverlays = false
+            isClosingSidebar = false
         }
         wallpaperController.release()
         super.onDestroy()
@@ -193,8 +230,22 @@ class MainActivity : AppCompatActivity() {
         updateDateSubtitle()
     }
 
+    internal fun rebindTileLists() {
+        val dockKeys = tileLayoutStore.getDockKeys()
+        val dockItems = appCatalogRepository.resolveDockItems(dockKeys)
+        val drawerApps = appCatalogRepository.resolveDrawerApps(
+            pinnedDockKeys = dockKeys.toSet(),
+            customOrder = tileLayoutStore.getDrawerOrderKeys()
+        )
+        dockController.bind(dockItems, currentVpnActive)
+        appDrawerController.bind(drawerApps, currentVpnActive)
+    }
+
     internal fun expandAppDrawer(preferredColumn: Int = 0) {
-        if (binding.overlayHost.visibility == View.VISIBLE || appDrawerController.tileCount() == 0) {
+        if (binding.overlayHost.visibility == View.VISIBLE ||
+            binding.sidebarHost.visibility == View.VISIBLE ||
+            appDrawerController.tileCount() == 0
+        ) {
             return
         }
         isAppDrawerExpanded = true
@@ -227,6 +278,7 @@ class MainActivity : AppCompatActivity() {
 
     internal fun collapseAppDrawer(focusDock: Boolean = true) {
         if (!isAppDrawerExpanded) return
+        appDrawerController.exitMoveMode()
         isAppDrawerExpanded = false
         appDrawerController.setDrawerFocusable(false)
         binding.appDrawerScroll.scrollTo(0, 0)
@@ -263,6 +315,59 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    internal fun openQuickSidebar() {
+        if (binding.overlayHost.visibility == View.VISIBLE || binding.sidebarHost.visibility == View.VISIBLE) {
+            return
+        }
+        exitAnyMoveMode()
+        activeAppDialog?.dismiss()
+        activeAppDialog = null
+
+        val sidebar = QuickSidebarView(this)
+        binding.homeContent.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        binding.sidebarHost.removeAllViews()
+        binding.sidebarHost.addView(sidebar)
+        binding.sidebarHost.visibility = View.VISIBLE
+
+        sidebar.open(
+            catalog = appCatalogRepository,
+            recentAppsStore = recentAppsStore,
+            vpnActive = currentVpnActive,
+            onInputs = ::launchTvInputs,
+            onWallpapers = { openWallpapersOverlay(returnToSettings = false) },
+            onVpn = ::openSurfsharkVpn,
+            onAmbient = ::launchAmbientMode,
+            onSettings = ::openSettingsOverlay,
+            onLaunchRecent = ::launchInstalledApp,
+            onClose = { closeQuickSidebar(restoreFocus = true) }
+        )
+    }
+
+    internal fun closeQuickSidebar(restoreFocus: Boolean = true) {
+        if (isClosingSidebar) return
+        isClosingSidebar = true
+        try {
+            val hadFocus = binding.sidebarHost.hasFocus()
+            closeMountedSidebarChildren()
+            binding.sidebarHost.visibility = View.GONE
+            if (binding.overlayHost.visibility != View.VISIBLE) {
+                binding.homeContent.descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+            }
+            if (restoreFocus && binding.overlayHost.visibility != View.VISIBLE) {
+                val focus = currentFocus
+                if (hadFocus || focus == null || !focus.isShown) {
+                    if (isAppDrawerExpanded) {
+                        appDrawerController.focusRowZeroColumn(0)
+                    } else {
+                        dockController.focusLastOrDefault()
+                    }
+                }
+            }
+        } finally {
+            isClosingSidebar = false
+        }
+    }
+
     internal fun closeActiveOverlays() {
         if (isClosingOverlays) return
         reopenSettingsAfterWallpapers = false
@@ -290,6 +395,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     internal fun openWallpapersOverlay(returnToSettings: Boolean = false) {
+        closeQuickSidebar(restoreFocus = false)
         reopenSettingsAfterWallpapers = returnToSettings
         val overlay = WallpaperOverlayView(this)
         mountOverlay(overlay)
@@ -309,6 +415,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     internal fun openSettingsOverlay() {
+        closeQuickSidebar(restoreFocus = false)
         reopenSettingsAfterWallpapers = false
         val overlay = SettingsOverlayView(this)
         mountOverlay(overlay)
@@ -318,8 +425,21 @@ class MainActivity : AppCompatActivity() {
             wallpaperStore = wallpaperStore,
             inputsComponent = AppCatalogRepository.DEFAULT_INPUTS_COMPONENT,
             onOpenWallpapers = { openWallpapersOverlay(returnToSettings = true) },
+            onResetTileOrder = {
+                tileLayoutStore.resetDefaults()
+                rebindTileLists()
+            },
             onClose = ::closeActiveOverlays
         )
+    }
+
+    private fun handleMoveModeUi(active: Boolean) {
+        binding.moveModeBanner.visibility = if (active) View.VISIBLE else View.GONE
+    }
+
+    private fun exitAnyMoveMode() {
+        dockController.exitMoveMode()
+        appDrawerController.exitMoveMode()
     }
 
     private fun positionCollapsedSheetImmediate() {
@@ -342,6 +462,13 @@ class MainActivity : AppCompatActivity() {
             ?.topMargin?.toFloat() ?: (DRAWER_TOP_MARGIN_DP * density)
         val peekPx = DRAWER_PEEK_DP * density
         return (containerHeight - (sheetTopPad + dockHeight + drawerMarginTop + peekPx)).coerceAtLeast(0f)
+    }
+
+    private fun closeMountedSidebarChildren() {
+        for (i in 0 until binding.sidebarHost.childCount) {
+            (binding.sidebarHost.getChildAt(i) as? QuickSidebarView)?.close()
+        }
+        binding.sidebarHost.removeAllViews()
     }
 
     private fun closeMountedOverlayChildren() {
@@ -371,13 +498,37 @@ class MainActivity : AppCompatActivity() {
         binding.overlayHost.visibility = View.VISIBLE
     }
 
+    private fun launchDockTile(item: DockTileItem) {
+        when (val target = appCatalogRepository.resolveTileLaunchTarget(item)) {
+            is LaunchTarget.PackageIntent -> {
+                recentAppsStore.recordLaunch(target.packageName)
+                startActivitySafe(target.intent, item.title)
+            }
+            is LaunchTarget.WebFallback -> {
+                val fallbackIntent = Intent(this, LunaFallbackActivity::class.java)
+                    .putExtra(LunaFallbackActivity.EXTRA_URL, target.url)
+                startActivitySafe(fallbackIntent, item.title)
+            }
+            is LaunchTarget.MissingApp -> {
+                val msg = getString(R.string.msg_missing_app_fmt, item.title, target.primaryPackageId)
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     private fun launchInstalledApp(app: InstalledApp) {
-        val intent = (packageManager.getLeanbackLaunchIntentForPackage(app.packageName)
-            ?: packageManager.getLaunchIntentForPackage(app.packageName))
-            ?.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        val intent = appCatalogRepository.findLaunchIntentForPackage(app.packageName)
         if (intent != null) {
+            recentAppsStore.recordLaunch(app.packageName)
             startActivitySafe(intent, app.label)
         } else {
+            val spec = appCatalogRepository.findSpecForPackage(app.packageName)
+            if (spec != null && isLunaFallbackEnabled() && !spec.fallbackUrl.isNullOrBlank()) {
+                val fallbackIntent = Intent(this, LunaFallbackActivity::class.java)
+                    .putExtra(LunaFallbackActivity.EXTRA_URL, spec.fallbackUrl)
+                startActivitySafe(fallbackIntent, app.label)
+                return
+            }
             Toast.makeText(
                 this,
                 getString(R.string.msg_launch_failed_fmt, app.label),
@@ -386,27 +537,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun handleDockClick(id: DockItemId) {
-        when (id) {
-            DockItemId.SETTINGS -> openSettingsOverlay()
-            else -> {
-                val spec = appCatalogRepository.dockApps().firstOrNull { it.id == id } ?: return
-                launchAppSpec(spec)
-            }
-        }
-    }
-
-    private fun launchAppSpec(spec: DockAppSpec) {
-        when (val target = appCatalogRepository.resolveLaunchTarget(spec)) {
-            is LaunchTarget.PackageIntent -> startActivitySafe(target.intent, spec.title)
-            is LaunchTarget.WebFallback -> {
-                val fallbackIntent = Intent(this, LunaFallbackActivity::class.java)
-                    .putExtra(LunaFallbackActivity.EXTRA_URL, target.url)
-                startActivitySafe(fallbackIntent, spec.title)
-            }
-            is LaunchTarget.MissingApp -> {
-                val msg = getString(R.string.msg_missing_app_fmt, spec.title, target.primaryPackageId)
-                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    private fun openSurfsharkVpn() {
+        val intent = appCatalogRepository.findLaunchIntentForPackage(AppCatalogRepository.SURFSHARK_PACKAGE)
+        if (intent != null) {
+            recentAppsStore.recordLaunch(AppCatalogRepository.SURFSHARK_PACKAGE)
+            startActivitySafe(intent, getString(R.string.sidebar_vpn))
+        } else {
+            val playIntent = Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("market://details?id=${AppCatalogRepository.SURFSHARK_PACKAGE}")
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (playIntent.resolveActivity(packageManager) != null) {
+                startActivitySafe(playIntent, getString(R.string.sidebar_vpn))
+            } else {
+                Toast.makeText(
+                    this,
+                    getString(R.string.msg_missing_app_fmt, "Surfshark", AppCatalogRepository.SURFSHARK_PACKAGE),
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
@@ -418,6 +566,21 @@ class MainActivity : AppCompatActivity() {
         } else {
             Toast.makeText(this, R.string.msg_inputs_unavailable, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun launchAmbientMode() {
+        val candidates = listOf(
+            Intent().setComponent(ComponentName("com.android.systemui", "com.android.systemui.Somnambulator"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            Intent(Settings.ACTION_DREAM_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        for (intent in candidates) {
+            if (intent.resolveActivity(packageManager) != null) {
+                startActivitySafe(intent, getString(R.string.sidebar_ambient))
+                return
+            }
+        }
+        Toast.makeText(this, R.string.msg_ambient_unavailable, Toast.LENGTH_SHORT).show()
     }
 
     private fun startActivitySafe(intent: Intent, label: String) {
@@ -438,61 +601,131 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showDockAppActionsDialog(id: DockItemId) {
-        if (id == DockItemId.SETTINGS) {
-            openSettingsOverlay()
-            return
-        }
-        val spec = appCatalogRepository.dockApps().firstOrNull { it.id == id } ?: return
-        val installedInfo = findInstalledPackageInfo(spec.candidatePackages)
-        showPackageQuickActionsDialog(
-            title = spec.title,
-            installedInfo = installedInfo,
-            onLaunch = { launchAppSpec(spec) }
+    private fun showDockTileActionsDialog(index: Int, item: DockTileItem) {
+        val labels = mutableListOf(
+            getString(R.string.action_launch),
+            getString(R.string.action_move_tile)
         )
-    }
-
-    private fun showInstalledAppActionsDialog(app: InstalledApp) {
-        val installedInfo = findInstalledPackageInfo(listOf(app.packageName))
-        showPackageQuickActionsDialog(
-            title = app.label,
-            installedInfo = installedInfo,
-            onLaunch = { launchInstalledApp(app) }
+        val actions = mutableListOf<() -> Unit>(
+            { launchDockTile(item) },
+            { dockController.startMoveMode(index) }
         )
-    }
 
-    private fun showPackageQuickActionsDialog(
-        title: String,
-        installedInfo: ApplicationInfo?,
-        onLaunch: () -> Unit
-    ) {
-        val labels = mutableListOf(getString(R.string.action_launch))
-        val actions = mutableListOf<() -> Unit>(onLaunch)
-
-        if (installedInfo != null) {
-            val installedPkg = installedInfo.packageName
-            labels += getString(R.string.action_app_info)
+        val dockCount = tileLayoutStore.getDockKeys().size
+        if (dockCount > 1) {
+            labels += getString(R.string.action_remove_from_dock)
             actions += {
-                val infoIntent = Intent(
-                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.fromParts("package", installedPkg, null)
-                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                startActivitySafe(infoIntent, title)
+                tileLayoutStore.removeFromDock(item.packageName)
+                rebindTileLists()
+                dockController.focusIndex((index - 1).coerceAtLeast(0))
             }
+        }
 
-            val isSystemApp = (installedInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-            if (!isSystemApp) {
-                labels += getString(R.string.action_uninstall)
-                actions += {
-                    val uninstallIntent = Intent(
-                        Intent.ACTION_DELETE,
-                        Uri.fromParts("package", installedPkg, null)
-                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    startActivitySafe(uninstallIntent, title)
+        val candidates = item.spec?.candidatePackages ?: listOf(item.packageName)
+        appendPackageInfoActions(item.title, findInstalledPackageInfo(candidates), labels, actions)
+        showActionsAlertDialog(item.title, labels, actions)
+    }
+
+    private fun showDrawerAppActionsDialog(index: Int, app: InstalledApp) {
+        val labels = mutableListOf<String>()
+        val actions = mutableListOf<() -> Unit>()
+
+        labels += getString(R.string.action_launch)
+        actions += { launchInstalledApp(app) }
+
+        val currentDockKeys = tileLayoutStore.getDockKeys()
+        if (currentDockKeys.size < TileLayoutStore.MAX_DOCK_SLOTS) {
+            labels += getString(R.string.action_pin_to_dock)
+            actions += {
+                tileLayoutStore.pinToDock(app.packageName)
+                rebindTileLists()
+                if (isAppDrawerExpanded) {
+                    appDrawerController.focusIndex(index.coerceAtMost(appDrawerController.tileCount() - 1))
                 }
             }
+        } else {
+            labels += getString(R.string.action_pin_to_dock)
+            actions += {
+                showSwapDockSlotDialog(app, index)
+            }
         }
 
+        labels += getString(R.string.action_move_tile)
+        actions += { appDrawerController.startMoveMode(index) }
+
+        if (index > 0) {
+            labels += getString(R.string.action_move_to_top)
+            actions += {
+                tileLayoutStore.moveDrawerItemToTop(appDrawerController.currentApps(), app.packageName)
+                rebindTileLists()
+                appDrawerController.focusRowZeroColumn(0)
+            }
+        }
+
+        appendPackageInfoActions(
+            title = app.label,
+            installedInfo = findInstalledPackageInfo(listOf(app.packageName)),
+            labels = labels,
+            actions = actions
+        )
+        showActionsAlertDialog(app.label, labels, actions)
+    }
+
+    private fun showSwapDockSlotDialog(app: InstalledApp, drawerIndex: Int) {
+        val dockItems = appCatalogRepository.resolveDockItems(tileLayoutStore.getDockKeys())
+        val labels = dockItems.mapIndexed { slotIdx, dockItem ->
+            getString(R.string.action_swap_dock_slot_fmt, slotIdx + 1, dockItem.title)
+        }.toTypedArray()
+
+        activeAppDialog?.dismiss()
+        activeAppDialog = AlertDialog.Builder(this, R.style.Theme_DandroidTv_Dialog)
+            .setTitle("${app.label} → Dock")
+            .setItems(labels) { _, slotIndex ->
+                tileLayoutStore.pinToDock(app.packageName, replaceSlotIndex = slotIndex)
+                rebindTileLists()
+                if (isAppDrawerExpanded) {
+                    appDrawerController.focusIndex(drawerIndex.coerceAtMost((appDrawerController.tileCount() - 1).coerceAtLeast(0)))
+                }
+            }
+            .setOnDismissListener { activeAppDialog = null }
+            .show()
+    }
+
+    private fun appendPackageInfoActions(
+        title: String,
+        installedInfo: ApplicationInfo?,
+        labels: MutableList<String>,
+        actions: MutableList<() -> Unit>
+    ) {
+        if (installedInfo == null) return
+        val installedPkg = installedInfo.packageName
+        labels += getString(R.string.action_app_info)
+        actions += {
+            val infoIntent = Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", installedPkg, null)
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivitySafe(infoIntent, title)
+        }
+
+        val isSystemApp = (installedInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+        if (!isSystemApp) {
+            labels += getString(R.string.action_uninstall)
+            actions += {
+                val uninstallIntent = Intent(
+                    Intent.ACTION_DELETE,
+                    Uri.fromParts("package", installedPkg, null)
+                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivitySafe(uninstallIntent, title)
+            }
+        }
+    }
+
+    private fun showActionsAlertDialog(
+        title: String,
+        labels: List<String>,
+        actions: List<() -> Unit>
+    ) {
         activeAppDialog?.dismiss()
         activeAppDialog = AlertDialog.Builder(this, R.style.Theme_DandroidTv_Dialog)
             .setTitle(title)
@@ -516,7 +749,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyNetworkState(state: NetworkState) {
+        currentVpnActive = state.vpnActive
         dockController.updateVpnIndicator(state.vpnActive)
+        appDrawerController.updateVpnIndicator(state.vpnActive)
 
         if (state.vpnActive) {
             binding.vpnPill.setBackgroundResource(R.drawable.bg_vpn_pill_on)
@@ -558,9 +793,9 @@ class MainActivity : AppCompatActivity() {
         private const val DRAWER_ANIM_MS = 240L
         private const val CLOCK_FADE_MS = 160L
         private const val DEFAULT_TV_HEIGHT_DP = 540f
-        private const val SHEET_TOP_PAD_DP = 68f
-        private const val ESTIMATED_DOCK_HEIGHT_DP = 98f
-        private const val DRAWER_TOP_MARGIN_DP = 14f
-        private const val DRAWER_PEEK_DP = 34f
+        private const val SHEET_TOP_PAD_DP = 64f
+        private const val ESTIMATED_DOCK_HEIGHT_DP = 96f
+        private const val DRAWER_TOP_MARGIN_DP = 18f
+        private const val DRAWER_PEEK_DP = 24f
     }
 }

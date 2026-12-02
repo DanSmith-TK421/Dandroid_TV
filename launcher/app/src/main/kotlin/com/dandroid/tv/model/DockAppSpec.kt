@@ -1,6 +1,6 @@
 package com.dandroid.tv.model
 
-/** Identifiers for the 8 items in the pure aerial launcher dock (7 apps + Settings utility). */
+/** Identifiers for curated core dock specs. */
 enum class DockItemId {
     TIVIMATE,
     IPLAYER,
@@ -12,7 +12,7 @@ enum class DockItemId {
     SETTINGS
 }
 
-/** Static definition and launch candidates for a dock tile. */
+/** Static definition and launch candidates for a curated app tile. */
 data class DockAppSpec(
     val id: DockItemId,
     val title: String,
@@ -23,7 +23,14 @@ data class DockAppSpec(
     val fallbackUrl: String? = null
 )
 
-/** Launchable application displayed in the App Drawer. */
+/** Unified resolved tile item shown in the customizable 6-slot dock. */
+data class DockTileItem(
+    val packageName: String,
+    val title: String,
+    val spec: DockAppSpec? = null
+)
+
+/** Launchable application displayed in the App Drawer or Recents. */
 data class InstalledApp(
     val label: String,
     val packageName: String

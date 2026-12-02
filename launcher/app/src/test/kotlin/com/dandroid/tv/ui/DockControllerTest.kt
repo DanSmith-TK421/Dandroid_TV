@@ -6,7 +6,7 @@ import android.view.View
 import android.widget.LinearLayout
 import com.dandroid.tv.R
 import com.dandroid.tv.data.AppCatalogRepository
-import com.dandroid.tv.model.DockItemId
+import com.dandroid.tv.data.TileLayoutStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -34,81 +34,80 @@ class DockControllerTest {
     }
 
     @Test
-    fun bind_renders7AppsDividerAndSettings_focusesTivimateByDefault() {
+    fun bind_rendersSixUnifiedCards_supportsSidebarDownDrawerAndLiveMoveMode() {
         val catalog = AppCatalogRepository(context.packageManager)
-        val clicked = mutableListOf<DockItemId>()
-        val longPressed = mutableListOf<DockItemId>()
+        val dockItems = catalog.resolveDockItems(TileLayoutStore.DEFAULT_DOCK_KEYS)
+        val clickedPkgs = mutableListOf<String>()
         val movedDownCols = mutableListOf<Int>()
+        val reorders = mutableListOf<Pair<Int, Int>>()
+        var sidebarOpened = false
+
         val controller = DockController(
             container = container,
-            onItemClick = { clicked += it },
-            onItemLongPress = { longPressed += it },
-            onMoveDown = { movedDownCols += it }
+            pm = context.packageManager,
+            onItemClick = { clickedPkgs += it.packageName },
+            onItemLongPress = { _, _ -> },
+            onMoveDown = { movedDownCols += it },
+            onOpenSidebar = { sidebarOpened = true },
+            onMoveReorder = { from, to -> reorders += from to to }
         )
 
-        controller.bind(catalog.dockApps(), vpnActive = false)
-        val focused = controller.focusDefault()
+        controller.bind(dockItems, vpnActive = false)
+        assertTrue(controller.focusDefault())
+        assertEquals(6, container.childCount)
 
-        assertTrue("Expected focusDefault() to focus TiviMate", focused)
-        assertEquals(9, container.childCount)
-
-        // Indices 0..6 are the 7 core apps
-        val expectedAppIds = listOf(
-            DockItemId.TIVIMATE,
-            DockItemId.IPLAYER,
-            DockItemId.PRIME,
-            DockItemId.YOUTUBE,
-            DockItemId.PXPLAY,
-            DockItemId.LUNA,
-            DockItemId.SURFSHARK
-        )
-        expectedAppIds.forEachIndexed { index, expectedId ->
-            val tile = container.getChildAt(index)
-            assertEquals(expectedId, tile.tag)
-            assertTrue("Tile $expectedId must be focusable", tile.isFocusable)
+        // Dock tiles omit labels cleanly to match Apple TV dock pill aesthetics
+        for (i in 0 until container.childCount) {
+            val child = container.getChildAt(i)
+            assertTrue(child.isFocusable)
+            assertEquals(View.GONE, child.findViewById<View>(R.id.tileLabel).visibility)
         }
+        assertTrue(container.getChildAt(0).isFocused)
 
-        // Index 7 is the non-focusable vertical divider immediately before SETTINGS
-        val divider = container.getChildAt(7)
-        assertFalse("Divider immediately before SETTINGS must not be focusable", divider.isFocusable)
-        assertFalse("Divider immediately before SETTINGS must not be clickable", divider.isClickable)
-
-        // Index 8 is SETTINGS (Wallpapers moved inside Settings)
-        assertEquals(DockItemId.SETTINGS, container.getChildAt(8).tag)
-        assertTrue(container.getChildAt(8).isFocusable)
-
-        // TiviMate is focused by default
-        val tivimateTile = container.getChildAt(0)
-        assertTrue("TiviMate tile should be focused by default", tivimateTile.isFocused)
-
-        // Verify click, long-press, and DPAD_DOWN dispatch into App Drawer
-        container.getChildAt(1).performClick()
-        container.getChildAt(0).performLongClick()
         container.measure(
             View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY)
         )
         container.layout(0, 0, 1000, 200)
-        val col2Tile = container.getChildAt(2)
-        assertTrue(col2Tile.requestFocus() || col2Tile.requestFocusFromTouch())
-        val downEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
-        assertTrue(col2Tile.dispatchKeyEvent(downEvent))
 
-        assertEquals(listOf(DockItemId.IPLAYER), clicked)
-        assertEquals(listOf(DockItemId.TIVIMATE), longPressed)
-        assertEquals(listOf(2), movedDownCols)
+        // Left from first tile opens Left Sidebar
+        assertTrue(container.getChildAt(0).dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT)))
+        assertTrue(sidebarOpened)
+
+        // Down on dock tile expands App Drawer at matching column
+        assertTrue(container.getChildAt(0).dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)))
+        assertEquals(listOf(0), movedDownCols)
+
+        // Enter Live Move Mode on tile 0 and shift right once
+        controller.startMoveMode(0)
+        assertTrue(controller.isMoveMode)
+        assertEquals(View.VISIBLE, container.getChildAt(0).findViewById<View>(R.id.tileMoveRing).visibility)
+        assertTrue(container.getChildAt(0).dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)))
+        assertEquals(listOf(0 to 1), reorders)
+        assertEquals("ar.tvplayer.tv", container.getChildAt(1).tag)
+        assertEquals("uk.co.freeview.bbc", container.getChildAt(0).tag)
+
+        // Confirm exits move mode
+        container.getChildAt(1).performClick()
+        assertFalse(controller.isMoveMode)
+        assertTrue(clickedPkgs.isEmpty())
+
+        // Normal click launches
+        container.getChildAt(0).performClick()
+        assertEquals(listOf("uk.co.freeview.bbc"), clickedPkgs)
     }
 
     @Test
-    fun updateVpnIndicator_togglesEmeraldDotVisibility() {
+    fun updateVpnIndicator_togglesEmeraldDotVisibilityOnVpnAwarePackages() {
         val catalog = AppCatalogRepository(context.packageManager)
         val controller = DockController(
             container = container,
+            pm = context.packageManager,
             onItemClick = {},
-            onItemLongPress = {}
+            onItemLongPress = { _, _ -> }
         )
 
-        controller.bind(catalog.dockApps(), vpnActive = false)
+        controller.bind(catalog.resolveDockItems(TileLayoutStore.DEFAULT_DOCK_KEYS), vpnActive = false)
         assertVpnDotState(expectActive = false)
 
         controller.updateVpnIndicator(vpnActive = true)
@@ -119,14 +118,14 @@ class DockControllerTest {
     }
 
     private fun assertVpnDotState(expectActive: Boolean) {
-        val vpnTileIds = setOf(DockItemId.TIVIMATE, DockItemId.SURFSHARK)
         for (i in 0 until container.childCount) {
             val child = container.getChildAt(i)
-            val id = child.tag as? DockItemId ?: continue
+            val pkg = child.tag as? String ?: continue
             val dot = child.findViewById<View>(R.id.vpnDot)
-            assertNotNull("Missing vpnDot view in tile $id", dot)
-            val expectedVisibility = if (expectActive && id in vpnTileIds) View.VISIBLE else View.GONE
-            assertEquals("Unexpected vpnDot visibility for $id (vpnActive=$expectActive)", expectedVisibility, dot.visibility)
+            assertNotNull(dot)
+            val isVpnApp = pkg == "ar.tvplayer.tv" || pkg == AppCatalogRepository.SURFSHARK_PACKAGE
+            val expectedVisibility = if (expectActive && isVpnApp) View.VISIBLE else View.GONE
+            assertEquals("Unexpected vpnDot visibility for $pkg", expectedVisibility, dot.visibility)
         }
     }
 }

@@ -1,191 +1,221 @@
 package com.dandroid.tv.ui
 
-import android.content.Context
+import android.content.pm.PackageManager
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
-import android.view.animation.DecelerateInterpolator
-import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.TextView
-import androidx.core.content.ContextCompat
 import com.dandroid.tv.R
-import com.dandroid.tv.model.DockAppSpec
-import com.dandroid.tv.model.DockItemId
-import kotlin.math.roundToInt
+import com.dandroid.tv.model.DockTileItem
 
 /**
- * Populates the floating Layout C dock (7 core apps, non-focusable vertical divider before
- * [DockItemId.SETTINGS], and Settings utility), manages D-pad focus animations, delegates
- * D-pad Down into the Apple tvOS App Drawer, and toggles VPN emerald micro-dots.
+ * Populates the customizable 6-slot floating Dock using unified Apple tvOS-style cards matching
+ * the App Drawer proportions, supporting live O(1) D-pad tile reordering, left-edge Sidebar open,
+ * and down-arrow Drawer expansion.
  */
 class DockController(
     private val container: LinearLayout,
-    private val onItemClick: (DockItemId) -> Unit,
-    private val onItemLongPress: (DockItemId) -> Unit,
-    private val onMoveDown: (columnIndex: Int) -> Unit = {}
+    private val pm: PackageManager,
+    private val onItemClick: (DockTileItem) -> Unit,
+    private val onItemLongPress: (Int, DockTileItem) -> Unit,
+    private val onMoveDown: (columnIndex: Int) -> Unit = {},
+    private val onOpenSidebar: () -> Unit = {},
+    private val onMoveReorder: (fromIndex: Int, toIndex: Int) -> Unit = { _, _ -> },
+    private val onMoveModeChanged: (Boolean) -> Unit = {}
 ) {
 
-    private val tilesById = LinkedHashMap<DockItemId, View>()
-    private val specsById = LinkedHashMap<DockItemId, DockAppSpec>()
-    private var lastFocusedId: DockItemId = DockItemId.TIVIMATE
-    private val focusInterpolator = DecelerateInterpolator()
+    private val tiles = mutableListOf<View>()
+    private val boundItems = mutableListOf<DockTileItem>()
+    private var currentVpnActive: Boolean = false
+    private var lastFocusedPackage: String? = null
 
-    /** Renders [apps] into [container], inserting a non-focusable divider before [DockItemId.SETTINGS]. */
-    fun bind(apps: List<DockAppSpec>, vpnActive: Boolean) {
-        container.removeAllViews()
-        tilesById.clear()
-        specsById.clear()
+    internal var isMoveMode: Boolean = false
+        private set
+    private var movingIndex: Int = -1
 
-        val inflater = LayoutInflater.from(container.context)
-        for ((index, spec) in apps.withIndex()) {
-            if (spec.id == DockItemId.SETTINGS) {
-                container.addView(createDividerView(container.context))
-            }
-            val tile = createTileView(inflater, spec, index)
-            tilesById[spec.id] = tile
-            specsById[spec.id] = spec
-            container.addView(tile)
-        }
-
-        updateVpnIndicator(vpnActive)
+    fun bind(items: List<DockTileItem>, vpnActive: Boolean) {
+        currentVpnActive = vpnActive
+        boundItems.clear()
+        boundItems.addAll(items)
+        renderTiles()
     }
 
-    /** Requests focus on the default TiviMate tile. */
-    fun focusDefault(): Boolean = focusItem(DockItemId.TIVIMATE)
+    fun focusDefault(): Boolean = focusIndex(0)
 
-    /** Requests focus on the tile matching [id] (falling back to the first focusable tile). */
-    fun focusItem(id: DockItemId): Boolean {
-        val spec = specsById[id] ?: specsById.values.firstOrNull() ?: return false
-        val tile = tilesById[spec.id] ?: return false
-        lastFocusedId = spec.id
+    fun focusItemByPackage(packageName: String): Boolean {
+        val idx = boundItems.indexOfFirst { it.packageName == packageName }
+        return if (idx >= 0) focusIndex(idx) else focusDefault()
+    }
+
+    fun focusIndex(index: Int): Boolean {
+        if (tiles.isEmpty()) return false
+        val safeIdx = index.coerceIn(0, tiles.lastIndex)
+        lastFocusedPackage = boundItems[safeIdx].packageName
+        val tile = tiles[safeIdx]
         return tile.requestFocus() || tile.requestFocusFromTouch()
     }
 
-    /** Restores focus to the last focused dock item, or defaults to TiviMate. */
-    fun focusLastOrDefault(): Boolean = focusItem(lastFocusedId)
+    fun focusLastOrDefault(): Boolean {
+        val pkg = lastFocusedPackage
+        return if (pkg != null) focusItemByPackage(pkg) else focusDefault()
+    }
 
-    /** Toggles emerald VPN micro-dot visibility on VPN-aware tiles (`TIVIMATE` & `SURFSHARK`). */
     fun updateVpnIndicator(vpnActive: Boolean) {
-        for ((id, tile) in tilesById) {
-            val spec = specsById[id] ?: continue
+        currentVpnActive = vpnActive
+        for ((index, tile) in tiles.withIndex()) {
+            val item = boundItems.getOrNull(index) ?: continue
             val vpnDot = tile.findViewById<View>(R.id.vpnDot) ?: continue
-            vpnDot.visibility = if (spec.showVpnDot && vpnActive) View.VISIBLE else View.GONE
+            vpnDot.visibility = if (item.spec?.showVpnDot == true && vpnActive) View.VISIBLE else View.GONE
         }
     }
 
-    private fun createTileView(inflater: LayoutInflater, spec: DockAppSpec, logicalIndex: Int): View {
-        val tile = inflater.inflate(R.layout.item_dock_app, container, false)
-        val squircleContainer = tile.findViewById<View>(R.id.tileSquircleContainer)
-        val squircleBg = tile.findViewById<View>(R.id.tileSquircleBg)
-        val iconView = tile.findViewById<ImageView>(R.id.tileIcon)
-        val labelView = tile.findViewById<TextView>(R.id.tileLabel)
+    fun startMoveMode(index: Int) {
+        if (index !in boundItems.indices) return
+        if (movingIndex in tiles.indices) {
+            tiles[movingIndex].findViewById<View>(R.id.tileMoveRing)?.visibility = View.GONE
+        }
+        isMoveMode = true
+        movingIndex = index
+        tiles[index].findViewById<View>(R.id.tileMoveRing)?.visibility = View.VISIBLE
+        onMoveModeChanged(true)
+        focusIndex(movingIndex)
+    }
 
-        tile.tag = spec.id
-        tile.contentDescription = "${spec.title}. ${spec.subtitle}"
-        squircleBg.setBackgroundResource(tileBackgroundRes(spec.id))
-        iconView.setImageResource(tileIconRes(spec.iconResName))
-        labelView.text = spec.title
+    fun exitMoveMode() {
+        if (!isMoveMode) return
+        val restoredIndex = movingIndex.coerceIn(0, (boundItems.size - 1).coerceAtLeast(0))
+        if (movingIndex in tiles.indices) {
+            tiles[movingIndex].findViewById<View>(R.id.tileMoveRing)?.visibility = View.GONE
+        }
+        isMoveMode = false
+        movingIndex = -1
+        onMoveModeChanged(false)
+        if (boundItems.isNotEmpty()) {
+            focusIndex(restoredIndex)
+        }
+    }
 
-        val liftPx = -dpToPx(container.context, 4f)
-        val focusedTextColor = ContextCompat.getColor(container.context, R.color.text_primary_light)
-        val defaultTextColor = ContextCompat.getColor(container.context, R.color.text_secondary_light)
+    private fun renderTiles() {
+        container.removeAllViews()
+        tiles.clear()
+        if (boundItems.isEmpty()) return
 
-        tile.setOnFocusChangeListener { _, hasFocus ->
-            if (hasFocus) {
-                lastFocusedId = spec.id
+        val inflater = LayoutInflater.from(container.context)
+        val bannerMap = AppTileRenderer.resolveLeanbackBanners(pm, boundItems.map { it.packageName })
+
+        for ((index, item) in boundItems.withIndex()) {
+            val tile = AppTileRenderer.inflateUnifiedTile(
+                inflater = inflater,
+                parent = container,
+                title = item.title,
+                packageName = item.packageName,
+                spec = item.spec,
+                bannerDrawable = bannerMap[item.packageName],
+                pm = pm,
+                showVpnDot = item.spec?.showVpnDot == true && currentVpnActive,
+                isMovingTile = isMoveMode && index == movingIndex,
+                onFocusChanged = { hasFocus ->
+                    if (hasFocus) {
+                        lastFocusedPackage = item.packageName
+                    }
+                }
+            )
+            // Apple tvOS dock tiles omit text labels and sit centered inside the frosted glass pill
+            tile.findViewById<View>(R.id.tileLabel)?.visibility = View.GONE
+            (tile.layoutParams as? LinearLayout.LayoutParams)?.bottomMargin = 0
+            tile.tag = item.packageName
+
+            tile.setOnClickListener {
+                if (isMoveMode) {
+                    exitMoveMode()
+                } else {
+                    val idx = tiles.indexOf(tile)
+                    boundItems.getOrNull(idx)?.let(onItemClick)
+                }
             }
-            squircleContainer.animate().cancel()
-            squircleContainer.animate()
-                .scaleX(if (hasFocus) FOCUS_SCALE else 1.0f)
-                .scaleY(if (hasFocus) FOCUS_SCALE else 1.0f)
-                .translationY(if (hasFocus) liftPx else 0f)
-                .setDuration(FOCUS_ANIM_MS)
-                .setInterpolator(focusInterpolator)
-                .start()
-            tile.translationZ = if (hasFocus) dpToPx(container.context, 6f) else 0f
-            labelView.setTextColor(if (hasFocus) focusedTextColor else defaultTextColor)
-        }
 
-        tile.setOnClickListener {
-            onItemClick(spec.id)
-        }
-
-        tile.setOnLongClickListener {
-            onItemLongPress(spec.id)
-            true
-        }
-
-        tile.setOnKeyListener { view, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN && event.action == KeyEvent.ACTION_DOWN) {
-                onMoveDown(logicalIndex.coerceAtMost(MAX_DRAWER_COLUMN))
-                return@setOnKeyListener true
+            tile.setOnLongClickListener {
+                if (!isMoveMode) {
+                    val idx = tiles.indexOf(tile)
+                    val currentItem = boundItems.getOrNull(idx)
+                    if (currentItem != null) {
+                        onItemLongPress(idx, currentItem)
+                    }
+                }
+                true
             }
-            val isConfirmKey = keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
-                keyCode == KeyEvent.KEYCODE_ENTER ||
-                keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
-            if (isConfirmKey &&
-                event.action == KeyEvent.ACTION_DOWN &&
-                event.isLongPress &&
-                event.repeatCount == 1
-            ) {
-                view.performLongClick()
-            } else {
-                false
+
+            tile.setOnKeyListener { view, keyCode, event ->
+                if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+                val idx = tiles.indexOf(view)
+                if (idx < 0) return@setOnKeyListener false
+
+                if (isMoveMode) {
+                    when (keyCode) {
+                        KeyEvent.KEYCODE_DPAD_LEFT -> {
+                            swapMovingTile(movingIndex - 1)
+                            return@setOnKeyListener true
+                        }
+                        KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                            swapMovingTile(movingIndex + 1)
+                            return@setOnKeyListener true
+                        }
+                        KeyEvent.KEYCODE_DPAD_UP,
+                        KeyEvent.KEYCODE_DPAD_DOWN -> return@setOnKeyListener true
+                        KeyEvent.KEYCODE_DPAD_CENTER,
+                        KeyEvent.KEYCODE_ENTER,
+                        KeyEvent.KEYCODE_NUMPAD_ENTER,
+                        KeyEvent.KEYCODE_BACK -> {
+                            exitMoveMode()
+                            return@setOnKeyListener true
+                        }
+                    }
+                }
+
+                when (keyCode) {
+                    KeyEvent.KEYCODE_DPAD_DOWN -> {
+                        onMoveDown(idx)
+                        true
+                    }
+                    KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        if (idx == 0) {
+                            onOpenSidebar()
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    KeyEvent.KEYCODE_DPAD_CENTER,
+                    KeyEvent.KEYCODE_ENTER,
+                    KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                        if (event.isLongPress && event.repeatCount == 1) {
+                            view.performLongClick()
+                        } else {
+                            false
+                        }
+                    }
+                    else -> false
+                }
             }
-        }
 
-        return tile
-    }
-
-    private fun createDividerView(context: Context): View {
-        val widthPx = dpToPx(context, 1f).roundToInt().coerceAtLeast(1)
-        val heightPx = dpToPx(context, 36f).roundToInt()
-        val marginPx = dpToPx(context, 6f).roundToInt()
-        return View(context).apply {
-            layoutParams = LinearLayout.LayoutParams(widthPx, heightPx).apply {
-                marginStart = marginPx
-                marginEnd = marginPx
-            }
-            setBackgroundColor(DIVIDER_COLOR)
-            isFocusable = false
-            isFocusableInTouchMode = false
-            isClickable = false
-            isLongClickable = false
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            tiles += tile
+            container.addView(tile)
         }
     }
 
-    private fun tileBackgroundRes(id: DockItemId): Int = when (id) {
-        DockItemId.TIVIMATE -> R.drawable.bg_tile_tivimate
-        DockItemId.IPLAYER -> R.drawable.bg_tile_iplayer
-        DockItemId.PRIME -> R.drawable.bg_tile_prime
-        DockItemId.YOUTUBE -> R.drawable.bg_tile_youtube
-        DockItemId.PXPLAY -> R.drawable.bg_tile_pxplay
-        DockItemId.LUNA -> R.drawable.bg_tile_luna
-        DockItemId.SURFSHARK -> R.drawable.bg_tile_surfshark
-        DockItemId.SETTINGS -> R.drawable.bg_tile_utility
-    }
+    private fun swapMovingTile(targetIndex: Int) {
+        if (targetIndex !in boundItems.indices || targetIndex == movingIndex) return
+        val fromIndex = movingIndex
+        val movedItem = boundItems.removeAt(fromIndex)
+        boundItems.add(targetIndex, movedItem)
 
-    private fun tileIconRes(iconResName: String): Int = when (iconResName) {
-        "ic_dock_tivimate" -> R.drawable.ic_dock_tivimate
-        "ic_dock_iplayer" -> R.drawable.ic_dock_iplayer
-        "ic_dock_prime" -> R.drawable.ic_dock_prime
-        "ic_dock_youtube" -> R.drawable.ic_dock_youtube
-        "ic_dock_pxplay" -> R.drawable.ic_dock_pxplay
-        "ic_dock_luna" -> R.drawable.ic_dock_luna
-        "ic_dock_surfshark" -> R.drawable.ic_dock_surfshark
-        "ic_dock_settings" -> R.drawable.ic_dock_settings
-        else -> R.drawable.ic_dock_settings
-    }
+        val movingView = tiles.removeAt(fromIndex)
+        tiles.add(targetIndex, movingView)
+        container.removeViewAt(fromIndex)
+        container.addView(movingView, targetIndex)
 
-    private fun dpToPx(context: Context, dp: Float): Float =
-        dp * context.resources.displayMetrics.density
-
-    companion object {
-        private const val FOCUS_SCALE = 1.12f
-        private const val FOCUS_ANIM_MS = 140L
-        private const val DIVIDER_COLOR = 0x33FFFFFF
-        private const val MAX_DRAWER_COLUMN = 5
+        movingIndex = targetIndex
+        movingView.requestFocus()
+        onMoveReorder(fromIndex, targetIndex)
     }
 }

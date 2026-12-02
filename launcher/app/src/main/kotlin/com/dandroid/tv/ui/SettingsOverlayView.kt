@@ -19,7 +19,7 @@ import com.dandroid.tv.model.WallpaperMode
 
 /**
  * Full-screen frosted Settings & System Stats overlay housing Wallpapers & QR Upload,
- * quick Android TV controls, and an expanded 2x2 hardware/network/storage telemetry dashboard.
+ * quick Android TV controls, tile layout reset, and an expanded 2x2 telemetry dashboard.
  */
 class SettingsOverlayView @JvmOverloads constructor(
     context: Context,
@@ -34,6 +34,7 @@ class SettingsOverlayView @JvmOverloads constructor(
     private var statsProvider: SystemStatsProvider? = null
     private var inputsComponent: String = AppCatalogRepository.DEFAULT_INPUTS_COMPONENT
     private var onOpenWallpapersCallback: (() -> Unit)? = null
+    private var onResetTileOrderCallback: (() -> Unit)? = null
     private var onCloseCallback: (() -> Unit)? = null
 
     init {
@@ -68,6 +69,11 @@ class SettingsOverlayView @JvmOverloads constructor(
             renderDashboard()
         }
 
+        binding.chipResetTiles.setOnClickListener {
+            onResetTileOrderCallback?.invoke()
+            Toast.makeText(context, R.string.msg_tiles_reset, Toast.LENGTH_SHORT).show()
+        }
+
         binding.chipCloseSettings.setOnClickListener { close() }
     }
 
@@ -78,6 +84,7 @@ class SettingsOverlayView @JvmOverloads constructor(
         wallpaperStore: WallpaperStore,
         inputsComponent: String,
         onOpenWallpapers: () -> Unit,
+        onResetTileOrder: () -> Unit = {},
         onClose: () -> Unit,
         statsProvider: SystemStatsProvider = SystemStatsProvider(context)
     ) {
@@ -87,6 +94,7 @@ class SettingsOverlayView @JvmOverloads constructor(
         this.statsProvider = statsProvider
         this.inputsComponent = inputsComponent
         this.onOpenWallpapersCallback = onOpenWallpapers
+        this.onResetTileOrderCallback = onResetTileOrder
         this.onCloseCallback = onClose
 
         renderDashboard()
@@ -108,6 +116,7 @@ class SettingsOverlayView @JvmOverloads constructor(
     private fun clearRefs() {
         onCloseCallback = null
         onOpenWallpapersCallback = null
+        onResetTileOrderCallback = null
         catalog = null
         networkMonitor = null
         wallpaperStore = null

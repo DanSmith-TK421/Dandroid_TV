@@ -23,7 +23,6 @@ import com.dandroid.tv.data.InterfaceSnapshot
 import com.dandroid.tv.data.NetworkStatusMonitor
 import com.dandroid.tv.data.WallpaperStore
 import com.dandroid.tv.model.BuiltinPreset
-import com.dandroid.tv.model.DockItemId
 import com.dandroid.tv.model.RotationInterval
 import com.dandroid.tv.model.WallpaperConfig
 import com.dandroid.tv.model.WallpaperMode
@@ -211,12 +210,14 @@ class OverlaysTest {
             }
 
             var wallpaperClicked = false
+            var resetTilesClicked = false
             overlay.open(
                 catalog = catalog,
                 networkMonitor = monitor,
                 wallpaperStore = wallpaperStore,
                 inputsComponent = AppCatalogRepository.DEFAULT_INPUTS_COMPONENT,
                 onOpenWallpapers = { wallpaperClicked = true },
+                onResetTileOrder = { resetTilesClicked = true },
                 onClose = {}
             )
 
@@ -238,6 +239,9 @@ class OverlaysTest {
             val sysDetails = overlay.findViewById<TextView>(R.id.statSystemDetails).text.toString()
             assertTrue("System details must list Installed Apps: 2 (was: $sysDetails)", sysDetails.contains("Installed Apps: 2"))
             assertTrue("System details must contain version 1.0.0 (was: $sysDetails)", sysDetails.contains("1.0.0"))
+
+            overlay.findViewById<View>(R.id.chipResetTiles).performClick()
+            assertTrue("Reset Tile Order chip in Settings must invoke callback", resetTilesClicked)
 
             overlay.findViewById<View>(R.id.chipOpenWallpapers).performClick()
             assertTrue("Wallpapers button in Settings must invoke onOpenWallpapers", wallpaperClicked)
@@ -296,7 +300,7 @@ class OverlaysTest {
         assertEquals(View.GONE, overlayHost.visibility)
         assertFalse("overlayHost must not keep focus after onStop()", overlayHost.hasFocus())
         assertTrue("Dock must hold focus when overlays close on onStop()", dockContainer.hasFocus())
-        assertEquals(DockItemId.TIVIMATE, dockContainer.findFocus()?.tag)
+        assertEquals("ar.tvplayer.tv", dockContainer.findFocus()?.tag)
     }
 
     private fun registerLaunchableApp(

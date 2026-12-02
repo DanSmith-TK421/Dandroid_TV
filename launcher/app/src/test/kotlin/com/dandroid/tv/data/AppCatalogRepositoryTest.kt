@@ -235,6 +235,46 @@ class AppCatalogRepositoryTest {
         assertEquals(listOf(InstalledApp(label = "ITVX", packageName = "air.ITVMobilePlayer")), apps)
     }
 
+    @Test
+    fun resolveDockItemsAndDrawerApps_excludesPinnedAppsAndHonorsCustomOrder() {
+        registerLaunchableApp(
+            packageName = "ar.tvplayer.tv",
+            activityName = "ar.tvplayer.tv.ui.MainActivity",
+            label = "TiviMate",
+            category = Intent.CATEGORY_LEANBACK_LAUNCHER
+        )
+        registerLaunchableApp(
+            packageName = "com.netflix.ninja",
+            activityName = "com.netflix.ninja.MainActivity",
+            label = "Netflix",
+            category = Intent.CATEGORY_LEANBACK_LAUNCHER
+        )
+        registerLaunchableApp(
+            packageName = "org.videolan.vlc",
+            activityName = "org.videolan.vlc.StartActivity",
+            label = "VLC",
+            category = Intent.CATEGORY_LAUNCHER
+        )
+
+        val repo = AppCatalogRepository(context.packageManager, selfPackageName = "com.dandroid.tv")
+        val dockItems = repo.resolveDockItems(listOf("ar.tvplayer.tv", "com.netflix.ninja"))
+        assertEquals(listOf("ar.tvplayer.tv", "com.netflix.ninja"), dockItems.map { it.packageName })
+        assertNotNull(dockItems[0].spec)
+
+        // Drawer excludes apps already pinned in Dock, and puts VLC before alphabetical rest
+        val drawerApps = repo.resolveDrawerApps(
+            pinnedDockKeys = setOf("ar.tvplayer.tv"),
+            customOrder = listOf("org.videolan.vlc")
+        )
+        assertEquals(
+            listOf(
+                InstalledApp(label = "VLC", packageName = "org.videolan.vlc"),
+                InstalledApp(label = "Netflix", packageName = "com.netflix.ninja")
+            ),
+            drawerApps
+        )
+    }
+
     private fun registerLaunchableApp(
         packageName: String,
         activityName: String,

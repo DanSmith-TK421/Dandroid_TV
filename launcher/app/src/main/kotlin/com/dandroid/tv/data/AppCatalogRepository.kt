@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import com.dandroid.tv.model.DockAppSpec
 import com.dandroid.tv.model.DockItemId
+import com.dandroid.tv.model.DockTileItem
 import com.dandroid.tv.model.InstalledApp
 
 /** Resolved launch action for a dock item. */
@@ -16,8 +17,8 @@ sealed class LaunchTarget {
 }
 
 /**
- * Provides the curated dock catalog, resolves safe launch targets (including candidate fallbacks,
- * Luna web fallback, and TCL HDMI Inputs), and lists all installed launchable TV/phone apps.
+ * Provides the curated app metadata, customizable dock/drawer resolution,
+ * Luna web fallback & TCL HDMI Inputs intents, and stub-filtered app discovery.
  */
 class AppCatalogRepository(
     private val pm: PackageManager,
@@ -25,10 +26,60 @@ class AppCatalogRepository(
     private val selfPackageName: String = "com.dandroid.tv"
 ) {
 
-    /** Returns the exact 8 dock items (7 core apps + Settings utility). */
-    fun dockApps(): List<DockAppSpec> = DOCK_SPECS
+    /** Returns the core 7 app definitions plus Settings metadata. */
+    fun dockApps(): List<DockAppSpec> = CORE_SPECS
 
-    /** Resolves an ordered candidate package intent, Luna web fallback, or missing-app descriptor. */
+    /** Finds matching curated metadata for a package name (e.g. for branded tiles & VPN dots). */
+    fun findSpecForPackage(packageName: String): DockAppSpec? =
+        CORE_SPECS.firstOrNull { packageName in it.candidatePackages }
+
+    /** Resolves ordered pinned dock keys into displayable [DockTileItem] entries. */
+    fun resolveDockItems(pinnedKeys: List<String>): List<DockTileItem> {
+        val installedByPkg = listAllLaunchableApps(includeDockHelpers = true).associateBy { it.packageName }
+        return pinnedKeys.mapNotNull { key ->
+            val trimmed = key.trim()
+            if (trimmed.isEmpty()) return@mapNotNull null
+
+            val spec = findSpecForPackage(trimmed)
+            if (spec != null) {
+                val matchedInstalled = spec.candidatePackages.firstNotNullOfOrNull { installedByPkg[it] }
+                DockTileItem(
+                    packageName = matchedInstalled?.packageName ?: trimmed,
+                    title = matchedInstalled?.label ?: spec.title,
+                    spec = spec
+                )
+            } else {
+                val app = installedByPkg[trimmed] ?: return@mapNotNull null
+                DockTileItem(
+                    packageName = app.packageName,
+                    title = app.label,
+                    spec = null
+                )
+            }
+        }
+    }
+
+    /**
+     * Resolves all drawer apps excluding packages currently pinned in the Dock,
+     * applying user-saved [customOrder] first and alphabetical ordering for remaining apps.
+     */
+    fun resolveDrawerApps(
+        pinnedDockKeys: Set<String>,
+        customOrder: List<String> = emptyList()
+    ): List<InstalledApp> {
+        val excludedPackages = expandExcludedPackages(pinnedDockKeys)
+        val allApps = listAllLaunchableApps().filterNot { it.packageName in excludedPackages }
+        if (customOrder.isEmpty()) return allApps
+
+        val rankByPkg = customOrder.withIndex().associate { (index, pkg) -> pkg to index }
+        return allApps.sortedWith(
+            compareBy<InstalledApp> { rankByPkg[it.packageName] ?: Int.MAX_VALUE }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.label }
+                .thenBy { it.packageName }
+        )
+    }
+
+    /** Resolves a launch target for a curated [DockAppSpec] or arbitrary package name. */
     fun resolveLaunchTarget(spec: DockAppSpec): LaunchTarget {
         for (packageName in spec.candidatePackages) {
             val intent = findLaunchIntent(packageName)
@@ -43,6 +94,25 @@ class AppCatalogRepository(
         }
 
         return LaunchTarget.MissingApp(spec.candidatePackages.firstOrNull().orEmpty())
+    }
+
+    /** Resolves a [DockTileItem] launch target cleanly via its curated spec or direct package lookup. */
+    fun resolveTileLaunchTarget(item: DockTileItem): LaunchTarget {
+        if (item.spec != null) {
+            return resolveLaunchTarget(item.spec)
+        }
+        val intent = findLaunchIntent(item.packageName)
+        return if (intent != null) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            LaunchTarget.PackageIntent(item.packageName, intent)
+        } else {
+            LaunchTarget.MissingApp(item.packageName)
+        }
+    }
+
+    /** Finds a launch intent for an arbitrary package (used by App Drawer & Recent Apps). */
+    fun findLaunchIntentForPackage(packageName: String): Intent? {
+        return findLaunchIntent(packageName)?.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
     }
 
     /**
@@ -64,8 +134,8 @@ class AppCatalogRepository(
         return if (resolveActivityCompat(fallbackIntent) != null) fallbackIntent else null
     }
 
-    /** Queries Leanback + standard launchable activities, deduplicated by package and sorted by label. */
-    fun listAllLaunchableApps(): List<InstalledApp> {
+    /** Queries Leanback + standard launchable activities, filtering non-user TV stubs and duplicate ITVX. */
+    fun listAllLaunchableApps(includeDockHelpers: Boolean = false): List<InstalledApp> {
         val leanbackQuery = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
         val launcherQuery = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
 
@@ -75,7 +145,7 @@ class AppCatalogRepository(
         for (info in resolved) {
             val packageName = info.activityInfo?.packageName?.trim().orEmpty()
             if (packageName.isEmpty() || packageName == selfPackageName) continue
-            if (packageName in HIDDEN_DRAWER_PACKAGES) continue
+            if (!includeDockHelpers && packageName in HIDDEN_DRAWER_PACKAGES) continue
             if (uniqueByPackage.containsKey(packageName)) continue
 
             val label = info.loadLabel(pm)
@@ -86,7 +156,7 @@ class AppCatalogRepository(
             uniqueByPackage[packageName] = InstalledApp(label = label, packageName = packageName)
         }
 
-        if (uniqueByPackage.containsKey(STANDALONE_ITVX_PACKAGE)) {
+        if (!includeDockHelpers && uniqueByPackage.containsKey(STANDALONE_ITVX_PACKAGE)) {
             uniqueByPackage.remove(FREEVIEW_ITV_WRAPPER_PACKAGE)
         }
 
@@ -94,6 +164,18 @@ class AppCatalogRepository(
             compareBy<InstalledApp, String>(String.CASE_INSENSITIVE_ORDER) { it.label }
                 .thenBy { it.packageName }
         )
+    }
+
+    private fun expandExcludedPackages(pinnedDockKeys: Set<String>): Set<String> {
+        val expanded = HashSet<String>(pinnedDockKeys.size * 2)
+        for (key in pinnedDockKeys) {
+            expanded += key
+            val spec = findSpecForPackage(key)
+            if (spec != null) {
+                expanded += spec.candidatePackages
+            }
+        }
+        return expanded
     }
 
     private fun findLaunchIntent(packageName: String): Intent? {
@@ -126,6 +208,7 @@ class AppCatalogRepository(
         const val DEFAULT_INPUTS_COMPONENT =
             "com.tcl.tv/com.tcl.sourcemenu.sourcemanager.EnableViewInputLauncher"
         const val ACTION_VIEW_INPUTS = "com.android.tv.action.VIEW_INPUTS"
+        const val SURFSHARK_PACKAGE = "com.surfshark.vpnclient.android"
 
         private const val STANDALONE_ITVX_PACKAGE = "air.ITVMobilePlayer"
         private const val FREEVIEW_ITV_WRAPPER_PACKAGE = "uk.co.freeview.itv"
@@ -138,7 +221,7 @@ class AppCatalogRepository(
             "uk.co.freeview.systemdistributor"
         )
 
-        private val DOCK_SPECS = listOf(
+        private val CORE_SPECS = listOf(
             DockAppSpec(
                 id = DockItemId.TIVIMATE,
                 title = "TiviMate",
@@ -192,7 +275,7 @@ class AppCatalogRepository(
                 id = DockItemId.SURFSHARK,
                 title = "Surfshark",
                 subtitle = "VPN · TiviMate Only",
-                candidatePackages = listOf("com.surfshark.vpnclient.android"),
+                candidatePackages = listOf(SURFSHARK_PACKAGE),
                 iconResName = "ic_dock_surfshark",
                 showVpnDot = true
             ),

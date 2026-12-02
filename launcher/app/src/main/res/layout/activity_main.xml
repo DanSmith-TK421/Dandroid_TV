@@ -50,13 +50,13 @@
         android:clipChildren="false"
         android:clipToPadding="false">
 
-        <!-- Centerpiece Live Clock & Date (no Static/Dynamic clutter) -->
+        <!-- Centerpiece Live Clock & Date -->
         <LinearLayout
             android:id="@+id/centerClockContainer"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="158dp"
+            android:layout_marginTop="142dp"
             android:gravity="center"
             android:orientation="vertical">
 
@@ -88,7 +88,7 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Sliding Dock + Apple tvOS App Drawer Sheet -->
+        <!-- Sliding Unified 6-Column Dock + App Drawer Sheet -->
         <LinearLayout
             android:id="@+id/dockAndDrawerSheet"
             android:layout_width="match_parent"
@@ -96,8 +96,8 @@
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="vertical"
-            android:paddingHorizontal="36dp"
-            android:paddingTop="68dp">
+            android:paddingHorizontal="24dp"
+            android:paddingTop="64dp">
 
             <LinearLayout
                 android:id="@+id/dockContainer"
@@ -110,14 +110,14 @@
                 android:descendantFocusability="afterDescendants"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="10dp" />
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="12dp" />
 
             <ScrollView
                 android:id="@+id/appDrawerScroll"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="18dp"
                 android:layout_weight="1"
                 android:clipChildren="false"
                 android:clipToPadding="false"
@@ -129,13 +129,15 @@
 
                 <GridLayout
                     android:id="@+id/appDrawerGrid"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
                     android:alignmentMode="alignBounds"
                     android:clipChildren="false"
                     android:clipToPadding="false"
                     android:columnCount="6"
-                    android:paddingTop="6dp" />
+                    android:paddingHorizontal="10dp"
+                    android:paddingTop="8dp" />
             </ScrollView>
         </LinearLayout>
 
@@ -148,20 +150,27 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="36dp"
-            android:paddingTop="22dp">
+            android:paddingTop="20dp">
 
             <LinearLayout
                 android:id="@+id/brandLockup"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:background="@drawable/bg_chip_glass"
+                android:clickable="true"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:nextFocusDown="@+id/dockContainer"
+                android:nextFocusRight="@+id/vpnPill"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="5dp">
 
                 <ImageView
                     android:id="@+id/brandMark"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
                     android:contentDescription="@string/app_name"
                     android:src="@drawable/ic_dandroid_mark" />
 
@@ -171,12 +180,9 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:letterSpacing="0.06"
-                    android:shadowColor="#8C000000"
-                    android:shadowDy="2"
-                    android:shadowRadius="8"
                     android:text="@string/brand_dandroid"
                     android:textColor="@color/text_primary_light"
-                    android:textSize="15sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -186,13 +192,15 @@
                     android:layout_marginStart="4dp"
                     android:fontFamily="sans-serif-thin"
                     android:letterSpacing="0.12"
-                    android:shadowColor="#8C000000"
-                    android:shadowDy="2"
-                    android:shadowRadius="8"
                     android:text="@string/brand_tv"
                     android:textColor="@color/accent_cyan_soft"
-                    android:textSize="15sp" />
+                    android:textSize="14sp" />
             </LinearLayout>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
 
             <LinearLayout
                 android:id="@+id/statusBar"
@@ -210,6 +218,7 @@
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:nextFocusDown="@+id/dockContainer"
+                    android:nextFocusLeft="@+id/brandLockup"
                     android:nextFocusRight="@+id/inputsChip"
                     android:orientation="horizontal"
                     android:paddingHorizontal="12dp"
@@ -270,14 +279,56 @@
                     android:focusable="true"
                     android:nextFocusDown="@+id/dockContainer"
                     android:nextFocusLeft="@+id/vpnPill"
+                    android:nextFocusRight="@+id/settingsChip"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="6dp"
                     android:text="@string/chip_inputs"
                     android:textColor="@color/text_primary_light"
                     android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/settingsChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_chip_glass"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusDown="@+id/dockContainer"
+                    android:nextFocusLeft="@+id/inputsChip"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="6dp"
+                    android:text="@string/chip_settings"
+                    android:textColor="@color/text_primary_light"
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
+
+        <!-- Floating Live Tile Move Mode Hint Banner -->
+        <TextView
+            android:id="@+id/moveModeBanner"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_badge_active"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="6dp"
+            android:text="@string/move_mode_hint"
+            android:textColor="@color/text_primary_light"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
     </FrameLayout>
+
+    <!-- Floating tvOS Left Quick Sidebar Host -->
+    <FrameLayout
+        android:id="@+id/sidebarHost"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="true"
+        android:focusable="false"
+        android:visibility="gone" />
 
     <!-- Full-screen Overlay Host (Wallpapers & Settings) -->
     <FrameLayout

@@ -10,6 +10,7 @@ import android.widget.ImageView
 import android.widget.ScrollView
 import android.widget.TextView
 import com.dandroid.tv.R
+import com.dandroid.tv.data.AppCatalogRepository
 import com.dandroid.tv.model.InstalledApp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,16 +39,23 @@ class AppDrawerControllerTest {
     }
 
     @Test
-    fun bind_prefersLeanbackBannerOverAppIcon_andDpadUpOnRowZeroCollapsesDrawer() {
+    fun bind_prefersLeanbackBanner_supportsLiveMoveMode_leftOpensSidebar_upCollapses() {
+        val catalog = AppCatalogRepository(context.packageManager)
         val clicked = mutableListOf<InstalledApp>()
+        val reorders = mutableListOf<Pair<Int, Int>>()
         var collapsed = false
+        var sidebarOpened = false
+
         val controller = AppDrawerController(
             scrollView = scrollView,
             grid = grid,
             pm = context.packageManager,
+            catalog = catalog,
             onAppClick = { clicked += it },
-            onAppLongPress = {},
+            onAppLongPress = { _, _ -> },
             onCollapseToDock = { collapsed = true },
+            onOpenSidebar = { sidebarOpened = true },
+            onMoveReorder = { from, to -> reorders += from to to },
             customBannerLookup = { pkg -> if (pkg == "com.netflix.ninja") ColorDrawable(Color.RED) else null }
         )
 
@@ -62,15 +70,36 @@ class AppDrawerControllerTest {
         assertTrue(controller.focusRowZeroColumn(0))
         val firstTile = grid.getChildAt(0)
         assertTrue(firstTile.isFocusable)
-        assertEquals("Netflix", firstTile.findViewById<TextView>(R.id.drawerLabel).text.toString())
-        assertEquals(View.VISIBLE, firstTile.findViewById<ImageView>(R.id.drawerBanner).visibility)
-        assertEquals(View.GONE, firstTile.findViewById<ImageView>(R.id.drawerIcon).visibility)
+        assertEquals("Netflix", firstTile.findViewById<TextView>(R.id.tileLabel).text.toString())
+        assertEquals(View.VISIBLE, firstTile.findViewById<ImageView>(R.id.tileBanner).visibility)
+        assertEquals(View.GONE, firstTile.findViewById<ImageView>(R.id.tileIcon).visibility)
 
         val secondTile = grid.getChildAt(1)
-        assertEquals(View.GONE, secondTile.findViewById<ImageView>(R.id.drawerBanner).visibility)
-        assertEquals(View.VISIBLE, secondTile.findViewById<ImageView>(R.id.drawerIcon).visibility)
+        assertEquals(View.GONE, secondTile.findViewById<ImageView>(R.id.tileBanner).visibility)
+        assertEquals(View.VISIBLE, secondTile.findViewById<ImageView>(R.id.tileIcon).visibility)
 
-        firstTile.performClick()
+        scrollView.measure(
+            View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY)
+        )
+        scrollView.layout(0, 0, 1000, 600)
+
+        // Left from column 0 opens Sidebar
+        assertTrue(firstTile.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT)))
+        assertTrue(sidebarOpened)
+
+        // Live Move Mode shifts Netflix right past VLC
+        controller.startMoveMode(0)
+        assertTrue(controller.isMoveMode)
+        assertTrue(grid.getChildAt(0).dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)))
+        assertEquals(listOf(0 to 1), reorders)
+        assertEquals("com.netflix.ninja", grid.getChildAt(1).tag)
+        assertEquals("org.videolan.vlc", grid.getChildAt(0).tag)
+
+        controller.exitMoveMode()
+        assertFalse(controller.isMoveMode)
+
+        grid.getChildAt(1).performClick()
         assertEquals(listOf(InstalledApp("Netflix", "com.netflix.ninja")), clicked)
 
         scrollView.measure(
@@ -78,7 +107,8 @@ class AppDrawerControllerTest {
             View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY)
         )
         scrollView.layout(0, 0, 1000, 600)
-        assertTrue(firstTile.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP)))
+        assertTrue(grid.getChildAt(0).requestFocus() || grid.getChildAt(0).requestFocusFromTouch())
+        assertTrue(grid.getChildAt(0).dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP)))
         assertTrue("DPAD_UP on Row 0 must collapse drawer back to dock", collapsed)
     }
 }

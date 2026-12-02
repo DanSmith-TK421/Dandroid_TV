@@ -20,7 +20,6 @@ import android.widget.TextView
 import com.dandroid.tv.R
 import com.dandroid.tv.data.WallpaperStore
 import com.dandroid.tv.model.BuiltinPreset
-import com.dandroid.tv.model.DockItemId
 import com.dandroid.tv.model.RotationInterval
 import com.dandroid.tv.model.WallpaperConfig
 import com.dandroid.tv.model.WallpaperMode
@@ -55,7 +54,7 @@ class MainActivityTest {
     }
 
     @Test
-    fun onCreate_showsCleanBrandingDateWithoutWallpaperModeTextAndHidesM2HomeSlot() {
+    fun onCreate_showsCleanBrandingSixUnifiedDockTilesAndTopBarControls() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
 
@@ -65,6 +64,7 @@ class MainActivityTest {
         val vpnPill = activity.findViewById<View>(R.id.vpnPill)
         val networkChip = activity.findViewById<View>(R.id.networkChip)
         val inputsChip = activity.findViewById<View>(R.id.inputsChip)
+        val settingsChip = activity.findViewById<View>(R.id.settingsChip)
         val homeChipSlot = activity.findViewById<View>(R.id.homeChipSlot)
         val dateText = activity.findViewById<TextView>(R.id.dateModeSubtitle).text.toString()
         val dockContainer = activity.findViewById<LinearLayout>(R.id.dockContainer)
@@ -75,10 +75,29 @@ class MainActivityTest {
         assertEquals(View.VISIBLE, vpnPill.visibility)
         assertEquals(View.VISIBLE, networkChip.visibility)
         assertEquals(View.VISIBLE, inputsChip.visibility)
+        assertEquals(View.VISIBLE, settingsChip.visibility)
         assertEquals(View.GONE, homeChipSlot.visibility)
         assertFalse("Date subtitle must not show STATIC text", dateText.contains("STATIC", ignoreCase = true))
         assertFalse("Date subtitle must not show ROTATION text", dateText.contains("ROTATION", ignoreCase = true))
-        assertEquals("Dock should contain 7 apps + divider + Settings", 9, dockContainer.childCount)
+        assertEquals("Dock should contain 6 customizable 16:9 tiles", 6, dockContainer.childCount)
+        assertEquals(View.GONE, dockContainer.getChildAt(0).findViewById<View>(R.id.tileLabel).visibility)
+    }
+
+    @Test
+    fun brandLockupOrDpadLeft_opensSidebar_andBackClosesWithoutTrappingFocus() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val sidebarHost = activity.findViewById<FrameLayout>(R.id.sidebarHost)
+        val dockContainer = activity.findViewById<LinearLayout>(R.id.dockContainer)
+
+        activity.findViewById<View>(R.id.brandLockup).performClick()
+        assertEquals(View.VISIBLE, sidebarHost.visibility)
+        assertTrue(sidebarHost.hasFocus())
+
+        activity.onBackPressedDispatcher.onBackPressed()
+        assertEquals(View.GONE, sidebarHost.visibility)
+        assertFalse(sidebarHost.hasFocus())
+        assertTrue(dockContainer.hasFocus())
     }
 
     @Test
@@ -110,12 +129,10 @@ class MainActivityTest {
         assertFalse(activity.isAppDrawerExpanded)
         assertEquals(1, drawerGrid.childCount)
 
-        // D-pad Down from dock expands App Drawer and moves focus to Row 0
         dockContainer.getChildAt(0).dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN))
         assertTrue("DPAD_DOWN on dock must expand App Drawer", activity.isAppDrawerExpanded)
         assertTrue("App Drawer Row 0 must hold focus when expanded", drawerGrid.hasFocus())
 
-        // Back collapses drawer cleanly back to dock without finishing launcher
         activity.onBackPressedDispatcher.onBackPressed()
         assertFalse("Back press must collapse App Drawer", activity.isAppDrawerExpanded)
         assertTrue("Dock must regain focus on App Drawer collapse", dockContainer.hasFocus())
@@ -130,7 +147,7 @@ class MainActivityTest {
 
         val pxplayTile = (0 until dockContainer.childCount)
             .map { dockContainer.getChildAt(it) }
-            .firstOrNull { it.tag == DockItemId.PXPLAY }
+            .firstOrNull { it.tag == "psplay.grill.com" }
         assertNotNull("PXPlay tile should be present in dock", pxplayTile)
 
         pxplayTile!!.performClick()
@@ -138,10 +155,9 @@ class MainActivityTest {
         val latestToast = ShadowToast.getTextOfLatestToast()
         assertFalse("Expected graceful Toast when app is missing", latestToast.isNullOrBlank())
 
-        // By default, missing native Amazon Luna routes cleanly to LunaFallbackActivity
         val lunaTile = (0 until dockContainer.childCount)
             .map { dockContainer.getChildAt(it) }
-            .firstOrNull { it.tag == DockItemId.LUNA }
+            .firstOrNull { it.tag == "com.amazon.spiderpork" }
         assertNotNull("Luna tile should be present in dock", lunaTile)
 
         lunaTile!!.performClick()
@@ -149,7 +165,6 @@ class MainActivityTest {
         assertNotNull("Expected LunaFallbackActivity launch intent by default", lunaIntent)
         assertEquals(LunaFallbackActivity::class.java.name, lunaIntent.component?.className)
 
-        // When fallback is explicitly disabled, clicking missing Luna shows Toast without crashing
         context.getSharedPreferences(MainActivity.PREFS_LAUNCHER, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(MainActivity.KEY_LUNA_FALLBACK_ENABLED, false)
@@ -157,7 +172,7 @@ class MainActivityTest {
         val disabledActivity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val disabledLunaTile = (0 until disabledActivity.findViewById<LinearLayout>(R.id.dockContainer).childCount)
             .map { disabledActivity.findViewById<LinearLayout>(R.id.dockContainer).getChildAt(it) }
-            .first { it.tag == DockItemId.LUNA }
+            .first { it.tag == "com.amazon.spiderpork" }
         disabledLunaTile.performClick()
         assertFalse("Expected graceful Toast when fallback is disabled", ShadowToast.getTextOfLatestToast().isNullOrBlank())
     }
@@ -195,7 +210,7 @@ class MainActivityTest {
     }
 
     @Test
-    fun onNewIntent_homeIntentClosesOverlaysAndRefocusesTivimate_whileOnResumeRetainsFocus() {
+    fun onNewIntent_homeIntentClosesOverlaysAndRefocusesFirstDockTile_whileOnResumeRetainsFocus() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         val inputsChip = activity.findViewById<View>(R.id.inputsChip)
@@ -209,32 +224,13 @@ class MainActivityTest {
         controller.newIntent(homeIntent)
 
         val dockContainer = activity.findViewById<LinearLayout>(R.id.dockContainer)
-        val tivimateTile = dockContainer.getChildAt(0)
-        assertEquals(DockItemId.TIVIMATE, tivimateTile.tag)
-        assertTrue("HOME intent must return focus to TiviMate", tivimateTile.isFocused)
+        val firstTile = dockContainer.getChildAt(0)
+        assertEquals("ar.tvplayer.tv", firstTile.tag)
+        assertTrue("HOME intent must return focus to TiviMate", firstTile.isFocused)
     }
 
     @Test
-    fun lunaFallback_routesToLunaFallbackActivityAndConfiguresSecureWebView() {
-        context.getSharedPreferences(MainActivity.PREFS_LAUNCHER, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(MainActivity.KEY_LUNA_FALLBACK_ENABLED, true)
-            .apply()
-
-        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
-        val activity = controller.get()
-        val dockContainer = activity.findViewById<LinearLayout>(R.id.dockContainer)
-        val lunaTile = (0 until dockContainer.childCount)
-            .map { dockContainer.getChildAt(it) }
-            .first { it.tag == DockItemId.LUNA }
-
-        lunaTile.performClick()
-
-        val launchedIntent = shadowOf(activity).nextStartedActivity
-        assertNotNull("Expected LunaFallbackActivity launch intent", launchedIntent)
-        assertEquals(LunaFallbackActivity::class.java.name, launchedIntent.component?.className)
-        assertEquals("https://luna.amazon.co.uk", launchedIntent.getStringExtra(LunaFallbackActivity.EXTRA_URL))
-
+    fun lunaFallback_configuresSecureWebView() {
         val unsafeIntent = Intent(context, LunaFallbackActivity::class.java)
             .putExtra(LunaFallbackActivity.EXTRA_URL, "javascript:alert(1)")
         val lunaController = Robolectric.buildActivity(LunaFallbackActivity::class.java, unsafeIntent).setup()
@@ -264,13 +260,13 @@ class MainActivityTest {
     }
 
     @Test
-    fun longPressDockApp_showsQuickActionDialogAndClosesCleanlyOnStop() {
+    fun longPressDockApp_showsQuickActionDialogWithMoveAndRemoveOptions() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         val dockContainer = activity.findViewById<LinearLayout>(R.id.dockContainer)
-        val tivimateTile = dockContainer.getChildAt(0)
+        val firstTile = dockContainer.getChildAt(0)
 
-        assertTrue(tivimateTile.performLongClick())
+        assertTrue(firstTile.performLongClick())
         val dialog = ShadowAlertDialog.getLatestDialog()
         assertNotNull("Expected quick action dialog on long press", dialog)
         assertTrue(dialog.isShowing)
