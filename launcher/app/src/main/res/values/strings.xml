@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dandroid TV</string>
+    <string name="brand_dandroid">DANDROID</string>
+    <string name="brand_tv">TV</string>
+
+    <string name="vpn_on">VPN ON</string>
+    <string name="vpn_off">VPN OFF</string>
+    <string name="network_lan">LAN</string>
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_offline">Offline</string>
+
+    <string name="chip_inputs">Inputs</string>
+    <string name="chip_home">Home</string>
+
+    <string name="luna_fallback_title">Amazon Luna</string>
+
+    <string name="msg_missing_app_fmt">%1$s is not installed (%2$s)</string>
+    <string name="msg_launch_failed_fmt">Unable to open %1$s</string>
+    <string name="msg_inputs_unavailable">TV Inputs menu is unavailable on this device</string>
+
+    <string name="action_launch">Launch</string>
+    <string name="action_app_info">Android App Info</string>
+    <string name="action_uninstall">Uninstall</string>
+
+    <string name="overlay_close">Close</string>
+    <string name="overlay_done">Done</string>
+
+    <string name="wp_title">Wallpapers &amp; Aerial Rotation</string>
+    <string name="wp_subtitle">Choose an offline atmospheric preset or upload photos from your phone over LAN</string>
+    <string name="wp_add_photos_phone">Add Photos from Phone</string>
+    <string name="wp_section_mode">Display Mode</string>
+    <string name="wp_mode_static">Static</string>
+    <string name="wp_mode_rotation">Photo Rotation</string>
+    <string name="wp_section_interval">Rotation Interval</string>
+    <string name="wp_interval_1m">1m</string>
+    <string name="wp_interval_5m">5m</string>
+    <string name="wp_interval_15m">15m</string>
+    <string name="wp_interval_30m">30m</string>
+    <string name="wp_section_presets">Built-in Presets</string>
+    <string name="wp_preset_dark_aurora">Dark Aurora</string>
+    <string name="wp_preset_warm_sunset">Warm Sunset Aerial</string>
+    <string name="wp_preset_deep_horizon">Deep Horizon</string>
+    <string name="wp_section_uploaded">Uploaded Photos</string>
+    <string name="wp_no_uploaded_photos">No uploaded photos yet. Click Add Photos from Phone to transfer JPEG or PNG images.</string>
+    <string name="wp_photo_active">ACTIVE</string>
+    <string name="wp_photo_use">Use</string>
+    <string name="wp_photo_delete">Delete</string>
+    <string name="wp_qr_title">Send Photos from Phone</string>
+    <string name="wp_qr_instructions">Scan with your phone camera or open the URL below on the same Wi-Fi/LAN network.</string>
+    <string name="wp_qr_status_waiting">Upload server running · Waiting for photos…</string>
+    <string name="wp_qr_status_imported_fmt">Imported %1$d photo(s) from phone.</string>
+    <string name="wp_qr_no_lan_warning">No local LAN IPv4 detected · Connect Ethernet or Wi-Fi to upload from phone.</string>
+    <string name="wp_qr_start_failed">Unable to start local photo upload server.</string>
+
+    <string name="settings_title">Settings &amp; System Stats</string>
+    <string name="settings_subtitle">Wallpapers, TV controls, and live hardware telemetry</string>
+    <string name="settings_wallpapers">Wallpapers &amp; QR Upload</string>
+    <string name="settings_android_settings">Android System Settings</string>
+    <string name="settings_tv_inputs">TV HDMI Inputs</string>
+    <string name="settings_default_launcher">Default Launcher</string>
+    <string name="settings_refresh_stats">Refresh Stats</string>
+
+    <string name="stat_card_memory">Memory (RAM &amp; ZRAM)</string>
+    <string name="stat_card_storage">Storage &amp; Wallpapers</string>
+    <string name="stat_card_network">Network &amp; VPN</string>
+    <string name="stat_card_system">Device &amp; System</string>
+    <string name="diag_no_ip">No IP</string>
+    <string name="stat_memory_primary_fmt">%1$d / %2$d MB used (%3$d%%)</string>
+    <string name="stat_memory_details_fmt">Free RAM: %1$d MB · Low Memory: %2$s\nLauncher PSS: %3$.1f MB (Private: %4$.1f MB)\nZRAM Swap: %5$d / %6$d MB used</string>
+    <string name="stat_storage_primary_fmt">%1$.1f / %2$.1f GB used (%3$d%%)</string>
+    <string name="stat_storage_details_fmt">Internal Free: %1$.2f GB\nWallpaper Mode: %2$s (%3$s)\nUploaded Photos: %4$d (%5$d KB on disk)</string>
+    <string name="stat_network_primary_fmt">%1$s · %2$s</string>
+    <string name="stat_network_details_fmt">Local LAN IPv4: %1$s\nSplit Tunnel Target: TiviMate only\nQR Upload Server: Starts on demand</string>
+    <string name="stat_system_primary_fmt">%1$s (Android %2$s / API %3$d)</string>
+    <string name="stat_system_details_fmt">CPU: %1$d cores (%2$s) · Load: %3$s\nUptime: %4$s · Installed Apps: %5$d\nDandroid TV v%6$s</string>
+</resources>

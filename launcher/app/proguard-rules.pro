@@ -1,0 +1,11 @@
+# Dandroid TV Launcher R8 / ProGuard rules
+-keep class com.dandroid.tv.ui.MainActivity { *; }
+-keep class com.dandroid.tv.ui.LunaFallbackActivity { *; }
+-keep class com.dandroid.tv.ui.WallpaperOverlayView {
+    public <init>(android.content.Context);
+    public <init>(android.content.Context, android.util.AttributeSet);
+}
+-keep class com.dandroid.tv.ui.SettingsOverlayView {
+    public <init>(android.content.Context);
+    public <init>(android.content.Context, android.util.AttributeSet);
+}

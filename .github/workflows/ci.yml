@@ -1,0 +1,46 @@
+name: Dandroid TV CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  android-tests-and-build:
+    name: Android Unit Tests & Debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: |
+            launcher/gradle/wrapper/gradle-wrapper.properties
+            launcher/build.gradle.kts
+            launcher/app/build.gradle.kts
+
+      - name: Grant execute permission for Gradle wrapper
+        run: chmod +x launcher/gradlew
+
+      - name: Run Robolectric unit tests & assemble debug APK
+        working-directory: launcher
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --console=plain
+
+  powershell-script-tests:
+    name: PowerShell Backup & Debloat Tests
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run PowerShell safety & rollback tests
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/Run-ScriptTests.ps1

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="640dp"
+    android:height="360dp"
+    android:viewportWidth="1280"
+    android:viewportHeight="720">
+
+    <!-- Warm Dusk Sky -->
+    <path android:pathData="M0,0 L1280,0 L1280,720 L0,720 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="640"
+                android:startY="0"
+                android:endX="640"
+                android:endY="720">
+                <item android:offset="0.0" android:color="#FF1B1126" />
+                <item android:offset="0.48" android:color="#FF431D38" />
+                <item android:offset="1.0" android:color="#FF121728" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Amber Solar Haze -->
+    <path android:pathData="M0,0 L1280,0 L1280,720 L0,720 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="870"
+                android:centerY="259"
+                android:gradientRadius="520">
+                <item android:offset="0.0" android:color="#73FB923C" />
+                <item android:offset="0.55" android:color="#24FB923C" />
+                <item android:offset="1.0" android:color="#00FB923C" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Crimson Rose Horizon Wash -->
+    <path android:pathData="M0,0 L1280,0 L1280,720 L0,720 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="448"
+                android:centerY="230"
+                android:gradientRadius="680">
+                <item android:offset="0.0" android:color="#47F43F5E" />
+                <item android:offset="1.0" android:color="#00F43F5E" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Aerial Ridge Layers -->
+    <path
+        android:pathData="M0,490 Q360,410 720,475 T1280,440 L1280,720 L0,720 Z"
+        android:fillColor="#B80F0C1C" />
+    <path
+        android:pathData="M0,565 Q480,520 960,560 T1280,540 L1280,720 L0,720 Z"
+        android:fillColor="#E0090A14" />
+</vector>

@@ -6,3 +6,9 @@ launcher/local.properties
 launcher/keystore/
 *.tmb
 *.apk
+*.jks
+*.keystore
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
