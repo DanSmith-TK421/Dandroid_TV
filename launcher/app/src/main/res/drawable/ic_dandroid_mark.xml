@@ -6,8 +6,9 @@
     android:viewportWidth="88"
     android:viewportHeight="88">
 
+    <!-- Outer Frosted Obsidian-Glass Squircle -->
     <path
-        android:pathData="M25,3 L63,3 A22,22 0 0,1 85,25 L85,63 A22,22 0 0,1 63,85 L25,85 A22,22 0 0,1 3,63 L3,25 A22,22 0 0,1 25,3 Z"
+        android:pathData="M24,3 L64,3 A21,21 0 0,1 85,24 L85,64 A21,21 0 0,1 64,85 L24,85 A21,21 0 0,1 3,64 L3,24 A21,21 0 0,1 24,3 Z"
         android:strokeWidth="2">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -16,8 +17,9 @@
                 android:startY="3"
                 android:endX="85"
                 android:endY="85">
-                <item android:offset="0.0" android:color="#F21E293B" />
-                <item android:offset="1.0" android:color="#FA0F172A" />
+                <item android:offset="0.0" android:color="#EB162033" />
+                <item android:offset="0.55" android:color="#F0101829" />
+                <item android:offset="1.0" android:color="#F50B1120" />
             </gradient>
         </aapt:attr>
         <aapt:attr name="android:strokeColor">
@@ -27,43 +29,130 @@
                 android:startY="3"
                 android:endX="85"
                 android:endY="85">
-                <item android:offset="0.0" android:color="#8CFFFFFF" />
-                <item android:offset="1.0" android:color="#3338BDF8" />
+                <item android:offset="0.0" android:color="#B3FFFFFF" />
+                <item android:offset="0.35" android:color="#6638BDF8" />
+                <item android:offset="0.68" android:color="#59C084FC" />
+                <item android:offset="1.0" android:color="#66FB7185" />
             </gradient>
         </aapt:attr>
     </path>
 
-    <path
-        android:pathData="M24,20 L42,20 C57,20 67,30 67,44 C67,58 57,68 42,68 L24,68 Z"
-        android:fillColor="@android:color/transparent"
-        android:strokeWidth="6.2"
-        android:strokeLineJoin="round">
-        <aapt:attr name="android:strokeColor">
-            <gradient
-                android:type="linear"
-                android:startX="24"
-                android:startY="20"
-                android:endX="67"
-                android:endY="68">
-                <item android:offset="0.0" android:color="#FF67E8F9" />
-                <item android:offset="0.5" android:color="#FF38BDF8" />
-                <item android:offset="1.0" android:color="#FF6366F1" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <path android:pathData="M37,32 L56,44 L37,56 Z">
+    <!-- Subtle Frosted Squircle Top-Left Specular Sheen -->
+    <path android:pathData="M24,4 L64,4 A20,20 0 0,1 84,24 L84,38 C64,46 32,48 4,34 L4,24 A20,20 0 0,1 24,4 Z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:type="linear"
-                android:startX="37"
-                android:startY="32"
-                android:endX="56"
-                android:endY="56">
-                <item android:offset="0.0" android:color="#FF67E8F9" />
-                <item android:offset="0.5" android:color="#FF38BDF8" />
-                <item android:offset="1.0" android:color="#FF6366F1" />
+                android:startX="12"
+                android:startY="4"
+                android:endX="68"
+                android:endY="46">
+                <item android:offset="0.0" android:color="#38FFFFFF" />
+                <item android:offset="1.0" android:color="#00FFFFFF" />
             </gradient>
         </aapt:attr>
     </path>
+
+    <!-- 6-Band Retro-Spectrum Frosted D Prism -->
+    <group>
+        <clip-path android:pathData="M20,16 L43,16 C60,16 70,27 70,44 C70,61 60,72 43,72 L20,72 C18.3,72 17,70.7 17,69 L17,19 C17,17.3 18.3,16 20,16 Z" />
+
+        <!-- Band 1: Emerald Mint -->
+        <path android:pathData="M16,16 L72,16 L72,25.5 L16,25.5 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="16" android:startY="20" android:endX="72" android:endY="20">
+                    <item android:offset="0.0" android:color="#FF4ADE80" />
+                    <item android:offset="1.0" android:color="#FF10B981" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Band 2: Solar Gold -->
+        <path android:pathData="M16,25.35 L72,25.35 L72,34.85 L16,34.85 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="16" android:startY="30" android:endX="72" android:endY="30">
+                    <item android:offset="0.0" android:color="#FFFDE047" />
+                    <item android:offset="1.0" android:color="#FFF59E0B" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Band 3: Sunset Tangerine -->
+        <path android:pathData="M16,34.7 L72,34.7 L72,44.2 L16,44.2 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="16" android:startY="39" android:endX="72" android:endY="39">
+                    <item android:offset="0.0" android:color="#FFFB923C" />
+                    <item android:offset="1.0" android:color="#FFF97316" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Band 4: Vibrant Coral-Rose -->
+        <path android:pathData="M16,44.05 L72,44.05 L72,53.55 L16,53.55 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="16" android:startY="49" android:endX="72" android:endY="49">
+                    <item android:offset="0.0" android:color="#FFFB7185" />
+                    <item android:offset="1.0" android:color="#FFE11D48" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Band 5: Luminous Iris-Violet -->
+        <path android:pathData="M16,53.4 L72,53.4 L72,62.9 L16,62.9 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="16" android:startY="58" android:endX="72" android:endY="58">
+                    <item android:offset="0.0" android:color="#FFC084FC" />
+                    <item android:offset="1.0" android:color="#FF7C3AED" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Band 6: Electric Sky-Cyan -->
+        <path android:pathData="M16,62.75 L72,62.75 L72,72.2 L16,72.2 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="16" android:startY="67" android:endX="72" android:endY="67">
+                    <item android:offset="0.0" android:color="#FF38BDF8" />
+                    <item android:offset="1.0" android:color="#FF2563EB" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Diagonal Frosted Crystal Glaze across the Spectrum D -->
+        <path android:pathData="M17,16 L70,16 L70,72 L17,72 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="17"
+                    android:startY="16"
+                    android:endX="66"
+                    android:endY="66">
+                    <item android:offset="0.0" android:color="#48FFFFFF" />
+                    <item android:offset="0.45" android:color="#10FFFFFF" />
+                    <item android:offset="1.0" android:color="#00FFFFFF" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Top Specular Frost Highlight Edge -->
+        <path
+            android:pathData="M18,17.2 L43,17.2 C57,17.2 66,26 68.5,38"
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#66FFFFFF"
+            android:strokeWidth="1.4"
+            android:strokeLineCap="round" />
+    </group>
+
+    <!-- Crisp Subtle Frosted Outer D Contour -->
+    <path
+        android:pathData="M20,16 L43,16 C60,16 70,27 70,44 C70,61 60,72 43,72 L20,72 C18.3,72 17,70.7 17,69 L17,19 C17,17.3 18.3,16 20,16 Z"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#4DFFFFFF"
+        android:strokeWidth="1.0" />
+
+    <!-- Sculpted Frosted Obsidian Play Cutout -->
+    <path
+        android:pathData="M33,30.5 L55.5,44 L33,57.5 Z"
+        android:fillColor="#D9090F1D"
+        android:strokeColor="#CCFFFFFF"
+        android:strokeWidth="1.6"
+        android:strokeLineJoin="round" />
 </vector>

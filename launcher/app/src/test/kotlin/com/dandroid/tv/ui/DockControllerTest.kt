@@ -128,4 +128,12 @@ class DockControllerTest {
             assertEquals("Unexpected vpnDot visibility for $pkg", expectedVisibility, dot.visibility)
         }
     }
+
+    @Test
+    fun pxplayCustomBannerAndWallpapersLabels_areConfigured() {
+        assertEquals(R.drawable.banner_pxplay, AppTileRenderer.customBannerResForPackage("psplay.grill.com"))
+        assertEquals(R.drawable.banner_pxplay, AppTileRenderer.customBannerResForPackage("psplay.grill.com.free"))
+        assertEquals("Wallpapers", context.getString(R.string.sidebar_wallpapers))
+        assertEquals("Wallpapers", context.getString(R.string.settings_wallpapers))
+    }
 }

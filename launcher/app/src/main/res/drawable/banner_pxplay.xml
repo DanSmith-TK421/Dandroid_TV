@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Deep PlayStation Cobalt Backdrop -->
+    <path android:pathData="M0,0 L320,0 L320,180 L0,180 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="320"
+                android:endY="180">
+                <item android:offset="0.0" android:color="#FF050F2E" />
+                <item android:offset="0.52" android:color="#FF003791" />
+                <item android:offset="1.0" android:color="#FF006FCE" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Radial Frosted Lightbar Glow -->
+    <path android:pathData="M0,0 L320,0 L320,180 L0,180 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="84"
+                android:centerY="92"
+                android:gradientRadius="130">
+                <item android:offset="0.0" android:color="#4D38BDF8" />
+                <item android:offset="1.0" android:color="#0038BDF8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Soft Diagonal Glass Sheen -->
+    <path android:pathData="M0,0 L320,0 L240,180 L0,180 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="200"
+                android:endY="130">
+                <item android:offset="0.0" android:color="#1EFFFFFF" />
+                <item android:offset="1.0" android:color="#00FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Translucent Geometric Face Button Watermarks (Top-Right & Bottom-Right) -->
+    <path
+        android:pathData="M244,31 L252,17 L260,31 Z"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#4D4ADE80"
+        android:strokeWidth="2.1"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M282,17 A7,7 0 1,1 281.99,17 Z"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#4DFB7185"
+        android:strokeWidth="2.1" />
+    <path
+        android:pathData="M246,43 L258,55 M258,43 L246,55"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#4D38BDF8"
+        android:strokeWidth="2.1"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M276,43 L288,43 L288,55 L276,55 Z"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#4DC084FC"
+        android:strokeWidth="2.1"
+        android:strokeLineJoin="round" />
+
+    <!-- Sleek Frosted Controller Badge on Left -->
+    <path
+        android:pathData="M56,57 L110,57 C119,57 126,64 127,73 L131,105 C132,115 125,123 116,123 C110,123 105,119 102,112 L97,101 L69,101 L64,112 C61,119 56,123 50,123 C41,123 34,115 35,105 L39,73 C40,64 47,57 56,57 Z"
+        android:strokeWidth="2">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="36"
+                android:startY="57"
+                android:endX="130"
+                android:endY="123">
+                <item android:offset="0.0" android:color="#40FFFFFF" />
+                <item android:offset="1.0" android:color="#1AFFFFFF" />
+            </gradient>
+        </aapt:attr>
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="36"
+                android:startY="57"
+                android:endX="130"
+                android:endY="123">
+                <item android:offset="0.0" android:color="#CCFFFFFF" />
+                <item android:offset="1.0" android:color="#5538BDF8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Controller Glowing Cyan Touchpad / Lightbar -->
+    <path
+        android:pathData="M71,65 L95,65 L93,81 C93,83 91,84 89,84 L77,84 C75,84 73,83 73,81 Z"
+        android:fillColor="#D90B1A3B"
+        android:strokeColor="#FF38BDF8"
+        android:strokeWidth="1.6" />
+    <path
+        android:pathData="M74,69 L92,69"
+        android:strokeColor="#FF7DD3FC"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round" />
+
+    <!-- Controller D-Pad (Left) & Button Dots (Right) -->
+    <path
+        android:pathData="M56,74 L56,86 M50,80 L62,80"
+        android:strokeColor="#E6FFFFFF"
+        android:strokeWidth="3.0"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M110,73 A2.3,2.3 0 1,1 109.99,73 Z M110,85 A2.3,2.3 0 1,1 109.99,85 Z M104,79 A2.3,2.3 0 1,1 103.99,79 Z M116,79 A2.3,2.3 0 1,1 115.99,79 Z"
+        android:fillColor="#E6FFFFFF" />
+
+    <!-- Thumbstick Circles -->
+    <path
+        android:pathData="M68,94 A5,5 0 1,1 67.99,94 Z M98,94 A5,5 0 1,1 97.99,94 Z"
+        android:fillColor="#990F172A"
+        android:strokeColor="#B3FFFFFF"
+        android:strokeWidth="1.5" />
+
+    <!-- Bold Clean Geometric Wordmark: PXPlay -->
+    <!-- P -->
+    <path
+        android:pathData="M150,99 L150,70 L163,70 C170,70 174,74 174,80 C174,86 170,90 163,90 L150,90"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- X -->
+    <path
+        android:pathData="M183,70 L201,99 M201,70 L183,99"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FF7DD3FC"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round" />
+    <!-- P -->
+    <path
+        android:pathData="M211,99 L211,70 L224,70 C231,70 235,74 235,80 C235,86 231,90 224,90 L211,90"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- l -->
+    <path
+        android:pathData="M244,69 L244,99"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4.0"
+        android:strokeLineCap="round" />
+    <!-- a -->
+    <path
+        android:pathData="M254,82 C255,79 258,78 262,78 C266,78 268,80 268,84 L268,99 M268,88 C264,87 254,87 254,93.5 C254,97.5 257,99.5 262,99.5 C265,99.5 267,98 268,96"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- y -->
+    <path
+        android:pathData="M276,78 L283,96 M291,78 L281,105 C280,108 278,109 275,109"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Subtle Cyan-White Accent Bar Under PXPlay -->
+    <path
+        android:pathData="M150,113 L238,113"
+        android:strokeWidth="3.0"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="150"
+                android:startY="113"
+                android:endX="238"
+                android:endY="113">
+                <item android:offset="0.0" android:color="#FF38BDF8" />
+                <item android:offset="0.65" android:color="#B3FFFFFF" />
+                <item android:offset="1.0" android:color="#00FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

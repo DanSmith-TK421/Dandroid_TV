@@ -26,8 +26,8 @@
             android:paddingBottom="12dp">
 
             <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:contentDescription="@string/app_name"
                 android:src="@drawable/ic_dandroid_mark" />
 

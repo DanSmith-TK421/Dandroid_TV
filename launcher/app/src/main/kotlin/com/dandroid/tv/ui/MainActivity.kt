@@ -503,12 +503,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateHomeChipLabel() {
-        val labelRes = when {
-            CameraPipState.current.isRunning -> R.string.chip_home_live
-            BabyWatchState.current.isWatching || DoorbellWatchState.current.isWatching -> R.string.chip_home_watch
-            else -> R.string.chip_home
-        }
-        binding.homeChipSlot.setText(labelRes)
+        binding.homeChipSlot.setText(R.string.chip_home)
     }
 
     private fun ensureBabyWatchIfEnabled() {
@@ -1012,14 +1007,6 @@ class MainActivity : AppCompatActivity() {
             binding.vpnPillText.setText(R.string.vpn_off)
             binding.vpnPillText.setTextColor(ContextCompat.getColor(this, R.color.text_primary_light))
         }
-
-        binding.networkChip.setText(
-            when (state.transport) {
-                NetworkTransport.ETHERNET -> R.string.network_lan
-                NetworkTransport.WIFI -> R.string.network_wifi
-                NetworkTransport.NONE -> R.string.network_offline
-            }
-        )
     }
 
     private fun updateDateSubtitle() {

@@ -96,9 +96,13 @@ internal object AppTileRenderer {
         val cornerRadiusPx = dpToPx(context, CARD_CORNER_DP)
         applyRoundedOutline(bannerView, cornerRadiusPx)
 
-        if (bannerDrawable != null) {
+        val resolvedBanner = customBannerResForPackage(packageName)?.let {
+            ContextCompat.getDrawable(context, it)
+        } ?: bannerDrawable
+
+        if (resolvedBanner != null) {
             cardContainer.setBackgroundResource(R.drawable.bg_drawer_tile)
-            bannerView.setImageDrawable(bannerDrawable)
+            bannerView.setImageDrawable(resolvedBanner)
             bannerView.visibility = View.VISIBLE
             iconView.visibility = View.GONE
         } else if (spec != null) {
@@ -159,6 +163,11 @@ internal object AppTileRenderer {
 
     fun dpToPx(context: Context, dp: Float): Float =
         dp * context.resources.displayMetrics.density
+
+    internal fun customBannerResForPackage(packageName: String): Int? = when (packageName) {
+        "psplay.grill.com", "psplay.grill.com.free" -> R.drawable.banner_pxplay
+        else -> null
+    }
 
     private fun tileBackgroundRes(id: DockItemId): Int = when (id) {
         DockItemId.TIVIMATE -> R.drawable.bg_tile_tivimate

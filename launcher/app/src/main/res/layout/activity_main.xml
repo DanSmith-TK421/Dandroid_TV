@@ -204,8 +204,8 @@
 
                 <ImageView
                     android:id="@+id/brandMark"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
                     android:contentDescription="@string/app_name"
                     android:src="@drawable/ic_dandroid_mark" />
 
@@ -275,19 +275,6 @@
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
-
-                <TextView
-                    android:id="@+id/networkChip"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_chip_glass"
-                    android:focusable="false"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="6dp"
-                    android:text="@string/network_lan"
-                    android:textColor="@color/text_primary_light"
-                    android:textSize="12sp" />
 
                 <!-- Milestone 2 Smart Home & Cameras Drawer trigger -->
                 <TextView
