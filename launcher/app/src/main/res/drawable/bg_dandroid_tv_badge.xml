@@ -1,44 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="28dp"
-    android:height="26dp"
-    android:viewportWidth="28"
-    android:viewportHeight="26">
-
-    <!-- Retro V Antennae -->
-    <path
-        android:pathData="M9.5,1.5 L14,6.2 L18.5,1.5"
-        android:fillColor="@android:color/transparent"
-        android:strokeWidth="1.9"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round">
-        <aapt:attr name="android:strokeColor">
-            <gradient android:type="linear" android:startX="9" android:startY="1.5" android:endX="19" android:endY="6">
-                <item android:offset="0.0" android:color="#FFFF2E93" />
-                <item android:offset="1.0" android:color="#FFA855F7" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- TV Bezel Filled with Neon Violet-Cyan Gradient -->
-    <path
-        android:pathData="M5.5,6 L22.5,6 A4,4 0 0,1 26.5,10 L26.5,18 A4,4 0 0,1 22.5,22 L5.5,22 A4,4 0 0,1 1.5,18 L1.5,10 A4,4 0 0,1 5.5,6 Z"
-        android:strokeColor="#40FFFFFF"
-        android:strokeWidth="0.9">
-        <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="14" android:startY="6" android:endX="14" android:endY="22">
-                <item android:offset="0.0" android:color="#FFA855F7" />
-                <item android:offset="0.5" android:color="#FF38BDF8" />
-                <item android:offset="1.0" android:color="#FF22D3EE" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- TV Stand Base Bar -->
-    <path
-        android:pathData="M8,24.4 L20,24.4"
-        android:strokeColor="#FF22D3EE"
-        android:strokeWidth="1.9"
-        android:strokeLineCap="round" />
-</vector>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="5dp" />
+    <solid android:color="#1FFFFFFF" />
+    <stroke
+        android:width="1dp"
+        android:color="#59FFFFFF" />
+</shape>

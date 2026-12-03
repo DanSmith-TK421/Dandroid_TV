@@ -1,173 +1,92 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="96dp"
-    android:height="96dp"
-    android:viewportWidth="96"
-    android:viewportHeight="96">
+    android:width="88dp"
+    android:height="88dp"
+    android:viewportWidth="88"
+    android:viewportHeight="88">
 
-    <!-- Soft Outer Neon Aura Behind Circuit D -->
-    <path
-        android:pathData="M13,10 L46,10 C69,10 84,26 84,48 C84,70 69,86 46,86 L13,86 Z"
-        android:fillColor="#D9080C1B"
-        android:strokeWidth="6.5"
-        android:strokeLineJoin="round">
-        <aapt:attr name="android:strokeColor">
-            <gradient
-                android:type="linear"
-                android:startX="13"
-                android:startY="48"
-                android:endX="84"
-                android:endY="48">
-                <item android:offset="0.0" android:color="#38FF2E93" />
-                <item android:offset="0.5" android:color="#38A855F7" />
-                <item android:offset="1.0" android:color="#3822D3EE" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Crisp Outer Neon Circuit D Rim -->
-    <path
-        android:pathData="M13,10 L46,10 C69,10 84,26 84,48 C84,70 69,86 46,86 L13,86 Z"
-        android:fillColor="@android:color/transparent"
-        android:strokeWidth="2.8"
-        android:strokeLineJoin="round">
-        <aapt:attr name="android:strokeColor">
-            <gradient
-                android:type="linear"
-                android:startX="13"
-                android:startY="48"
-                android:endX="84"
-                android:endY="48">
-                <item android:offset="0.0" android:color="#FFFF2E93" />
-                <item android:offset="0.48" android:color="#FFA855F7" />
-                <item android:offset="1.0" android:color="#FF22D3EE" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Recessed Inner D Frame -->
-    <path
-        android:pathData="M26,22 L45,22 C60,22 70,33 70,48 C70,63 60,74 45,74 L26,74 Z"
-        android:fillColor="#99050814"
-        android:strokeWidth="1.9"
-        android:strokeLineJoin="round">
-        <aapt:attr name="android:strokeColor">
-            <gradient
-                android:type="linear"
-                android:startX="26"
-                android:startY="48"
-                android:endX="70"
-                android:endY="48">
-                <item android:offset="0.0" android:color="#CCFF2E93" />
-                <item android:offset="0.5" android:color="#CCA855F7" />
-                <item android:offset="1.0" android:color="#CC22D3EE" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- PCB Circuit Traces & Pads (Left, Top, Right Arc, Bottom Channels) -->
-    <path
-        android:pathData="M18,16 L18,32 L21,35 L21,52 M22,16 L22,26 M18,62 L18,80 L30,80 L33,78 M22,58 L22,70"
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#D9FF2E93"
-        android:strokeWidth="1.35"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <path
-        android:pathData="M29,15 L44,15 L48,18 M62,19 L71,27 L71,36 M76,34 L76,47 L73,50 M75,58 L71,68 L62,75 M41,80 L55,80 L59,77"
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#D922D3EE"
-        android:strokeWidth="1.35"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-
-    <!-- PCB Solder Pad Nodes -->
-    <path
-        android:pathData="M18,16 A1.6,1.6 0 1,1 17.99,16 Z M21,52 A1.6,1.6 0 1,1 20.99,52 Z M18,62 A1.6,1.6 0 1,1 17.99,62 Z M33,78 A1.6,1.6 0 1,1 32.99,78 Z"
-        android:fillColor="#FFFF66B2" />
-    <path
-        android:pathData="M48,18 A1.6,1.6 0 1,1 47.99,18 Z M71,36 A1.6,1.6 0 1,1 70.99,36 Z M73,50 A1.6,1.6 0 1,1 72.99,50 Z M59,77 A1.6,1.6 0 1,1 58.99,77 Z"
-        android:fillColor="#FF67E8F9" />
-
-    <!-- Android Robot Antennae -->
-    <path
-        android:pathData="M42,32 L38,25.5 M54,32 L58,25.5"
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#FFE0F2FE"
-        android:strokeWidth="2.0"
-        android:strokeLineCap="round" />
-
-    <!-- Android Robot Head Dome -->
-    <path
-        android:pathData="M37,42 A11,11 0 0,1 59,42 Z"
-        android:strokeWidth="1.8"
-        android:strokeLineJoin="round">
+    <!-- Frosted obsidian squircle base -->
+    <path android:pathData="M22,2 L66,2 A20,20 0 0,1 86,22 L86,66 A20,20 0 0,1 66,86 L22,86 A20,20 0 0,1 2,66 L2,22 A20,20 0 0,1 22,2 Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="37" android:startY="32" android:endX="59" android:endY="42">
-                <item android:offset="0.0" android:color="#55FF2E93" />
-                <item android:offset="0.55" android:color="#66A855F7" />
-                <item android:offset="1.0" android:color="#6622D3EE" />
-            </gradient>
-        </aapt:attr>
-        <aapt:attr name="android:strokeColor">
-            <gradient android:type="linear" android:startX="37" android:startY="37" android:endX="59" android:endY="37">
-                <item android:offset="0.0" android:color="#FFFF66B2" />
-                <item android:offset="0.5" android:color="#FFC084FC" />
-                <item android:offset="1.0" android:color="#FF67E8F9" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Android Eyes -->
-    <path
-        android:pathData="M43,36.8 A1.6,1.6 0 1,1 42.99,36.8 Z M53,36.8 A1.6,1.6 0 1,1 52.99,36.8 Z"
-        android:fillColor="#FFFFFFFF" />
-
-    <!-- Android Arms & Legs -->
-    <path
-        android:pathData="M30.5,45.5 C28.8,45.5 27.5,46.8 27.5,48.5 L27.5,58.5 C27.5,60.2 28.8,61.5 30.5,61.5 C32.2,61.5 33.5,60.2 33.5,58.5 L33.5,48.5 C33.5,46.8 32.2,45.5 30.5,45.5 Z M65.5,45.5 C63.8,45.5 62.5,46.8 62.5,48.5 L62.5,58.5 C62.5,60.2 63.8,61.5 65.5,61.5 C67.2,61.5 68.5,60.2 68.5,58.5 L68.5,48.5 C68.5,46.8 67.2,45.5 65.5,45.5 Z"
-        android:fillColor="#661E1B4B"
-        android:strokeWidth="1.6">
-        <aapt:attr name="android:strokeColor">
-            <gradient android:type="linear" android:startX="28" android:startY="53" android:endX="68" android:endY="53">
-                <item android:offset="0.0" android:color="#FF22D3EE" />
-                <item android:offset="1.0" android:color="#FFA855F7" />
+            <gradient
+                android:endX="76"
+                android:endY="84"
+                android:startX="12"
+                android:startY="4"
+                android:type="linear">
+                <item
+                    android:color="#FF1C2333"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FF0B0F19"
+                    android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
-    <path
-        android:pathData="M42,67 L42,73 C42,74.4 43.1,75.5 44.5,75.5 C45.9,75.5 47,74.4 47,73 L47,67 Z M49,67 L49,73 C49,74.4 50.1,75.5 51.5,75.5 C52.9,75.5 54,74.4 54,73 L54,67 Z"
-        android:fillColor="#661E1B4B"
-        android:strokeColor="#FF22D3EE"
-        android:strokeWidth="1.5" />
 
-    <!-- Android Torso with Diagonal Neon Cyber Split -->
-    <path
-        android:pathData="M36.5,44.5 L59.5,44.5 L59.5,63 A4,4 0 0,1 55.5,67 L40.5,67 A4,4 0 0,1 36.5,63 Z"
-        android:strokeWidth="1.9"
-        android:strokeLineJoin="round">
+    <!-- Subtle upper frosted glass sheen -->
+    <path android:pathData="M22,3 L66,3 A19,19 0 0,1 85,22 L85,40 C65,44 23,44 3,40 L3,22 A19,19 0 0,1 22,3 Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="37" android:startY="45" android:endX="59" android:endY="67">
-                <item android:offset="0.0" android:color="#D922D3EE" />
-                <item android:offset="0.48" android:color="#CCFF2E93" />
-                <item android:offset="1.0" android:color="#CC7C3AED" />
-            </gradient>
-        </aapt:attr>
-        <aapt:attr name="android:strokeColor">
-            <gradient android:type="linear" android:startX="37" android:startY="45" android:endX="59" android:endY="67">
-                <item android:offset="0.0" android:color="#FFFFFFFF" />
-                <item android:offset="0.5" android:color="#FF67E8F9" />
-                <item android:offset="1.0" android:color="#FFFF66B2" />
+            <gradient
+                android:endX="44"
+                android:endY="42"
+                android:startX="44"
+                android:startY="3"
+                android:type="linear">
+                <item
+                    android:color="#1AFFFFFF"
+                    android:offset="0.0" />
+                <item
+                    android:color="#00FFFFFF"
+                    android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
 
-    <!-- Play Triangle inside Torso -->
+    <!-- Hairline frosted glass border -->
     <path
-        android:pathData="M44.5,50 L54,55.5 L44.5,61 Z"
-        android:fillColor="#D9060917"
-        android:strokeColor="#F2FFFFFF"
-        android:strokeWidth="1.6"
-        android:strokeLineJoin="round" />
+        android:fillColor="#00000000"
+        android:pathData="M22,2.7 L66,2.7 A19.3,19.3 0 0,1 85.3,22 L85.3,66 A19.3,19.3 0 0,1 66,85.3 L22,85.3 A19.3,19.3 0 0,1 2.7,66 L2.7,22 A19.3,19.3 0 0,1 22,2.7 Z"
+        android:strokeWidth="1.4">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="76"
+                android:endY="84"
+                android:startX="12"
+                android:startY="4"
+                android:type="linear">
+                <item
+                    android:color="#59FFFFFF"
+                    android:offset="0.0" />
+                <item
+                    android:color="#1AFFFFFF"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Monolithic brushed-platinum D emblem with negative-space Play cutout -->
+    <path
+        android:fillType="evenOdd"
+        android:pathData="M23,19 L43,19 C58.5,19 69,29.5 69,44 C69,58.5 58.5,69 43,69 L23,69 C21.3,69 20,67.7 20,66 L20,22 C20,20.3 21.3,19 23,19 Z M35,32.5 L54.5,44 L35,55.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="64"
+                android:endY="70"
+                android:startX="20"
+                android:startY="18"
+                android:type="linear">
+                <item
+                    android:color="#FFFFFFFF"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FFE2E8F0"
+                    android:offset="0.55" />
+                <item
+                    android:color="#FF94A3B8"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>
