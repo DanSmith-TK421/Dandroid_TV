@@ -13,6 +13,7 @@
     <string name="chip_inputs">Inputs</string>
     <string name="chip_home">Home</string>
     <string name="chip_home_live">Home · LIVE</string>
+    <string name="chip_home_watch">Home · WATCH</string>
     <string name="chip_settings">Settings</string>
 
     <string name="luna_fallback_title">Amazon Luna</string>
@@ -127,6 +128,10 @@
     <string name="camera_action_move_corner">Move Corner</string>
     <string name="camera_action_mute">Mute</string>
     <string name="camera_action_unmute">Unmute</string>
+    <string name="camera_action_sound_on">Sound: ON</string>
+    <string name="camera_action_sound_off">Sound: OFF</string>
+    <string name="camera_action_size_fmt">Size: %1$s</string>
+    <string name="camera_action_keep_open">Keep Open</string>
     <string name="camera_action_reconnect">Reconnect</string>
     <string name="camera_action_stop_pip">Stop PiP</string>
     <string name="camera_action_remove">Remove</string>
@@ -135,6 +140,29 @@
     <string name="camera_status_live">LIVE</string>
     <string name="camera_status_error">Stream unavailable · Check Camera Account &amp; network</string>
     <string name="camera_muted_badge">MUTED</string>
+    <string name="camera_sound_on_badge">SOUND ON</string>
+    <string name="camera_pip_alert_badge_fmt">ALERT · %1$s</string>
+
+    <string name="baby_watch_section_title">Baby Watch Mode (Auto-Alert PiP)</string>
+    <string name="baby_watch_off_title">Baby Watch: OFF</string>
+    <string name="baby_watch_off_subtitle">Enable to watch TV normally and automatically pop up Floating PiP on motion or baby crying.</string>
+    <string name="baby_watch_on_title_fmt">Watching %1$s · %2$s</string>
+    <string name="baby_watch_last_alert_fmt">Last alert: %1$s (%2$s)</string>
+    <string name="baby_watch_ready_subtitle">Quiet · Listening locally over LAN (auto-PiP ready)</string>
+    <string name="baby_watch_enable">Enable Baby Watch</string>
+    <string name="baby_watch_disable">Stop Baby Watch</string>
+    <string name="baby_watch_motion_fmt">Motion: %1$s</string>
+    <string name="baby_watch_sound_fmt">Sound / Cry: %1$s</string>
+    <string name="baby_watch_sensitivity_fmt">Sensitivity: %1$s</string>
+    <string name="baby_watch_auto_sound_fmt">Alert Sound: %1$s</string>
+    <string name="baby_watch_alert_default">Activity Detected</string>
+    <string name="baby_watch_alert_sound">Sound / Cry Detected</string>
+    <string name="baby_watch_channel_name">Baby Watch Alerts</string>
+    <string name="baby_watch_notif_title_fmt">Baby Watch · %1$s</string>
+    <string name="baby_watch_notif_text_fmt">Monitoring %1$s for auto-PiP alerts</string>
+    <string name="baby_watch_action_stop">Stop Watch</string>
+    <string name="baby_watch_need_camera">Add a camera first before enabling Baby Watch Mode.</string>
+    <string name="baby_watch_need_trigger">Keep Motion or Sound / Cry enabled while Baby Watch is active.</string>
     <string name="camera_missing">Camera configuration not found</string>
     <string name="camera_pip_active_fmt">Floating PiP Active · %1$s</string>
     <string name="camera_pip_channel_name">Camera Picture-in-Picture</string>

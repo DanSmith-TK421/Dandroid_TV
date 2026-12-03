@@ -1,9 +1,12 @@
 package com.dandroid.tv.data
 
 import android.content.Context
+import com.dandroid.tv.model.BabyWatchConfig
 import com.dandroid.tv.model.CameraProfile
 import com.dandroid.tv.model.CameraType
 import com.dandroid.tv.model.PipCorner
+import com.dandroid.tv.model.PipSize
+import com.dandroid.tv.model.WatchSensitivity
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -55,6 +58,39 @@ class CameraStore(context: Context) {
 
     fun setPipMuted(muted: Boolean) {
         prefs.edit().putBoolean(KEY_PIP_MUTED, muted).apply()
+    }
+
+    fun getPipSize(): PipSize =
+        PipSize.fromName(prefs.getString(KEY_PIP_SIZE, PipSize.MEDIUM.name))
+
+    fun setPipSize(size: PipSize) {
+        prefs.edit().putString(KEY_PIP_SIZE, size.name).apply()
+    }
+
+    fun getWatchConfig(): BabyWatchConfig {
+        return BabyWatchConfig(
+            enabled = prefs.getBoolean(KEY_WATCH_ENABLED, false),
+            cameraId = prefs.getString(KEY_WATCH_CAMERA_ID, null)?.takeIf { it.isNotBlank() },
+            motionEnabled = prefs.getBoolean(KEY_WATCH_MOTION, true),
+            soundEnabled = prefs.getBoolean(KEY_WATCH_SOUND, true),
+            sensitivity = WatchSensitivity.fromName(
+                prefs.getString(KEY_WATCH_SENSITIVITY, WatchSensitivity.MEDIUM.name)
+            ),
+            autoUnmuteOnAlert = prefs.getBoolean(KEY_WATCH_AUTO_UNMUTE, true),
+            autoHideSeconds = prefs.getInt(KEY_WATCH_AUTO_HIDE_SEC, 45).coerceIn(15, 300)
+        )
+    }
+
+    fun saveWatchConfig(config: BabyWatchConfig) {
+        prefs.edit()
+            .putBoolean(KEY_WATCH_ENABLED, config.enabled)
+            .putString(KEY_WATCH_CAMERA_ID, config.cameraId)
+            .putBoolean(KEY_WATCH_MOTION, config.motionEnabled)
+            .putBoolean(KEY_WATCH_SOUND, config.soundEnabled)
+            .putString(KEY_WATCH_SENSITIVITY, config.sensitivity.name)
+            .putBoolean(KEY_WATCH_AUTO_UNMUTE, config.autoUnmuteOnAlert)
+            .putInt(KEY_WATCH_AUTO_HIDE_SEC, config.autoHideSeconds.coerceIn(15, 300))
+            .apply()
     }
 
     private fun persistCameras(cameras: List<CameraProfile>) {
@@ -122,5 +158,13 @@ class CameraStore(context: Context) {
         private const val KEY_CAMERAS_JSON = "cameras_json"
         private const val KEY_PIP_CORNER = "pip_corner"
         private const val KEY_PIP_MUTED = "pip_muted"
+        private const val KEY_PIP_SIZE = "pip_size"
+        private const val KEY_WATCH_ENABLED = "watch_enabled"
+        private const val KEY_WATCH_CAMERA_ID = "watch_camera_id"
+        private const val KEY_WATCH_MOTION = "watch_motion"
+        private const val KEY_WATCH_SOUND = "watch_sound"
+        private const val KEY_WATCH_SENSITIVITY = "watch_sensitivity"
+        private const val KEY_WATCH_AUTO_UNMUTE = "watch_auto_unmute"
+        private const val KEY_WATCH_AUTO_HIDE_SEC = "watch_auto_hide_sec"
     }
 }

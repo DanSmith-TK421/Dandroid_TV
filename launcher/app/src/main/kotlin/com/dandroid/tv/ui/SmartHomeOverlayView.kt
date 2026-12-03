@@ -14,7 +14,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import com.dandroid.tv.R
+import com.dandroid.tv.camera.BabyWatchService
+import com.dandroid.tv.camera.BabyWatchState
 import com.dandroid.tv.camera.CameraPipService
 import com.dandroid.tv.camera.CameraPipState
 import com.dandroid.tv.camera.DiscoveredKind
@@ -28,11 +31,15 @@ import com.dandroid.tv.model.CameraProfile
 import com.dandroid.tv.upload.CameraSetupServer
 import com.dandroid.tv.upload.QrCodeRenderer
 import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
  * Full-screen frosted Smart Home & Cameras overlay supporting phone QR setup, read-only LAN
- * Tapo/RTSP discovery, fullscreen live RTSP launch, and floating Picture-in-Picture controls.
+ * Tapo/RTSP discovery, fullscreen live RTSP launch, floating Picture-in-Picture controls
+ * (corner, size, sound), and background Baby Watch Mode (motion + cry/sound auto-PiP).
  */
 class SmartHomeOverlayView @JvmOverloads constructor(
     context: Context,
@@ -63,6 +70,10 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         renderActivePipBar(snapshot)
     }
 
+    private val watchListener: (BabyWatchState.Snapshot) -> Unit = { snapshot ->
+        renderBabyWatchCard(snapshot)
+    }
+
     init {
         binding.btnAddCameraQr.setOnClickListener { openQrModal() }
         binding.btnScanLanDevices.setOnClickListener { runLanScan() }
@@ -76,8 +87,16 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             launchFullscreenCamera(camId)
         }
         binding.btnActivePipCorner.setOnClickListener { CameraPipService.cycleCorner(context) }
+        binding.btnActivePipSize.setOnClickListener { CameraPipService.cycleSize(context) }
         binding.btnActivePipMute.setOnClickListener { CameraPipService.toggleMute(context) }
+        binding.btnActivePipPin.setOnClickListener { CameraPipService.pinOpen(context) }
         binding.btnActivePipStop.setOnClickListener { CameraPipService.stop(context) }
+
+        binding.btnWatchToggle.setOnClickListener { toggleBabyWatch() }
+        binding.btnWatchMotion.setOnClickListener { toggleWatchMotion() }
+        binding.btnWatchSound.setOnClickListener { toggleWatchSound() }
+        binding.btnWatchSensitivity.setOnClickListener { cycleWatchSensitivity() }
+        binding.btnWatchAutoSound.setOnClickListener { toggleWatchAutoSound() }
     }
 
     fun open(
@@ -93,8 +112,10 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         this.isOpen = true
 
         CameraPipState.registerListener(pipListener)
+        BabyWatchState.registerListener(watchListener)
         renderCameras()
         renderActivePipBar(CameraPipState.current)
+        renderBabyWatchCard(BabyWatchState.current)
         renderLanSummary(lastScannedDevices)
         closeQrModal(restoreFocus = false)
 
@@ -118,6 +139,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         if (!isOpen) return
         isOpen = false
         CameraPipState.unregisterListener(pipListener)
+        BabyWatchState.unregisterListener(watchListener)
         closeQrModal(restoreFocus = false)
         onCloseCallback?.invoke()
     }
@@ -125,6 +147,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         isOpen = false
         CameraPipState.unregisterListener(pipListener)
+        BabyWatchState.unregisterListener(watchListener)
         stopSetupServer()
         releaseQrBitmap()
         scanExecutor.shutdownNow()
@@ -164,10 +187,145 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         binding.activePipBar.visibility = View.VISIBLE
         binding.activePipTitle.text = context.getString(R.string.camera_pip_active_fmt, snapshot.cameraName)
         val status = snapshot.statusText.ifBlank { context.getString(R.string.camera_status_live) }
-        binding.activePipSubtitle.text = "${snapshot.corner.label} · $status"
+        val alertSuffix = snapshot.alertBanner?.let { " · ALERT: $it" }.orEmpty()
+        binding.activePipSubtitle.text = "${snapshot.corner.label} · ${snapshot.size.label} · $status$alertSuffix"
+        binding.btnActivePipSize.text = context.getString(R.string.camera_action_size_fmt, snapshot.size.label)
         binding.btnActivePipMute.setText(
-            if (snapshot.muted) R.string.camera_action_unmute else R.string.camera_action_mute
+            if (snapshot.muted) R.string.camera_action_sound_off else R.string.camera_action_sound_on
         )
+        binding.btnActivePipMute.setTextColor(
+            ContextCompat.getColor(
+                context,
+                if (snapshot.muted) R.color.text_primary_light else R.color.accent_cyan_bright
+            )
+        )
+        binding.btnActivePipPin.visibility = if (snapshot.isAutoAlert) View.VISIBLE else View.GONE
+    }
+
+    private fun renderBabyWatchCard(watchSnapshot: BabyWatchState.Snapshot) {
+        val store = cameraStore ?: return
+        val config = store.getWatchConfig()
+        val isActive = watchSnapshot.isWatching || config.enabled
+
+        if (isActive) {
+            val camName = watchSnapshot.cameraName.ifBlank {
+                config.cameraId?.let { store.getCamera(it)?.name }
+                    ?: store.getCameras().firstOrNull()?.name
+                    ?: "Camera"
+            }
+            val modes = buildList {
+                if (config.motionEnabled) add("Motion")
+                if (config.soundEnabled) add("Sound/Cry")
+            }.joinToString(" + ").ifEmpty { "Idle" }
+            binding.watchStatusTitle.text = context.getString(R.string.baby_watch_on_title_fmt, camName, modes)
+            binding.watchStatusTitle.setTextColor(ContextCompat.getColor(context, R.color.accent_cyan_bright))
+
+            val lastAlert = watchSnapshot.lastAlertText
+            binding.watchStatusSubtitle.text = if (!lastAlert.isNullOrBlank() && watchSnapshot.lastAlertTimeMs > 0L) {
+                val timeStr = SimpleDateFormat("HH:mm", Locale.UK).format(Date(watchSnapshot.lastAlertTimeMs))
+                context.getString(R.string.baby_watch_last_alert_fmt, lastAlert, timeStr)
+            } else {
+                context.getString(R.string.baby_watch_ready_subtitle)
+            }
+            binding.btnWatchToggle.setText(R.string.baby_watch_disable)
+            binding.btnWatchToggle.setTextColor(ContextCompat.getColor(context, android.R.color.holo_red_light))
+        } else {
+            binding.watchStatusTitle.setText(R.string.baby_watch_off_title)
+            binding.watchStatusTitle.setTextColor(ContextCompat.getColor(context, R.color.text_primary_light))
+            binding.watchStatusSubtitle.setText(R.string.baby_watch_off_subtitle)
+            binding.btnWatchToggle.setText(R.string.baby_watch_enable)
+            binding.btnWatchToggle.setTextColor(ContextCompat.getColor(context, R.color.accent_cyan_bright))
+        }
+
+        binding.btnWatchMotion.text = context.getString(
+            R.string.baby_watch_motion_fmt,
+            if (config.motionEnabled) "ON" else "OFF"
+        )
+        binding.btnWatchSound.text = context.getString(
+            R.string.baby_watch_sound_fmt,
+            if (config.soundEnabled) "ON" else "OFF"
+        )
+        binding.btnWatchSensitivity.text = context.getString(
+            R.string.baby_watch_sensitivity_fmt,
+            config.sensitivity.label
+        )
+        binding.btnWatchAutoSound.text = context.getString(
+            R.string.baby_watch_auto_sound_fmt,
+            if (config.autoUnmuteOnAlert) "ON" else "OFF"
+        )
+    }
+
+    private fun toggleBabyWatch() {
+        val store = cameraStore ?: return
+        val current = store.getWatchConfig()
+        if (current.enabled) {
+            store.saveWatchConfig(current.copy(enabled = false))
+            BabyWatchService.stop(context)
+            renderBabyWatchCard(BabyWatchState.current)
+            return
+        }
+
+        val targetCam = current.cameraId?.let { store.getCamera(it) } ?: store.getCameras().firstOrNull()
+        if (targetCam == null) {
+            Toast.makeText(context, R.string.baby_watch_need_camera, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!ensureOverlayPermission()) return
+
+        val next = current.copy(
+            enabled = true,
+            cameraId = targetCam.id,
+            motionEnabled = if (!current.motionEnabled && !current.soundEnabled) true else current.motionEnabled
+        )
+        store.saveWatchConfig(next)
+        BabyWatchService.start(context)
+        renderBabyWatchCard(BabyWatchState.current)
+    }
+
+    private fun toggleWatchMotion() {
+        val store = cameraStore ?: return
+        val current = store.getWatchConfig()
+        val nextMotion = !current.motionEnabled
+        if (current.enabled && !nextMotion && !current.soundEnabled) {
+            Toast.makeText(context, R.string.baby_watch_need_trigger, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val next = current.copy(motionEnabled = nextMotion)
+        store.saveWatchConfig(next)
+        if (next.enabled) BabyWatchService.reloadConfig(context)
+        renderBabyWatchCard(BabyWatchState.current)
+    }
+
+    private fun toggleWatchSound() {
+        val store = cameraStore ?: return
+        val current = store.getWatchConfig()
+        val nextSound = !current.soundEnabled
+        if (current.enabled && !nextSound && !current.motionEnabled) {
+            Toast.makeText(context, R.string.baby_watch_need_trigger, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val next = current.copy(soundEnabled = nextSound)
+        store.saveWatchConfig(next)
+        if (next.enabled) BabyWatchService.reloadConfig(context)
+        renderBabyWatchCard(BabyWatchState.current)
+    }
+
+    private fun cycleWatchSensitivity() {
+        val store = cameraStore ?: return
+        val current = store.getWatchConfig()
+        val next = current.copy(sensitivity = current.sensitivity.next())
+        store.saveWatchConfig(next)
+        if (next.enabled) BabyWatchService.reloadConfig(context)
+        renderBabyWatchCard(BabyWatchState.current)
+    }
+
+    private fun toggleWatchAutoSound() {
+        val store = cameraStore ?: return
+        val current = store.getWatchConfig()
+        val next = current.copy(autoUnmuteOnAlert = !current.autoUnmuteOnAlert)
+        store.saveWatchConfig(next)
+        if (next.enabled) BabyWatchService.reloadConfig(context)
+        renderBabyWatchCard(BabyWatchState.current)
     }
 
     private fun launchFullscreenCamera(cameraId: String) {
@@ -176,19 +334,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
     }
 
     private fun startFloatingPip(camera: CameraProfile) {
-        if (!Settings.canDrawOverlays(context)) {
-            val intent = Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:${context.packageName}")
-            )
-            try {
-                context.startActivity(intent)
-                Toast.makeText(context, R.string.camera_overlay_permission_prompt, Toast.LENGTH_LONG).show()
-            } catch (_: ActivityNotFoundException) {
-                Toast.makeText(context, R.string.camera_overlay_permission_adb_hint, Toast.LENGTH_LONG).show()
-            }
-            return
-        }
+        if (!ensureOverlayPermission()) return
         CameraPipService.start(context, camera.id)
         Toast.makeText(
             context,
@@ -197,7 +343,23 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         ).show()
     }
 
+    private fun ensureOverlayPermission(): Boolean {
+        if (Settings.canDrawOverlays(context)) return true
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:${context.packageName}")
+        )
+        try {
+            context.startActivity(intent)
+            Toast.makeText(context, R.string.camera_overlay_permission_prompt, Toast.LENGTH_LONG).show()
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, R.string.camera_overlay_permission_adb_hint, Toast.LENGTH_LONG).show()
+        }
+        return false
+    }
+
     private fun confirmDeleteCamera(camera: CameraProfile) {
+        val store = cameraStore ?: return
         AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
             .setTitle(context.getString(R.string.camera_remove_confirm_title_fmt, camera.name))
             .setMessage(R.string.camera_remove_confirm_message)
@@ -205,8 +367,14 @@ class SmartHomeOverlayView @JvmOverloads constructor(
                 if (CameraPipState.current.cameraId == camera.id) {
                     CameraPipService.stop(context)
                 }
-                cameraStore?.deleteCamera(camera.id)
+                val watchConfig = store.getWatchConfig()
+                if (watchConfig.cameraId == camera.id || store.getCameras().size <= 1) {
+                    store.saveWatchConfig(watchConfig.copy(enabled = false, cameraId = null))
+                    BabyWatchService.stop(context)
+                }
+                store.deleteCamera(camera.id)
                 renderCameras()
+                renderBabyWatchCard(BabyWatchState.current)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()

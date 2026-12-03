@@ -3,6 +3,7 @@ package com.dandroid.tv.camera
 import android.os.Handler
 import android.os.Looper
 import com.dandroid.tv.model.PipCorner
+import com.dandroid.tv.model.PipSize
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
@@ -15,8 +16,11 @@ object CameraPipState {
         val cameraId: String? = null,
         val cameraName: String = "",
         val corner: PipCorner = PipCorner.TOP_RIGHT,
+        val size: PipSize = PipSize.MEDIUM,
         val muted: Boolean = true,
-        val statusText: String = ""
+        val statusText: String = "",
+        val alertBanner: String? = null,
+        val isAutoAlert: Boolean = false
     )
 
     @Volatile

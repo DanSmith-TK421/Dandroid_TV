@@ -33,12 +33,13 @@ import com.dandroid.tv.R
 import com.dandroid.tv.data.CameraStore
 import com.dandroid.tv.model.CameraProfile
 import com.dandroid.tv.model.PipCorner
+import com.dandroid.tv.model.PipSize
 import com.dandroid.tv.ui.AppTileRenderer
 import com.dandroid.tv.ui.CameraViewerActivity
 
 /**
- * Foreground overlay service rendering a non-focusable Picture-in-Picture RTSP window over active
- * TV apps (such as TiviMate, YouTube, or Prime Video) using the low-bandwidth sub-stream.
+ * Foreground overlay service rendering a non-focusable, resizable Picture-in-Picture RTSP window
+ * with live G.711 audio support over active TV apps (such as TiviMate, YouTube, or Prime Video).
  */
 class CameraPipService : Service() {
 
@@ -49,20 +50,39 @@ class CameraPipService : Service() {
     private var pipView: View? = null
     private var pipLayoutParams: WindowManager.LayoutParams? = null
     private var playerView: PlayerView? = null
+    private var alertBadge: TextView? = null
     private var statusText: TextView? = null
     private var labelText: TextView? = null
     private var muteBadge: TextView? = null
     private var player: ExoPlayer? = null
+    private var audioEngine: RtspG711AudioEngine? = null
 
     private var activeCamera: CameraProfile? = null
     private var currentCorner: PipCorner = PipCorner.TOP_RIGHT
+    private var currentSize: PipSize = PipSize.MEDIUM
     private var currentMuted: Boolean = true
+    private var currentAlertBanner: String? = null
+    private var isAutoAlertSession: Boolean = false
     private var reconnectAttempt: Int = 0
     private var isStopped: Boolean = false
 
     private val reconnectRunnable = Runnable {
         if (!isStopped) {
             startStream()
+        }
+    }
+
+    private val autoHideRunnable = Runnable {
+        if (!isStopped && isAutoAlertSession) {
+            stopPipAndSelf()
+        }
+    }
+
+    private val clearManualAlertBadgeRunnable = Runnable {
+        if (!isAutoAlertSession) {
+            currentAlertBanner = null
+            renderAlertBadge()
+            publishState(CameraPipState.current.statusText)
         }
     }
 
@@ -93,6 +113,7 @@ class CameraPipService : Service() {
         cameraStore = CameraStore(applicationContext)
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         currentCorner = cameraStore.getPipCorner()
+        currentSize = cameraStore.getPipSize()
         ensureNotificationChannel()
     }
 
@@ -106,7 +127,15 @@ class CameraPipService : Service() {
             ACTION_CYCLE_CORNER -> {
                 currentCorner = currentCorner.next()
                 cameraStore.setPipCorner(currentCorner)
-                applyCornerToWindow()
+                applyLayoutToWindow()
+                publishState(CameraPipState.current.statusText)
+                return START_NOT_STICKY
+            }
+
+            ACTION_CYCLE_SIZE -> {
+                currentSize = currentSize.next()
+                cameraStore.setPipSize(currentSize)
+                applyLayoutToWindow()
                 publishState(CameraPipState.current.statusText)
                 return START_NOT_STICKY
             }
@@ -119,6 +148,20 @@ class CameraPipService : Service() {
                 return START_NOT_STICKY
             }
 
+            ACTION_PIN_OPEN -> {
+                isAutoAlertSession = false
+                currentAlertBanner = null
+                mainHandler.removeCallbacks(autoHideRunnable)
+                renderAlertBadge()
+                publishState(CameraPipState.current.statusText)
+                return START_NOT_STICKY
+            }
+
+            ACTION_ALERT_TRIGGER -> {
+                handleAlertTrigger(intent)
+                return START_NOT_STICKY
+            }
+
             ACTION_START, null -> {
                 val cameraId = intent?.getStringExtra(EXTRA_CAMERA_ID)
                 val camera = cameraId?.let { cameraStore.getCamera(it) }
@@ -128,18 +171,31 @@ class CameraPipService : Service() {
                     return START_NOT_STICKY
                 }
 
+                isAutoAlertSession = false
+                currentAlertBanner = null
+                mainHandler.removeCallbacks(autoHideRunnable)
+                mainHandler.removeCallbacks(clearManualAlertBadgeRunnable)
+
                 startForegroundWithNotification(camera)
+                val sameCameraAlreadyStreaming =
+                    !isStopped && activeCamera?.id == camera.id && player != null && pipView != null
                 activeCamera = camera
                 currentCorner = cameraStore.getPipCorner()
+                currentSize = cameraStore.getPipSize()
                 currentMuted = cameraStore.isPipMuted()
                 reconnectAttempt = 0
                 isStopped = false
 
                 ensureOverlayAttached()
                 labelText?.text = camera.name
+                renderAlertBadge()
                 applyMuteState()
-                applyCornerToWindow()
-                startStream()
+                applyLayoutToWindow()
+                if (!sameCameraAlreadyStreaming) {
+                    startStream()
+                } else {
+                    publishState(CameraPipState.current.statusText)
+                }
                 return START_NOT_STICKY
             }
 
@@ -152,10 +208,72 @@ class CameraPipService : Service() {
     override fun onDestroy() {
         isStopped = true
         mainHandler.removeCallbacks(reconnectRunnable)
+        mainHandler.removeCallbacks(autoHideRunnable)
+        mainHandler.removeCallbacks(clearManualAlertBadgeRunnable)
         releasePlayer()
         detachOverlay()
-        CameraPipState.update(CameraPipState.Snapshot(isRunning = false, corner = currentCorner, muted = currentMuted))
+        CameraPipState.update(
+            CameraPipState.Snapshot(
+                isRunning = false,
+                corner = currentCorner,
+                size = currentSize,
+                muted = currentMuted
+            )
+        )
         super.onDestroy()
+    }
+
+    private fun handleAlertTrigger(intent: Intent) {
+        val cameraId = intent.getStringExtra(EXTRA_CAMERA_ID)
+        val alertReason = intent.getStringExtra(EXTRA_ALERT_REASON)
+            ?.takeIf { it.isNotBlank() }
+            ?: getString(R.string.baby_watch_alert_default)
+        val autoUnmute = intent.getBooleanExtra(EXTRA_AUTO_UNMUTE, true)
+        val autoHideSeconds = intent.getIntExtra(EXTRA_AUTO_HIDE_SECONDS, 45).coerceIn(15, 300)
+
+        val camera = cameraId?.let { cameraStore.getCamera(it) } ?: cameraStore.getCameras().firstOrNull()
+        if (camera == null || !Settings.canDrawOverlays(this)) {
+            stopPipAndSelf()
+            return
+        }
+
+        val alreadyStreamingManually = !isStopped && pipView != null && player != null && !isAutoAlertSession
+        val alreadyStreamingSameAlertCamera =
+            !isStopped && pipView != null && player != null && activeCamera?.id == camera.id
+
+        startForegroundWithNotification(camera)
+        activeCamera = camera
+        currentCorner = cameraStore.getPipCorner()
+        currentSize = cameraStore.getPipSize()
+        isStopped = false
+        currentAlertBanner = alertReason
+
+        ensureOverlayAttached()
+        labelText?.text = camera.name
+        renderAlertBadge()
+        applyLayoutToWindow()
+
+        if (alreadyStreamingManually) {
+            // Keep user's manual PiP session open without auto-hiding; flash the alert pill briefly.
+            mainHandler.removeCallbacks(clearManualAlertBadgeRunnable)
+            mainHandler.postDelayed(clearManualAlertBadgeRunnable, 12_000L)
+            publishState(CameraPipState.current.statusText)
+            return
+        }
+
+        isAutoAlertSession = true
+        mainHandler.removeCallbacks(autoHideRunnable)
+        mainHandler.postDelayed(autoHideRunnable, autoHideSeconds * 1000L)
+
+        if (!alreadyStreamingSameAlertCamera) {
+            currentMuted = !autoUnmute
+            reconnectAttempt = 0
+            applyMuteState()
+            startStream()
+        } else {
+            applyMuteState()
+            publishState(CameraPipState.current.statusText)
+        }
     }
 
     private fun startForegroundWithNotification(camera: CameraProfile) {
@@ -211,8 +329,8 @@ class CameraPipService : Service() {
             }
         }
 
-        val widthPx = AppTileRenderer.dpToPx(this, PIP_WIDTH_DP).toInt()
-        val heightPx = AppTileRenderer.dpToPx(this, PIP_HEIGHT_DP).toInt()
+        val widthPx = AppTileRenderer.dpToPx(this, currentSize.widthDp).toInt()
+        val heightPx = AppTileRenderer.dpToPx(this, currentSize.heightDp).toInt()
         val marginPx = AppTileRenderer.dpToPx(this, PIP_MARGIN_DP).toInt()
 
         val params = WindowManager.LayoutParams(
@@ -232,6 +350,7 @@ class CameraPipService : Service() {
         pipView = view
         pipLayoutParams = params
         playerView = view.findViewById(R.id.pipPlayerView)
+        alertBadge = view.findViewById(R.id.pipAlertBadge)
         statusText = view.findViewById(R.id.pipStatusText)
         labelText = view.findViewById(R.id.pipCameraLabel)
         muteBadge = view.findViewById(R.id.pipMuteBadge)
@@ -243,16 +362,19 @@ class CameraPipService : Service() {
         pipView = null
         pipLayoutParams = null
         playerView = null
+        alertBadge = null
         statusText = null
         labelText = null
         muteBadge = null
         runCatching { windowManager.removeView(view) }
     }
 
-    private fun applyCornerToWindow() {
+    private fun applyLayoutToWindow() {
         val view = pipView ?: return
         val params = pipLayoutParams ?: return
         params.gravity = gravityForCorner(currentCorner)
+        params.width = AppTileRenderer.dpToPx(this, currentSize.widthDp).toInt()
+        params.height = AppTileRenderer.dpToPx(this, currentSize.heightDp).toInt()
         runCatching { windowManager.updateViewLayout(view, params) }
     }
 
@@ -280,11 +402,33 @@ class CameraPipService : Service() {
         newPlayer.setMediaSource(CameraPlayerFactory.createRtspMediaSource(rtspUri))
         newPlayer.prepare()
         newPlayer.playWhenReady = true
+
+        audioEngine = RtspG711AudioEngine(
+            rtspUri = rtspUri,
+            initialPlaybackEnabled = !currentMuted
+        ).also { it.start() }
     }
 
     private fun applyMuteState() {
         player?.volume = if (currentMuted) 0f else 1f
-        muteBadge?.visibility = if (currentMuted) View.VISIBLE else View.GONE
+        audioEngine?.playbackEnabled = !currentMuted
+        if (currentMuted) {
+            muteBadge?.setText(R.string.camera_muted_badge)
+            muteBadge?.setTextColor(ContextCompat.getColor(this, R.color.text_secondary_light))
+        } else {
+            muteBadge?.setText(R.string.camera_sound_on_badge)
+            muteBadge?.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_bright))
+        }
+    }
+
+    private fun renderAlertBadge() {
+        val banner = currentAlertBanner
+        if (banner.isNullOrBlank()) {
+            alertBadge?.visibility = View.GONE
+        } else {
+            alertBadge?.text = getString(R.string.camera_pip_alert_badge_fmt, banner)
+            alertBadge?.visibility = View.VISIBLE
+        }
     }
 
     private fun scheduleReconnect() {
@@ -310,13 +454,18 @@ class CameraPipService : Service() {
                 cameraId = cam?.id,
                 cameraName = cam?.name.orEmpty(),
                 corner = currentCorner,
+                size = currentSize,
                 muted = currentMuted,
-                statusText = status
+                statusText = status,
+                alertBanner = currentAlertBanner,
+                isAutoAlert = isAutoAlertSession
             )
         )
     }
 
     private fun releasePlayer() {
+        audioEngine?.stop()
+        audioEngine = null
         playerView?.player = null
         player?.removeListener(playerListener)
         player?.release()
@@ -325,7 +474,11 @@ class CameraPipService : Service() {
 
     private fun stopPipAndSelf() {
         isStopped = true
+        isAutoAlertSession = false
+        currentAlertBanner = null
         mainHandler.removeCallbacks(reconnectRunnable)
+        mainHandler.removeCallbacks(autoHideRunnable)
+        mainHandler.removeCallbacks(clearManualAlertBadgeRunnable)
         releasePlayer()
         detachOverlay()
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -336,13 +489,18 @@ class CameraPipService : Service() {
         const val ACTION_START = "com.dandroid.tv.camera.action.START_PIP"
         const val ACTION_STOP = "com.dandroid.tv.camera.action.STOP_PIP"
         const val ACTION_CYCLE_CORNER = "com.dandroid.tv.camera.action.CYCLE_CORNER"
+        const val ACTION_CYCLE_SIZE = "com.dandroid.tv.camera.action.CYCLE_SIZE"
         const val ACTION_TOGGLE_MUTE = "com.dandroid.tv.camera.action.TOGGLE_MUTE"
+        const val ACTION_PIN_OPEN = "com.dandroid.tv.camera.action.PIN_OPEN"
+        const val ACTION_ALERT_TRIGGER = "com.dandroid.tv.camera.action.ALERT_TRIGGER"
+
         const val EXTRA_CAMERA_ID = "camera_id"
+        const val EXTRA_ALERT_REASON = "alert_reason"
+        const val EXTRA_AUTO_UNMUTE = "auto_unmute"
+        const val EXTRA_AUTO_HIDE_SECONDS = "auto_hide_seconds"
 
         private const val CHANNEL_ID = "dandroid_camera_pip"
         private const val NOTIF_ID = 2401
-        private const val PIP_WIDTH_DP = 340f
-        private const val PIP_HEIGHT_DP = 191f
         private const val PIP_MARGIN_DP = 24f
         private const val PIP_CORNER_RADIUS_DP = 14f
         private val RECONNECT_DELAYS_MS = longArrayOf(3000L, 6000L, 12000L, 15000L)
@@ -354,6 +512,22 @@ class CameraPipService : Service() {
             ContextCompat.startForegroundService(context, intent)
         }
 
+        fun startFromAlert(
+            context: Context,
+            cameraId: String,
+            alertReason: String,
+            autoUnmute: Boolean,
+            autoHideSeconds: Int
+        ) {
+            val intent = Intent(context, CameraPipService::class.java)
+                .setAction(ACTION_ALERT_TRIGGER)
+                .putExtra(EXTRA_CAMERA_ID, cameraId)
+                .putExtra(EXTRA_ALERT_REASON, alertReason)
+                .putExtra(EXTRA_AUTO_UNMUTE, autoUnmute)
+                .putExtra(EXTRA_AUTO_HIDE_SECONDS, autoHideSeconds)
+            ContextCompat.startForegroundService(context, intent)
+        }
+
         fun stop(context: Context) {
             context.startService(Intent(context, CameraPipService::class.java).setAction(ACTION_STOP))
         }
@@ -362,8 +536,16 @@ class CameraPipService : Service() {
             context.startService(Intent(context, CameraPipService::class.java).setAction(ACTION_CYCLE_CORNER))
         }
 
+        fun cycleSize(context: Context) {
+            context.startService(Intent(context, CameraPipService::class.java).setAction(ACTION_CYCLE_SIZE))
+        }
+
         fun toggleMute(context: Context) {
             context.startService(Intent(context, CameraPipService::class.java).setAction(ACTION_TOGGLE_MUTE))
+        }
+
+        fun pinOpen(context: Context) {
+            context.startService(Intent(context, CameraPipService::class.java).setAction(ACTION_PIN_OPEN))
         }
     }
 }

@@ -25,6 +25,48 @@ enum class PipCorner(val label: String) {
     }
 }
 
+enum class PipSize(val label: String, val widthDp: Float, val heightDp: Float) {
+    COMPACT("Compact", 280f, 158f),
+    MEDIUM("Medium", 360f, 202f),
+    LARGE("Large", 460f, 259f);
+
+    fun next(): PipSize {
+        val values = entries
+        return values[(ordinal + 1) % values.size]
+    }
+
+    companion object {
+        fun fromName(name: String?): PipSize =
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: MEDIUM
+    }
+}
+
+enum class WatchSensitivity(val label: String, val thresholdDbfs: Double, val sustainedMs: Long) {
+    LOW("Low", -24.0, 1500L),
+    MEDIUM("Medium", -31.0, 1200L),
+    HIGH("High", -38.0, 900L);
+
+    fun next(): WatchSensitivity {
+        val values = entries
+        return values[(ordinal + 1) % values.size]
+    }
+
+    companion object {
+        fun fromName(name: String?): WatchSensitivity =
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: MEDIUM
+    }
+}
+
+data class BabyWatchConfig(
+    val enabled: Boolean = false,
+    val cameraId: String? = null,
+    val motionEnabled: Boolean = true,
+    val soundEnabled: Boolean = true,
+    val sensitivity: WatchSensitivity = WatchSensitivity.MEDIUM,
+    val autoUnmuteOnAlert: Boolean = true,
+    val autoHideSeconds: Int = 45
+)
+
 data class CameraProfile(
     val id: String,
     val name: String,

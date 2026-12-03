@@ -2,8 +2,8 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/pipRootCard"
-    android:layout_width="340dp"
-    android:layout_height="191dp"
+    android:layout_width="360dp"
+    android:layout_height="202dp"
     android:background="@drawable/bg_pip_frame"
     android:padding="2dp">
 
@@ -14,6 +14,21 @@
         app:resize_mode="zoom"
         app:surface_type="texture_view"
         app:use_controller="false" />
+
+    <!-- Auto-alert banner shown when triggered by Baby Watch Mode -->
+    <TextView
+        android:id="@+id/pipAlertBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_margin="8dp"
+        android:background="@drawable/bg_alert_pill"
+        android:paddingHorizontal="9dp"
+        android:paddingVertical="4dp"
+        android:textColor="#FFFFFFFF"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/pipStatusText"

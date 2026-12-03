@@ -19,6 +19,8 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.dandroid.tv.R
+import com.dandroid.tv.camera.BabyWatchService
+import com.dandroid.tv.camera.BabyWatchState
 import com.dandroid.tv.camera.CameraPipState
 import com.dandroid.tv.data.AppCatalogRepository
 import com.dandroid.tv.data.CameraStore
@@ -63,8 +65,11 @@ class MainActivity : AppCompatActivity() {
     private val weatherExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "dandroid-weather").apply { isDaemon = true }
     }
-    private val pipStateListener: (CameraPipState.Snapshot) -> Unit = { snapshot ->
-        updateHomeChipLabel(snapshot)
+    private val pipStateListener: (CameraPipState.Snapshot) -> Unit = { _ ->
+        updateHomeChipLabel()
+    }
+    private val watchStateListener: (BabyWatchState.Snapshot) -> Unit = { _ ->
+        updateHomeChipLabel()
     }
 
     internal lateinit var wallpaperController: WallpaperController
@@ -227,6 +232,8 @@ class MainActivity : AppCompatActivity() {
         }
         refreshWeatherIfNeeded(force = false)
         CameraPipState.registerListener(pipStateListener)
+        BabyWatchState.registerListener(watchStateListener)
+        ensureBabyWatchIfEnabled()
     }
 
     override fun onResume() {
@@ -235,6 +242,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        BabyWatchState.unregisterListener(watchStateListener)
         CameraPipState.unregisterListener(pipStateListener)
         networkStatusMonitor.unregisterListener()
         wallpaperController.stopRotation()
@@ -482,10 +490,24 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    private fun updateHomeChipLabel(snapshot: CameraPipState.Snapshot) {
-        binding.homeChipSlot.setText(
-            if (snapshot.isRunning) R.string.chip_home_live else R.string.chip_home
-        )
+    private fun updateHomeChipLabel() {
+        val labelRes = when {
+            CameraPipState.current.isRunning -> R.string.chip_home_live
+            BabyWatchState.current.isWatching -> R.string.chip_home_watch
+            else -> R.string.chip_home
+        }
+        binding.homeChipSlot.setText(labelRes)
+    }
+
+    private fun ensureBabyWatchIfEnabled() {
+        val watchConfig = cameraStore.getWatchConfig()
+        if (watchConfig.enabled &&
+            !BabyWatchState.current.isWatching &&
+            cameraStore.getCameras().isNotEmpty() &&
+            Settings.canDrawOverlays(this)
+        ) {
+            BabyWatchService.start(this)
+        }
     }
 
     internal fun renderWeather() {

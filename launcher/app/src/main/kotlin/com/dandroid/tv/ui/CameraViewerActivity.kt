@@ -21,6 +21,7 @@ import com.dandroid.tv.R
 import com.dandroid.tv.camera.CameraPipService
 import com.dandroid.tv.camera.CameraPipState
 import com.dandroid.tv.camera.CameraPlayerFactory
+import com.dandroid.tv.camera.RtspG711AudioEngine
 import com.dandroid.tv.data.CameraStore
 import com.dandroid.tv.databinding.ActivityCameraViewerBinding
 import com.dandroid.tv.model.CameraProfile
@@ -37,6 +38,7 @@ class CameraViewerActivity : AppCompatActivity() {
 
     private var cameraProfile: CameraProfile? = null
     private var player: ExoPlayer? = null
+    private var audioEngine: RtspG711AudioEngine? = null
     private var isMuted: Boolean = true
 
     private val hideHudRunnable = Runnable {
@@ -101,6 +103,7 @@ class CameraViewerActivity : AppCompatActivity() {
         binding.btnViewerMute.setOnClickListener {
             isMuted = !isMuted
             player?.volume = if (isMuted) 0f else 1f
+            audioEngine?.playbackEnabled = !isMuted
             cameraStore.setPipMuted(isMuted)
             updateMuteButtonLabel()
             showHudTemporarily()
@@ -153,6 +156,11 @@ class CameraViewerActivity : AppCompatActivity() {
         newPlayer.setMediaSource(CameraPlayerFactory.createRtspMediaSource(rtspUri))
         newPlayer.prepare()
         newPlayer.playWhenReady = true
+
+        audioEngine = RtspG711AudioEngine(
+            rtspUri = rtspUri,
+            initialPlaybackEnabled = !isMuted
+        ).also { it.start() }
     }
 
     private fun enterFloatingPip(camera: CameraProfile) {
@@ -190,6 +198,8 @@ class CameraViewerActivity : AppCompatActivity() {
     }
 
     private fun releasePlayer() {
+        audioEngine?.stop()
+        audioEngine = null
         binding.viewerPlayerView.player = null
         player?.removeListener(playerListener)
         player?.release()

@@ -1,8 +1,11 @@
 package com.dandroid.tv.data
 
 import android.content.Context
+import com.dandroid.tv.model.BabyWatchConfig
 import com.dandroid.tv.model.CameraProfile
 import com.dandroid.tv.model.PipCorner
+import com.dandroid.tv.model.PipSize
+import com.dandroid.tv.model.WatchSensitivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -95,5 +98,23 @@ class CameraStoreTest {
         assertTrue(store.isPipMuted())
         store.setPipMuted(false)
         assertFalse(store.isPipMuted())
+
+        assertEquals(PipSize.MEDIUM, store.getPipSize())
+        store.setPipSize(PipSize.MEDIUM.next())
+        assertEquals(PipSize.LARGE, store.getPipSize())
+        store.setPipSize(PipSize.LARGE.next())
+        assertEquals(PipSize.COMPACT, store.getPipSize())
+
+        val watchCfg = BabyWatchConfig(
+            enabled = true,
+            cameraId = "nursery",
+            motionEnabled = true,
+            soundEnabled = false,
+            sensitivity = WatchSensitivity.HIGH,
+            autoUnmuteOnAlert = false,
+            autoHideSeconds = 60
+        )
+        store.saveWatchConfig(watchCfg)
+        assertEquals(watchCfg, store.getWatchConfig())
     }
 }
