@@ -5,8 +5,12 @@ import com.dandroid.tv.camera.TapoHubChildDevice
 import com.dandroid.tv.camera.TapoHubClient
 import com.dandroid.tv.camera.TapoLanScanner
 import com.dandroid.tv.data.CameraStore
+import com.dandroid.tv.data.SmartDeviceStore
 import com.dandroid.tv.model.CameraProfile
 import com.dandroid.tv.model.CameraType
+import com.dandroid.tv.model.SmartDeviceProfile
+import com.dandroid.tv.model.TapoDeviceState
+import com.dandroid.tv.smarthome.TapoTpapClient
 import fi.iki.elonen.NanoHTTPD
 import fi.iki.elonen.NanoHTTPD.Response
 import fi.iki.elonen.NanoHTTPD.Response.Status
@@ -35,7 +39,12 @@ class CameraSetupServer(
     private val hubDiscoverer: (String, String) -> Result<List<TapoHubChildDevice>> = { ip, pass ->
         TapoHubClient.discoverChildDevices(ip, pass)
     },
-    private val onCamerasChanged: () -> Unit = {}
+    private val onCamerasChanged: () -> Unit = {},
+    private val smartDeviceStore: SmartDeviceStore? = null,
+    private val smartDeviceDiscoverer: (String, String) -> Result<TapoDeviceState> = { ip, pass ->
+        TapoTpapClient.discoverDeviceInfo(ip, pass)
+    },
+    private val onSmartDevicesChanged: () -> Unit = {}
 ) {
 
     private val sessionLock = Any()
@@ -174,6 +183,30 @@ class CameraSetupServer(
                         plainResponse(Status.METHOD_NOT_ALLOWED, "Method not allowed", closeConnection = true)
                     } else {
                         handleImportHub(session)
+                    }
+                }
+
+                uri == "/api/smart" -> {
+                    if (session.method != Method.GET) {
+                        plainResponse(Status.METHOD_NOT_ALLOWED, "Method not allowed", closeConnection = true)
+                    } else {
+                        jsonResponse(Status.OK, buildSmartDevicesJson())
+                    }
+                }
+
+                uri == "/api/smart/import" -> {
+                    if (session.method != Method.POST) {
+                        plainResponse(Status.METHOD_NOT_ALLOWED, "Method not allowed", closeConnection = true)
+                    } else {
+                        handleImportSmartDevice(session)
+                    }
+                }
+
+                uri == "/api/smart/delete" -> {
+                    if (session.method != Method.POST) {
+                        plainResponse(Status.METHOD_NOT_ALLOWED, "Method not allowed", closeConnection = true)
+                    } else {
+                        handleDeleteSmartDevice(session)
                     }
                 }
 
@@ -338,6 +371,91 @@ class CameraSetupServer(
             return jsonResponse(Status.OK, resp.toString())
         }
 
+        private fun handleImportSmartDevice(session: IHTTPSession): Response {
+            val store = smartDeviceStore ?: return jsonResponse(
+                Status.INTERNAL_ERROR,
+                """{"ok":false,"error":"Smart device storage unavailable"}"""
+            )
+            val fields = parseRequestFields(session)
+            val deviceIp = fields["deviceIp"]?.trim().orEmpty()
+            val cloudPassword = fields["cloudPassword"].orEmpty()
+            if (deviceIp.isEmpty() || cloudPassword.isEmpty()) {
+                return jsonResponse(
+                    Status.BAD_REQUEST,
+                    """{"ok":false,"error":"Device IP and Tapo cloud password are required"}"""
+                )
+            }
+
+            val result = smartDeviceDiscoverer(deviceIp, cloudPassword)
+            val state = result.getOrElse { err ->
+                val msg = err.message ?: "Unable to connect to Tapo smart device"
+                return jsonResponse(
+                    Status.BAD_REQUEST,
+                    JSONObject().put("ok", false).put("error", msg).toString()
+                )
+            }
+
+            val id = "tapo-$deviceIp"
+            val profile = SmartDeviceProfile(
+                id = id,
+                name = state.name,
+                host = deviceIp,
+                model = state.model,
+                kind = state.kind,
+                password = cloudPassword,
+                mac = state.mac
+            )
+            store.saveDevice(profile)
+            onSmartDevicesChanged()
+
+            val deviceObj = JSONObject()
+                .put("id", id)
+                .put("name", state.name)
+                .put("host", deviceIp)
+                .put("model", state.model)
+                .put("kind", state.kind.name)
+                .put("status", state.formatStatusLine())
+            val resp = JSONObject()
+                .put("ok", true)
+                .put("device", deviceObj)
+            return jsonResponse(Status.OK, resp.toString())
+        }
+
+        private fun handleDeleteSmartDevice(session: IHTTPSession): Response {
+            val store = smartDeviceStore ?: return jsonResponse(
+                Status.OK,
+                """{"ok":false}"""
+            )
+            val fields = parseRequestFields(session)
+            val id = fields["id"]?.trim().orEmpty()
+            if (id.isEmpty()) {
+                return jsonResponse(Status.BAD_REQUEST, """{"ok":false,"error":"Missing smart device id"}""")
+            }
+            val removed = store.deleteDevice(id)
+            if (removed) {
+                onSmartDevicesChanged()
+            }
+            return jsonResponse(Status.OK, JSONObject().put("ok", removed).toString())
+        }
+
+        private fun buildSmartDevicesJson(): String {
+            val arr = JSONArray()
+            val devices = smartDeviceStore?.getDevices().orEmpty()
+            for (dev in devices) {
+                arr.put(
+                    JSONObject().apply {
+                        put("id", dev.id)
+                        put("name", dev.name)
+                        put("host", dev.host)
+                        put("model", dev.model)
+                        put("kind", dev.kind.name)
+                        put("summary", dev.redactedSummary())
+                    }
+                )
+            }
+            return arr.toString()
+        }
+
         private fun parseRequestFields(session: IHTTPSession): Map<String, String> {
             val files = LinkedHashMap<String, String>()
             return try {
@@ -487,6 +605,27 @@ class CameraSetupServer(
     </div>
 
     <div class="card">
+      <h2>Link Tapo Smart Plug / Bulb (P100 / P110 / L510B)</h2>
+      <div class="tip">Uses local TPAP (SPAKE2+) on port 80 with your Tapo cloud password. Passwords are saved privately on this TV only.</div>
+      <form onsubmit="return importSmartDevice(event)">
+        <div class="row">
+          <div>
+            <label>Plug / Bulb IP Address</label>
+            <input id="sIp" type="text" placeholder="192.168.1.25" required />
+          </div>
+          <div>
+            <label>Tapo Cloud Password</label>
+            <input id="sPass" type="password" autocomplete="off" required />
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <button type="submit">Link Plug / Bulb to TV</button>
+        </div>
+        <div id="smartStatus" class="status"></div>
+      </form>
+    </div>
+
+    <div class="card">
       <h2>Add RTSP Camera (C211)</h2>
       <form id="camForm" onsubmit="return saveCamera(event)">
         <label>Camera Name</label>
@@ -533,6 +672,11 @@ class CameraSetupServer(
     <div class="card">
       <h2>Configured Cameras on TV</h2>
       <div id="cameraList" class="meta">Loading…</div>
+    </div>
+
+    <div class="card">
+      <h2>Linked Smart Plugs &amp; Lights</h2>
+      <div id="smartList" class="meta">Loading…</div>
     </div>
   </div>
 
@@ -665,13 +809,68 @@ async function scanLan() {
       };
       row.appendChild(btn);
     } else {
-      const tag = document.createElement("span");
-      tag.className = "meta";
-      tag.textContent = "Plug/Bulb (2C)";
-      row.appendChild(tag);
+      const btn = document.createElement("button");
+      btn.className = "secondary";
+      btn.textContent = "Link Plug/Bulb";
+      btn.onclick = () => {
+        document.getElementById("sIp").value = d.ip;
+        document.getElementById("sIp").scrollIntoView({ behavior: "smooth", block: "center" });
+        document.getElementById("sPass").focus();
+      };
+      row.appendChild(btn);
     }
     box.appendChild(row);
   }
+}
+async function loadSmartDevices() {
+  const res = await fetch("/api/smart?token=" + encodeURIComponent(TOKEN));
+  const list = await res.json();
+  const box = document.getElementById("smartList");
+  if (!list.length) { box.innerHTML = "No smart plugs or bulbs saved on this TV yet."; return; }
+  box.innerHTML = "";
+  for (const d of list) {
+    const row = document.createElement("div");
+    row.className = "list-item";
+    const left = document.createElement("div");
+    left.innerHTML = "<strong>" + esc(d.name) + "</strong><div class='meta'>" + esc(d.summary) + "</div>";
+    const right = document.createElement("div");
+    right.className = "row";
+    const btnDel = document.createElement("button");
+    btnDel.className = "danger";
+    btnDel.textContent = "Remove";
+    btnDel.onclick = () => delSmartDevice(d.id);
+    right.appendChild(btnDel);
+    row.appendChild(left);
+    row.appendChild(right);
+    box.appendChild(row);
+  }
+}
+async function importSmartDevice(e) {
+  e.preventDefault();
+  const st = document.getElementById("smartStatus");
+  st.textContent = "Handshaking over local TPAP (port 80)…";
+  const body = {
+    deviceIp: document.getElementById("sIp").value.trim(),
+    cloudPassword: document.getElementById("sPass").value
+  };
+  const res = await fetch("/api/smart/import?token=" + encodeURIComponent(TOKEN), {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (data.ok && data.device) {
+    document.getElementById("sPass").value = "";
+    st.textContent = "Linked " + data.device.name + " (" + data.device.status + ")";
+    loadSmartDevices();
+  } else {
+    st.textContent = "Link failed: " + (data.error || "check IP and cloud password");
+  }
+  return false;
+}
+async function delSmartDevice(id) {
+  await fetch("/api/smart/delete?token=" + encodeURIComponent(TOKEN), {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id })
+  });
+  loadSmartDevices();
 }
 function esc(s) {
   return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -680,6 +879,7 @@ function applyPrefillFromQuery() {
   const qs = new URLSearchParams(window.location.search);
   const hubIp = qs.get("hubIp");
   const camIp = qs.get("camIp");
+  const smartIp = qs.get("smartIp");
   if (hubIp) {
     document.getElementById("hIp").value = hubIp;
     document.getElementById("hIp").scrollIntoView({ block: "center" });
@@ -689,9 +889,14 @@ function applyPrefillFromQuery() {
     if (!document.getElementById("fName").value) document.getElementById("fName").value = "Baby Monitor";
     document.getElementById("fHost").scrollIntoView({ block: "center" });
   }
+  if (smartIp) {
+    document.getElementById("sIp").value = smartIp;
+    document.getElementById("sIp").scrollIntoView({ block: "center" });
+  }
 }
 applyPrefillFromQuery();
 loadCameras();
+loadSmartDevices();
 </script>
 </body>
 </html>"""

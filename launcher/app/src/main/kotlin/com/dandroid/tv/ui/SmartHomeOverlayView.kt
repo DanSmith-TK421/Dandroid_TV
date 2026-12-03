@@ -30,11 +30,17 @@ import com.dandroid.tv.camera.TapoHubClient
 import com.dandroid.tv.camera.TapoLanScanner
 import com.dandroid.tv.data.CameraStore
 import com.dandroid.tv.data.NetworkStatusMonitor
+import com.dandroid.tv.data.SmartDeviceStore
 import com.dandroid.tv.databinding.ItemCameraCardBinding
 import com.dandroid.tv.databinding.ItemLanDeviceBinding
+import com.dandroid.tv.databinding.ItemSmartDeviceCardBinding
 import com.dandroid.tv.databinding.OverlaySmartHomeBinding
 import com.dandroid.tv.model.CameraProfile
 import com.dandroid.tv.model.CameraType
+import com.dandroid.tv.model.SmartDeviceKind
+import com.dandroid.tv.model.SmartDeviceProfile
+import com.dandroid.tv.model.TapoDeviceState
+import com.dandroid.tv.smarthome.TapoTpapClient
 import com.dandroid.tv.upload.CameraSetupServer
 import com.dandroid.tv.upload.QrCodeRenderer
 import java.io.IOException
@@ -60,16 +66,23 @@ class SmartHomeOverlayView @JvmOverloads constructor(
     private val scanExecutor = Executors.newSingleThreadExecutor { r ->
         Thread(r, "dandroid-smart-home-scan").apply { isDaemon = true }
     }
+    private val smartExecutor = Executors.newFixedThreadPool(2) { r ->
+        Thread(r, "dandroid-smart-home-ctrl").apply { isDaemon = true }
+    }
 
     private var cameraStore: CameraStore? = null
+    private var smartDeviceStore: SmartDeviceStore? = null
     private var networkMonitor: NetworkStatusMonitor? = null
     private var onCloseCallback: (() -> Unit)? = null
     private var bindHostOverride: String? = null
 
     private var isOpen: Boolean = false
     private var isScanning: Boolean = false
+    private var isRefreshingSmart: Boolean = false
     private var sessionGeneration: Long = 0L
     private var lastScannedDevices: List<DiscoveredLanDevice>? = null
+    private val smartDeviceStates = LinkedHashMap<String, TapoDeviceState>()
+    private val smartBusyIds = HashSet<String>()
 
     internal var activeSetupServer: CameraSetupServer? = null
         private set
@@ -114,15 +127,18 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         binding.btnDoorbellToggle.setOnClickListener { toggleDoorbellWatch() }
         binding.btnDoorbellSound.setOnClickListener { toggleDoorbellSound() }
         binding.btnDoorbellTest.setOnClickListener { testDoorbellPopup() }
+        binding.btnRefreshSmartDevices.setOnClickListener { refreshSmartDevices() }
     }
 
     fun open(
         store: CameraStore,
         monitor: NetworkStatusMonitor,
         onClose: () -> Unit,
-        bindHostOverride: String? = null
+        bindHostOverride: String? = null,
+        smartDeviceStore: SmartDeviceStore = SmartDeviceStore(context.applicationContext)
     ) {
         this.cameraStore = store
+        this.smartDeviceStore = smartDeviceStore
         this.networkMonitor = monitor
         this.onCloseCallback = onClose
         this.bindHostOverride = bindHostOverride
@@ -132,11 +148,13 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         BabyWatchState.registerListener(watchListener)
         DoorbellWatchState.registerListener(doorbellListener)
         renderCameras()
+        renderSmartDevices()
         renderActivePipBar(CameraPipState.current)
         renderBabyWatchCard(BabyWatchState.current)
         renderDoorbellWatchCard(DoorbellWatchState.current)
         renderLanSummary(lastScannedDevices)
         closeQrModal(restoreFocus = false)
+        refreshSmartDevices()
 
         binding.btnAddCameraQr.post { binding.btnAddCameraQr.requestFocus() }
     }
@@ -172,6 +190,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         stopSetupServer()
         releaseQrBitmap()
         scanExecutor.shutdownNow()
+        smartExecutor.shutdownNow()
         super.onDetachedFromWindow()
     }
 
@@ -198,6 +217,170 @@ class SmartHomeOverlayView @JvmOverloads constructor(
 
             binding.camerasListContainer.addView(card.root)
         }
+    }
+
+    private fun renderSmartDevices() {
+        val store = smartDeviceStore ?: return
+        val devices = store.getDevices()
+        binding.smartDevicesListContainer.removeAllViews()
+
+        if (devices.isEmpty()) {
+            binding.smartDevicesEmptyHint.visibility = View.VISIBLE
+            return
+        }
+
+        binding.smartDevicesEmptyHint.visibility = View.GONE
+        val inflater = LayoutInflater.from(context)
+        for (dev in devices) {
+            val card = ItemSmartDeviceCardBinding.inflate(inflater, binding.smartDevicesListContainer, false)
+            val state = smartDeviceStates[dev.id]
+            val isOn = state?.isOn == true
+            val isBulb = dev.isBulb() || state?.kind == SmartDeviceKind.BULB
+
+            card.smartDeviceName.text = state?.name?.ifBlank { dev.name } ?: dev.name
+            card.smartDeviceStatus.text = when {
+                state != null -> state.formatStatusLine()
+                isRefreshingSmart -> "${dev.redactedSummary()} · ${context.getString(R.string.smart_device_querying)}"
+                else -> dev.redactedSummary()
+            }
+
+            card.btnSmartToggle.setText(
+                if (isOn) R.string.smart_device_action_turn_off else R.string.smart_device_action_turn_on
+            )
+            card.btnSmartToggle.setTextColor(
+                ContextCompat.getColor(
+                    context,
+                    if (isOn) R.color.text_primary_light else R.color.accent_cyan_bright
+                )
+            )
+            card.btnSmartToggle.setOnClickListener {
+                toggleSmartDevicePower(dev, !isOn)
+            }
+
+            if (isBulb) {
+                card.btnSmartDimDown.visibility = View.VISIBLE
+                card.btnSmartDimUp.visibility = View.VISIBLE
+                val currentBright = state?.brightness ?: 100
+                card.btnSmartDimDown.setOnClickListener {
+                    setSmartDeviceBrightness(dev, (currentBright - 20).coerceAtLeast(1))
+                }
+                card.btnSmartDimUp.setOnClickListener {
+                    setSmartDeviceBrightness(dev, (currentBright + 20).coerceAtMost(100))
+                }
+            } else {
+                card.btnSmartDimDown.visibility = View.GONE
+                card.btnSmartDimUp.visibility = View.GONE
+            }
+
+            card.btnSmartRemove.setOnClickListener { confirmDeleteSmartDevice(dev) }
+            binding.smartDevicesListContainer.addView(card.root)
+        }
+    }
+
+    private fun refreshSmartDevices() {
+        val store = smartDeviceStore ?: return
+        val devices = store.getDevices()
+        if (devices.isEmpty()) {
+            isRefreshingSmart = false
+            renderSmartDevices()
+            return
+        }
+        isRefreshingSmart = true
+        renderSmartDevices()
+
+        val remaining = java.util.concurrent.atomic.AtomicInteger(devices.size)
+        for (dev in devices) {
+            try {
+                smartExecutor.execute {
+                    val result = TapoTpapClient.getState(dev)
+                    mainHandler.post {
+                        if (!isOpen) return@post
+                        result.onSuccess { state ->
+                            smartDeviceStates[dev.id] = state
+                        }.onFailure {
+                            smartDeviceStates[dev.id] = TapoDeviceState(
+                                name = dev.name,
+                                model = dev.model,
+                                kind = dev.kind,
+                                isOn = false,
+                                online = false
+                            )
+                        }
+                        if (remaining.decrementAndGet() <= 0) {
+                            isRefreshingSmart = false
+                        }
+                        renderSmartDevices()
+                    }
+                }
+            } catch (_: java.util.concurrent.RejectedExecutionException) {
+                isRefreshingSmart = false
+            }
+        }
+    }
+
+    private fun toggleSmartDevicePower(device: SmartDeviceProfile, nextOn: Boolean) {
+        if (!smartBusyIds.add(device.id)) return
+        try {
+            smartExecutor.execute {
+                val result = TapoTpapClient.setPower(device, nextOn)
+                mainHandler.post {
+                    smartBusyIds.remove(device.id)
+                    if (!isOpen) return@post
+                    result.onSuccess { state ->
+                        smartDeviceStates[device.id] = state
+                        renderSmartDevices()
+                    }.onFailure { err ->
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.smart_device_command_failed_fmt, err.message ?: "error"),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            smartBusyIds.remove(device.id)
+        }
+    }
+
+    private fun setSmartDeviceBrightness(device: SmartDeviceProfile, brightness: Int) {
+        if (!smartBusyIds.add(device.id)) return
+        try {
+            smartExecutor.execute {
+                val result = TapoTpapClient.setBrightness(device, brightness)
+                mainHandler.post {
+                    smartBusyIds.remove(device.id)
+                    if (!isOpen) return@post
+                    result.onSuccess { state ->
+                        smartDeviceStates[device.id] = state
+                        renderSmartDevices()
+                    }.onFailure { err ->
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.smart_device_command_failed_fmt, err.message ?: "error"),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            smartBusyIds.remove(device.id)
+        }
+    }
+
+    private fun confirmDeleteSmartDevice(device: SmartDeviceProfile) {
+        val store = smartDeviceStore ?: return
+        AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
+            .setTitle(context.getString(R.string.smart_device_remove_confirm_title_fmt, device.name))
+            .setMessage(R.string.smart_device_remove_confirm_message)
+            .setPositiveButton(R.string.camera_action_remove) { _, _ ->
+                store.deleteDevice(device.id)
+                smartDeviceStates.remove(device.id)
+                renderSmartDevices()
+                renderLanSummary(lastScannedDevices)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun renderActivePipBar(snapshot: CameraPipState.Snapshot) {
@@ -576,11 +759,103 @@ class SmartHomeOverlayView @JvmOverloads constructor(
                 }
 
                 else -> {
-                    row.lanDeviceSubtitle.text = "${dev.label} · ${context.getString(R.string.lan_plug_phase_note)}"
+                    val linked = smartDeviceStore?.getDevices()?.any { it.host.trim() == dev.ip } == true
+                    row.lanDeviceSubtitle.text = if (linked) {
+                        "${dev.label} · ${context.getString(R.string.lan_device_linked_badge)}"
+                    } else {
+                        dev.label
+                    }
+                    row.btnLanDevicePrimary.visibility = View.VISIBLE
+                    row.btnLanDevicePrimary.setText(R.string.lan_action_link_device)
+                    row.btnLanDevicePrimary.setOnClickListener { showLinkSmartDeviceDialog(dev.ip) }
+
+                    row.btnLanDeviceQr.visibility = View.VISIBLE
+                    row.btnLanDeviceQr.setText(R.string.lan_action_phone_qr)
+                    row.btnLanDeviceQr.setOnClickListener { openQrModal(prefillSmartIp = dev.ip) }
                 }
             }
             binding.lanDevicesListContainer.addView(row.root)
         }
+    }
+
+    private fun showLinkSmartDeviceDialog(deviceIp: String) {
+        val store = smartDeviceStore ?: return
+        val savedHubPass = cameraStore?.getCameras()
+            ?.firstOrNull { it.isTapoHubDevice() && it.password.isNotBlank() }
+            ?.password
+        val dp18 = AppTileRenderer.dpToPx(context, 18f).toInt()
+        val input = EditText(context).apply {
+            hint = context.getString(
+                if (savedHubPass != null) R.string.smart_device_linking else R.string.hub_link_password_hint
+            )
+            if (savedHubPass != null) {
+                setText(savedHubPass)
+            }
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+            setTextColor(ContextCompat.getColor(context, R.color.text_primary_light))
+            setHintTextColor(ContextCompat.getColor(context, R.color.text_muted_light))
+        }
+        val wrapper = FrameLayout(context).apply {
+            setPadding(dp18, dp18 / 2, dp18, 0)
+            addView(input)
+        }
+
+        AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
+            .setTitle(context.getString(R.string.smart_device_link_dialog_title_fmt, deviceIp))
+            .setView(wrapper)
+            .setPositiveButton(R.string.lan_action_link_device) { _, _ ->
+                val cloudPass = input.text?.toString().orEmpty()
+                if (cloudPass.isEmpty()) return@setPositiveButton
+                Toast.makeText(context, R.string.smart_device_linking, Toast.LENGTH_SHORT).show()
+                try {
+                    smartExecutor.execute {
+                        val result = TapoTpapClient.discoverDeviceInfo(deviceIp, cloudPass)
+                        mainHandler.post {
+                            if (!isOpen) return@post
+                            result.onSuccess { state ->
+                                val id = "tapo-$deviceIp"
+                                store.saveDevice(
+                                    SmartDeviceProfile(
+                                        id = id,
+                                        name = state.name,
+                                        host = deviceIp,
+                                        model = state.model,
+                                        kind = state.kind,
+                                        password = cloudPass,
+                                        mac = state.mac
+                                    )
+                                )
+                                smartDeviceStates[id] = state
+                                renderSmartDevices()
+                                renderLanSummary(lastScannedDevices)
+                                Toast.makeText(
+                                    context,
+                                    context.getString(
+                                        R.string.smart_device_link_success_fmt,
+                                        state.name,
+                                        state.formatStatusLine()
+                                    ),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }.onFailure { err ->
+                                Toast.makeText(
+                                    context,
+                                    context.getString(
+                                        R.string.smart_device_link_failed_fmt,
+                                        err.message ?: "Unknown error"
+                                    ),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    }
+                } catch (_: java.util.concurrent.RejectedExecutionException) {
+                    // Overlay closed cleanly.
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun showLinkHubDialog(hubIp: String) {
@@ -674,7 +949,11 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             .show()
     }
 
-    private fun openQrModal(prefillHubIp: String? = null, prefillCamIp: String? = null) {
+    private fun openQrModal(
+        prefillHubIp: String? = null,
+        prefillCamIp: String? = null,
+        prefillSmartIp: String? = null
+    ) {
         val store = cameraStore ?: return
         val hostIp = bindHostOverride ?: networkMonitor?.currentState()?.lanIpv4
         if (hostIp.isNullOrBlank()) {
@@ -695,6 +974,15 @@ class SmartHomeOverlayView @JvmOverloads constructor(
                     renderDoorbellWatchCard(DoorbellWatchState.current)
                     binding.cameraQrStatusText.setText(R.string.camera_qr_status_saved)
                 }
+            },
+            smartDeviceStore = smartDeviceStore,
+            onSmartDevicesChanged = {
+                mainHandler.post {
+                    if (!isOpen || generation != sessionGeneration) return@post
+                    refreshSmartDevices()
+                    renderLanSummary(lastScannedDevices)
+                    binding.cameraQrStatusText.setText(R.string.camera_qr_status_saved)
+                }
             }
         )
 
@@ -713,6 +1001,9 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             }
             if (!prefillCamIp.isNullOrBlank()) {
                 append("&camIp=").append(URLEncoder.encode(prefillCamIp, StandardCharsets.UTF_8.name()))
+            }
+            if (!prefillSmartIp.isNullOrBlank()) {
+                append("&smartIp=").append(URLEncoder.encode(prefillSmartIp, StandardCharsets.UTF_8.name()))
             }
         }
 

@@ -108,16 +108,33 @@
     <string name="weather_cleared">Weather hidden from home screen</string>
 
     <string name="smart_home_title">Cameras &amp; Smart Home</string>
-    <string name="smart_home_subtitle">Local RTSP baby monitor PiP and Tapo LAN discovery</string>
+    <string name="smart_home_subtitle">Local RTSP cameras, H200 doorbell alerts &amp; Tapo plugs/lights</string>
     <string name="smart_home_scan_lan">Scan LAN</string>
     <string name="smart_home_section_cameras">Configured Cameras</string>
+    <string name="smart_home_section_smart_devices">Smart Plugs &amp; Lights</string>
+    <string name="smart_device_refresh">Refresh</string>
+    <string name="smart_device_empty_hint">No Tapo smart plugs or bulbs linked yet. Run Scan LAN below or use Add via Phone QR.</string>
+    <string name="smart_device_action_turn_on">Turn On</string>
+    <string name="smart_device_action_turn_off">Turn Off</string>
+    <string name="smart_device_dim_down">-20%</string>
+    <string name="smart_device_dim_up">+20%</string>
+    <string name="smart_device_querying">Checking status…</string>
+    <string name="smart_device_remove_confirm_title_fmt">Remove %1$s?</string>
+    <string name="smart_device_remove_confirm_message">This removes the saved smart plug or light from this TV.</string>
+    <string name="smart_device_link_dialog_title_fmt">Link Tapo Plug / Light (%1$s)</string>
+    <string name="smart_device_linking">Connecting via local TPAP…</string>
+    <string name="smart_device_link_success_fmt">Linked %1$s (%2$s)</string>
+    <string name="smart_device_link_failed_fmt">Smart device link failed: %1$s</string>
+    <string name="smart_device_command_failed_fmt">Command failed: %1$s</string>
+    <string name="lan_action_link_device">Link Device</string>
+    <string name="lan_device_linked_badge">Linked in Smart Plugs &amp; Lights</string>
     <string name="smart_home_section_lan">LAN Tapo &amp; Camera Discovery</string>
     <string name="smart_home_lan_idle_title">Tap Scan LAN to inspect local devices</string>
     <string name="smart_home_lan_idle_details">Discovers RTSP port 554 cameras (C211), Tapo H200 hubs (443/8800), and Tapo plugs/bulbs on UDP 20002.</string>
     <string name="smart_home_lan_scanning_title">Scanning local subnet…</string>
     <string name="smart_home_lan_scanning_details">Probing for RTSP cameras and Tapo devices…</string>
     <string name="smart_home_lan_counts_fmt">Found %1$d RTSP camera(s) · %2$d Tapo hub(s) · %3$d Tapo smart device(s)</string>
-    <string name="smart_home_lan_empty_details">No cameras or Tapo hubs responded on this subnet yet. Phase 2B/2C adds direct H200 hub &amp; plug control.</string>
+    <string name="smart_home_lan_empty_details">No cameras, Tapo hubs, or smart plugs responded on this subnet yet.</string>
 
     <string name="camera_viewer_title">Camera Viewer</string>
     <string name="camera_add_via_qr">Add via Phone QR</string>

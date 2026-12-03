@@ -291,6 +291,59 @@
                     android:layout_marginTop="8dp"
                     android:orientation="vertical" />
 
+                <!-- Smart Plugs & Lights Section -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:letterSpacing="0.08"
+                        android:text="@string/smart_home_section_smart_devices"
+                        android:textAllCaps="true"
+                        android:textColor="@color/text_muted_light"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnRefreshSmartDevices"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_overlay_chip"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:focusableInTouchMode="true"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="6dp"
+                        android:text="@string/smart_device_refresh"
+                        android:textColor="@color/accent_cyan_bright"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/smartDevicesEmptyHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_overlay_card"
+                    android:padding="14dp"
+                    android:text="@string/smart_device_empty_hint"
+                    android:textColor="@color/text_secondary_light"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:id="@+id/smartDevicesListContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+
                 <!-- Baby Watch Mode (Auto-Alert PiP) Section -->
                 <TextView
                     android:layout_width="wrap_content"

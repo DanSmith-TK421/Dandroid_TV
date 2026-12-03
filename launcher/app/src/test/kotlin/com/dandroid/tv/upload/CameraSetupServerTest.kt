@@ -2,7 +2,10 @@ package com.dandroid.tv.upload
 
 import com.dandroid.tv.camera.TapoHubChildDevice
 import com.dandroid.tv.data.CameraStore
+import com.dandroid.tv.data.SmartDeviceStore
 import com.dandroid.tv.model.CameraType
+import com.dandroid.tv.model.SmartDeviceKind
+import com.dandroid.tv.model.TapoDeviceState
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,11 +25,14 @@ import java.nio.charset.StandardCharsets
 class CameraSetupServerTest {
 
     private lateinit var store: CameraStore
+    private lateinit var smartStore: SmartDeviceStore
     private lateinit var server: CameraSetupServer
 
     @Before
     fun setUp() {
-        store = CameraStore(RuntimeEnvironment.getApplication())
+        val app = RuntimeEnvironment.getApplication()
+        store = CameraStore(app)
+        smartStore = SmartDeviceStore(app)
         server = CameraSetupServer(
             cameraStore = store,
             hostAddress = "127.0.0.1",
@@ -51,6 +57,19 @@ class CameraSetupServerTest {
                             deviceType = "SMART.IPCAMERA",
                             isDoorbell = false
                         )
+                    )
+                )
+            },
+            smartDeviceStore = smartStore,
+            smartDeviceDiscoverer = { _, _ ->
+                Result.success(
+                    TapoDeviceState(
+                        name = "Lounge Lamp",
+                        model = "L510B",
+                        kind = SmartDeviceKind.BULB,
+                        isOn = true,
+                        brightness = 70,
+                        mac = "AA-BB-CC-DD-EE-01"
                     )
                 )
             }
@@ -146,5 +165,49 @@ class CameraSetupServerTest {
         assertEquals(CameraType.TAPO_HUB_DOORBELL, saved[0].type)
         assertEquals(CameraType.TAPO_HUB_CAMERA, saved[1].type)
         assertEquals("hub-192.0.2.20-DEV_DOOR_1", store.getDoorbellWatchConfig().doorbellCameraId)
+    }
+
+    @Test
+    fun postSmartImportGetAndDelete_updatesSmartDeviceStore() {
+        server.startSession()
+        val port = server.boundPort
+
+        val importConn = (URL("http://127.0.0.1:$port/api/smart/import?token=testtoken123")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json")
+        }
+        importConn.outputStream.use {
+            it.write("""{"deviceIp":"192.0.2.24","cloudPassword":"secret"}""".toByteArray(StandardCharsets.UTF_8))
+        }
+        assertEquals(200, importConn.responseCode)
+        val importBody = importConn.inputStream.bufferedReader().readText()
+        assertTrue(importBody.contains("Lounge Lamp"))
+        importConn.disconnect()
+
+        val listConn = URL("http://127.0.0.1:$port/api/smart?token=testtoken123").openConnection() as HttpURLConnection
+        assertEquals(200, listConn.responseCode)
+        val listBody = listConn.inputStream.bufferedReader().readText()
+        assertTrue(listBody.contains("192.0.2.24"))
+        assertFalse(listBody.contains("secret"))
+        listConn.disconnect()
+
+        assertEquals(1, smartStore.getDevices().size)
+        val savedId = smartStore.getDevices().first().id
+
+        val delConn = (URL("http://127.0.0.1:$port/api/smart/delete?token=testtoken123")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json")
+        }
+        delConn.outputStream.use {
+            it.write("""{"id":"$savedId"}""".toByteArray(StandardCharsets.UTF_8))
+        }
+        assertEquals(200, delConn.responseCode)
+        delConn.disconnect()
+
+        assertTrue(smartStore.getDevices().isEmpty())
     }
 }

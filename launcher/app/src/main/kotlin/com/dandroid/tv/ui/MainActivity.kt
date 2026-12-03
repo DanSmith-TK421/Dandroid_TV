@@ -31,6 +31,7 @@ import com.dandroid.tv.data.NetworkState
 import com.dandroid.tv.data.NetworkStatusMonitor
 import com.dandroid.tv.data.NetworkTransport
 import com.dandroid.tv.data.RecentAppsStore
+import com.dandroid.tv.data.SmartDeviceStore
 import com.dandroid.tv.data.TileLayoutStore
 import com.dandroid.tv.data.WallpaperStore
 import com.dandroid.tv.data.WeatherClient
@@ -63,6 +64,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var recentAppsStore: RecentAppsStore
     private lateinit var weatherStore: WeatherStore
     private lateinit var cameraStore: CameraStore
+    private lateinit var smartDeviceStore: SmartDeviceStore
     private val weatherClient = WeatherClient()
     private val weatherExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "dandroid-weather").apply { isDaemon = true }
@@ -111,6 +113,7 @@ class MainActivity : AppCompatActivity() {
         recentAppsStore = RecentAppsStore(applicationContext)
         weatherStore = WeatherStore(applicationContext)
         cameraStore = CameraStore(applicationContext)
+        smartDeviceStore = SmartDeviceStore(applicationContext)
 
         wallpaperController = WallpaperController(
             primaryView = binding.wallpaperPrimary,
@@ -494,7 +497,8 @@ class MainActivity : AppCompatActivity() {
         overlay.open(
             store = cameraStore,
             monitor = networkStatusMonitor,
-            onClose = ::closeActiveOverlays
+            onClose = ::closeActiveOverlays,
+            smartDeviceStore = smartDeviceStore
         )
     }
 
