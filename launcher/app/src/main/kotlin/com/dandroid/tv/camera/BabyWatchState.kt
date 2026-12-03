@@ -18,7 +18,11 @@ object BabyWatchState {
         val soundEnabled: Boolean = true,
         val sensitivity: WatchSensitivity = WatchSensitivity.MEDIUM,
         val lastAlertText: String? = null,
-        val lastAlertTimeMs: Long = 0L
+        val lastAlertTimeMs: Long = 0L,
+        /** Live link health shown in the Smart Home card so a silent failure is visible. */
+        val audioStatus: String = "",
+        val motionStatus: String = "",
+        val audioLevelDbfs: Double = -96.0
     )
 
     @Volatile

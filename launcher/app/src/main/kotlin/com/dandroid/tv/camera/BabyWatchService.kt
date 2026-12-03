@@ -39,6 +39,23 @@ class BabyWatchService : Service() {
     @Volatile
     private var lastTriggerTimeMs: Long = 0L
 
+    @Volatile
+    private var lastLevelPublishMs: Long = 0L
+
+    private fun publishLink(audio: String? = null, motion: String? = null, level: Double? = null) {
+        mainHandler.post {
+            val cur = BabyWatchState.current
+            if (!cur.isWatching) return@post
+            BabyWatchState.update(
+                cur.copy(
+                    audioStatus = audio ?: cur.audioStatus,
+                    motionStatus = motion ?: cur.motionStatus,
+                    audioLevelDbfs = level ?: cur.audioLevelDbfs
+                )
+            )
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         cameraStore = CameraStore(applicationContext)
@@ -108,7 +125,8 @@ class BabyWatchService : Service() {
                 password = camera.password,
                 onMotionDetected = { reason ->
                     handleAlertDetected(camera, reason)
-                }
+                },
+                onStatus = { status -> publishLink(motion = status) }
             ).also { it.start() }
         }
 
@@ -116,7 +134,12 @@ class BabyWatchService : Service() {
             audioEngine = RtspG711AudioEngine(
                 rtspUri = camera.buildRtspUri(forPip = true),
                 initialPlaybackEnabled = false,
+                onStatus = { status -> publishLink(audio = status) },
                 onAudioLevel = { dbfs, nowMs ->
+                    if (nowMs - lastLevelPublishMs >= LEVEL_PUBLISH_MS) {
+                        lastLevelPublishMs = nowMs
+                        publishLink(level = dbfs)
+                    }
                     val triggered = cryDetector.onAudioFrame(dbfs, nowMs, currentConfig.sensitivity)
                     if (triggered) {
                         handleAlertDetected(camera, getString(R.string.baby_watch_alert_sound))
@@ -149,7 +172,9 @@ class BabyWatchService : Service() {
                 soundEnabled = config.soundEnabled,
                 sensitivity = config.sensitivity,
                 lastAlertText = BabyWatchState.current.lastAlertText,
-                lastAlertTimeMs = BabyWatchState.current.lastAlertTimeMs
+                lastAlertTimeMs = BabyWatchState.current.lastAlertTimeMs,
+                audioStatus = if (config.soundEnabled) "Connecting" else "Off",
+                motionStatus = if (config.motionEnabled) "Connecting" else "Off"
             )
         )
     }
@@ -239,6 +264,7 @@ class BabyWatchService : Service() {
         private const val CHANNEL_ID = "dandroid_baby_watch"
         private const val NOTIF_ID = 2402
         private const val RESET_PING_MS = 10_000L
+        private const val LEVEL_PUBLISH_MS = 1_000L
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(

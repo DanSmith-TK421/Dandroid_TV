@@ -45,7 +45,8 @@ class RtspG711AudioEngine(
     private val rtspUri: String,
     initialPlaybackEnabled: Boolean = false,
     private val onAudioLevel: ((dbfs: Double, nowMs: Long) -> Unit)? = null,
-    private val onUnsupportedCodec: ((codecName: String) -> Unit)? = null
+    private val onUnsupportedCodec: ((codecName: String) -> Unit)? = null,
+    private val onStatus: ((status: String) -> Unit)? = null
 ) {
 
     @Volatile
@@ -99,8 +100,9 @@ class RtspG711AudioEngine(
                 attempt = 0
             } catch (_: InterruptedException) {
                 break
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 if (!running) break
+                onStatus?.invoke("Retrying: ${e.message ?: e.javaClass.simpleName}")
                 val delayMs = BACKOFF_MS[attempt.coerceAtMost(BACKOFF_MS.lastIndex)]
                 attempt += 1
                 try {
@@ -162,11 +164,13 @@ class RtspG711AudioEngine(
 
         val contentBase = describeResp.headers["content-base"] ?: parsed.cleanUri
         val audioInfo = parseAudioSdp(describeResp.body, contentBase) ?: run {
+            onStatus?.invoke("No audio track on stream (enable mic in Tapo app)")
             running = false
             return
         }
         if (audioInfo.codec == null) {
             onUnsupportedCodec?.invoke(audioInfo.unsupportedCodecName ?: "unknown")
+            onStatus?.invoke("Unsupported audio codec ${audioInfo.unsupportedCodecName ?: "unknown"}")
             running = false
             return
         }
@@ -206,6 +210,7 @@ class RtspG711AudioEngine(
         }
 
         var lastKeepaliveMs = System.currentTimeMillis()
+        onStatus?.invoke("Listening (${audioInfo.codec.name} ${audioInfo.sampleRate / 1000} kHz)")
         val pcmBuffer = ShortArray(2048)
 
         while (running) {

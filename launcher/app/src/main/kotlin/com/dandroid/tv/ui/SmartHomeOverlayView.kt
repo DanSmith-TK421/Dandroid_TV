@@ -50,6 +50,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
+import kotlin.math.roundToInt
 
 /**
  * Full-screen frosted Smart Home & Cameras overlay supporting phone QR setup, read-only LAN
@@ -128,6 +129,29 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         binding.btnDoorbellSound.setOnClickListener { toggleDoorbellSound() }
         binding.btnDoorbellTest.setOnClickListener { testDoorbellPopup() }
         binding.btnRefreshSmartDevices.setOnClickListener { refreshSmartDevices() }
+        binding.tabCameras.setOnClickListener { showArea(smartDevices = false) }
+        binding.tabSmartDevices.setOnClickListener { showArea(smartDevices = true) }
+        showArea(smartDevices = false)
+    }
+
+    /** Switches between the Cameras area and the Smart Devices area. */
+    internal fun showArea(smartDevices: Boolean) {
+        val cameraVisibility = if (smartDevices) View.GONE else View.VISIBLE
+        binding.areaCamerasList.visibility = cameraVisibility
+        binding.areaCamerasWatch.visibility = cameraVisibility
+        binding.areaSmartDevices.visibility = if (smartDevices) View.VISIBLE else View.GONE
+        binding.tabCameras.setTextColor(
+            ContextCompat.getColor(
+                context,
+                if (smartDevices) R.color.text_muted_light else R.color.accent_cyan_bright
+            )
+        )
+        binding.tabSmartDevices.setTextColor(
+            ContextCompat.getColor(
+                context,
+                if (smartDevices) R.color.accent_cyan_bright else R.color.text_muted_light
+            )
+        )
     }
 
     fun open(
@@ -429,7 +453,24 @@ class SmartHomeOverlayView @JvmOverloads constructor(
                 val timeStr = SimpleDateFormat("HH:mm", Locale.UK).format(Date(watchSnapshot.lastAlertTimeMs))
                 context.getString(R.string.baby_watch_last_alert_fmt, lastAlert, timeStr)
             } else {
-                context.getString(R.string.baby_watch_ready_subtitle)
+                val linkParts = buildList {
+                    if (config.soundEnabled && watchSnapshot.audioStatus.isNotBlank()) {
+                        val level = if (watchSnapshot.audioStatus.startsWith("Listening")) {
+                            " · ${watchSnapshot.audioLevelDbfs.roundToInt()} dB"
+                        } else {
+                            ""
+                        }
+                        add("Mic: ${watchSnapshot.audioStatus}$level")
+                    }
+                    if (config.motionEnabled && watchSnapshot.motionStatus.isNotBlank()) {
+                        add("Motion: ${watchSnapshot.motionStatus}")
+                    }
+                }
+                if (linkParts.isEmpty()) {
+                    context.getString(R.string.baby_watch_ready_subtitle)
+                } else {
+                    linkParts.joinToString("   |   ")
+                }
             }
             binding.btnWatchToggle.setText(R.string.baby_watch_disable)
             binding.btnWatchToggle.setTextColor(ContextCompat.getColor(context, android.R.color.holo_red_light))

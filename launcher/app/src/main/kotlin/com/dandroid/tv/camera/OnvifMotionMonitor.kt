@@ -21,7 +21,8 @@ class OnvifMotionMonitor(
     rawHost: String,
     private val username: String,
     private val password: String,
-    private val onMotionDetected: (reason: String) -> Unit
+    private val onMotionDetected: (reason: String) -> Unit,
+    private val onStatus: ((status: String) -> Unit)? = null
 ) {
 
     private val cameraHost: String = extractHost(rawHost)
@@ -56,16 +57,24 @@ class OnvifMotionMonitor(
         while (running) {
             var subscriptionUrl: String? = null
             try {
+                onStatus?.invoke("Connecting")
                 subscriptionUrl = subscribePullPoint()
                 if (subscriptionUrl == null) {
+                    onStatus?.invoke("Camera events unavailable (retrying)")
                     Thread.sleep(backoffMs)
                     backoffMs = (backoffMs * 2).coerceAtMost(15_000L)
                     continue
                 }
                 backoffMs = 3000L
+                onStatus?.invoke("Listening")
+                val subscribedAtMs = System.currentTimeMillis()
 
                 while (running) {
+                    // Tapo pull-point subscriptions expire quickly; renew proactively.
+                    if (System.currentTimeMillis() - subscribedAtMs > RESUBSCRIBE_MS) break
+                    val pullStartMs = System.currentTimeMillis()
                     val xml = postSoap(subscriptionUrl, buildPullMessagesSoap(username, password), readTimeoutMs = 9000)
+                    if (System.currentTimeMillis() - pullStartMs < 400L) Thread.sleep(400L)
                     val trigger = detectTriggerReason(xml)
                     if (trigger != null) {
                         val now = System.currentTimeMillis()
@@ -77,8 +86,9 @@ class OnvifMotionMonitor(
                 }
             } catch (_: InterruptedException) {
                 break
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 if (!running) break
+                onStatus?.invoke("Error: ${e.message ?: e.javaClass.simpleName}")
                 try {
                     Thread.sleep(backoffMs)
                     backoffMs = (backoffMs * 2).coerceAtMost(15_000L)
@@ -134,6 +144,7 @@ class OnvifMotionMonitor(
     companion object {
         const val ONVIF_PORT = 2020
         private const val COOLDOWN_MS = 12_000L
+        private const val RESUBSCRIBE_MS = 45_000L
         private val random = SecureRandom()
 
         private val ADDRESS_REGEX = Regex(

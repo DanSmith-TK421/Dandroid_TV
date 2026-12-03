@@ -109,6 +109,8 @@
 
     <string name="smart_home_title">Cameras &amp; Smart Home</string>
     <string name="smart_home_subtitle">Local RTSP cameras, H200 doorbell alerts &amp; Tapo plugs/lights</string>
+    <string name="smart_home_tab_cameras">Cameras</string>
+    <string name="smart_home_tab_smart_devices">Smart Devices</string>
     <string name="smart_home_scan_lan">Scan LAN</string>
     <string name="smart_home_section_cameras">Configured Cameras</string>
     <string name="smart_home_section_smart_devices">Smart Plugs &amp; Lights</string>
