@@ -4,6 +4,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <uses-feature
         android:name="android.hardware.touchscreen"
@@ -42,5 +46,18 @@
             android:hardwareAccelerated="true"
             android:label="@string/luna_fallback_title"
             android:theme="@style/Theme.DandroidTv.Fullscreen" />
+
+        <activity
+            android:name=".ui.CameraViewerActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation"
+            android:exported="false"
+            android:hardwareAccelerated="true"
+            android:label="@string/camera_viewer_title"
+            android:theme="@style/Theme.DandroidTv.Fullscreen" />
+
+        <service
+            android:name=".camera.CameraPipService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
     </application>
 </manifest>

@@ -19,7 +19,9 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.dandroid.tv.R
+import com.dandroid.tv.camera.CameraPipState
 import com.dandroid.tv.data.AppCatalogRepository
+import com.dandroid.tv.data.CameraStore
 import com.dandroid.tv.data.LaunchTarget
 import com.dandroid.tv.data.NetworkState
 import com.dandroid.tv.data.NetworkStatusMonitor
@@ -56,9 +58,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tileLayoutStore: TileLayoutStore
     private lateinit var recentAppsStore: RecentAppsStore
     private lateinit var weatherStore: WeatherStore
+    private lateinit var cameraStore: CameraStore
     private val weatherClient = WeatherClient()
     private val weatherExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "dandroid-weather").apply { isDaemon = true }
+    }
+    private val pipStateListener: (CameraPipState.Snapshot) -> Unit = { snapshot ->
+        updateHomeChipLabel(snapshot)
     }
 
     internal lateinit var wallpaperController: WallpaperController
@@ -94,6 +100,7 @@ class MainActivity : AppCompatActivity() {
         tileLayoutStore = TileLayoutStore(applicationContext)
         recentAppsStore = RecentAppsStore(applicationContext)
         weatherStore = WeatherStore(applicationContext)
+        cameraStore = CameraStore(applicationContext)
 
         wallpaperController = WallpaperController(
             primaryView = binding.wallpaperPrimary,
@@ -147,6 +154,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.brandLockup.setOnClickListener { openQuickSidebar() }
         binding.vpnPill.setOnClickListener { openSurfsharkVpn() }
+        binding.homeChipSlot.setOnClickListener { openSmartHomeOverlay() }
         binding.inputsChip.setOnClickListener { launchTvInputs() }
         binding.settingsChip.setOnClickListener { openSettingsOverlay() }
 
@@ -154,15 +162,21 @@ class MainActivity : AppCompatActivity() {
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    val wallpaperOverlay = (0 until binding.overlayHost.childCount)
+                    val overlayChildren = (0 until binding.overlayHost.childCount)
                         .map { binding.overlayHost.getChildAt(it) }
+                    val wallpaperOverlay = overlayChildren
                         .filterIsInstance<WallpaperOverlayView>()
+                        .firstOrNull()
+                    val smartHomeOverlay = overlayChildren
+                        .filterIsInstance<SmartHomeOverlayView>()
                         .firstOrNull()
                     when {
                         dockController.isMoveMode -> dockController.exitMoveMode()
                         appDrawerController.isMoveMode -> appDrawerController.exitMoveMode()
                         wallpaperOverlay != null && wallpaperOverlay.isQrModalVisible() ->
                             wallpaperOverlay.closeQrModal()
+                        smartHomeOverlay != null && smartHomeOverlay.isQrModalVisible() ->
+                            smartHomeOverlay.closeQrModal()
                         wallpaperOverlay != null && reopenSettingsAfterWallpapers ->
                             wallpaperOverlay.close()
                         binding.overlayHost.visibility == View.VISIBLE ->
@@ -173,6 +187,7 @@ class MainActivity : AppCompatActivity() {
                             collapseAppDrawer(focusDock = true)
                         binding.brandLockup.isFocused ||
                             binding.vpnPill.isFocused ||
+                            binding.homeChipSlot.isFocused ||
                             binding.inputsChip.isFocused ||
                             binding.settingsChip.isFocused ->
                             dockController.focusLastOrDefault()
@@ -211,6 +226,7 @@ class MainActivity : AppCompatActivity() {
             updateDateSubtitle()
         }
         refreshWeatherIfNeeded(force = false)
+        CameraPipState.registerListener(pipStateListener)
     }
 
     override fun onResume() {
@@ -219,6 +235,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        CameraPipState.unregisterListener(pipStateListener)
         networkStatusMonitor.unregisterListener()
         wallpaperController.stopRotation()
         exitAnyMoveMode()
@@ -352,6 +369,7 @@ class MainActivity : AppCompatActivity() {
             recentAppsStore = recentAppsStore,
             vpnActive = currentVpnActive,
             onInputs = ::launchTvInputs,
+            onCameras = ::openSmartHomeOverlay,
             onWallpapers = { openWallpapersOverlay(returnToSettings = false) },
             onVpn = ::openSurfsharkVpn,
             onAmbient = ::launchAmbientMode,
@@ -449,6 +467,24 @@ class MainActivity : AppCompatActivity() {
                 rebindTileLists()
             },
             onClose = ::closeActiveOverlays
+        )
+    }
+
+    internal fun openSmartHomeOverlay() {
+        closeQuickSidebar(restoreFocus = false)
+        reopenSettingsAfterWallpapers = false
+        val overlay = SmartHomeOverlayView(this)
+        mountOverlay(overlay)
+        overlay.open(
+            store = cameraStore,
+            monitor = networkStatusMonitor,
+            onClose = ::closeActiveOverlays
+        )
+    }
+
+    private fun updateHomeChipLabel(snapshot: CameraPipState.Snapshot) {
+        binding.homeChipSlot.setText(
+            if (snapshot.isRunning) R.string.chip_home_live else R.string.chip_home
         )
     }
 
@@ -637,6 +673,7 @@ class MainActivity : AppCompatActivity() {
             when (val child = binding.overlayHost.getChildAt(i)) {
                 is WallpaperOverlayView -> child.close()
                 is SettingsOverlayView -> child.close()
+                is SmartHomeOverlayView -> child.close()
             }
         }
         binding.overlayHost.removeAllViews()

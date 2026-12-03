@@ -78,7 +78,7 @@ class MainActivityTest {
         assertEquals(View.VISIBLE, networkChip.visibility)
         assertEquals(View.VISIBLE, inputsChip.visibility)
         assertEquals(View.VISIBLE, settingsChip.visibility)
-        assertEquals(View.GONE, homeChipSlot.visibility)
+        assertEquals(View.VISIBLE, homeChipSlot.visibility)
         assertFalse("Date subtitle must not show STATIC text", dateText.contains("STATIC", ignoreCase = true))
         assertFalse("Date subtitle must not show ROTATION text", dateText.contains("ROTATION", ignoreCase = true))
         assertEquals("Dock should contain 6 customizable 16:9 tiles", 6, dockContainer.childCount)
@@ -281,6 +281,25 @@ class MainActivityTest {
 
         activity.onBackPressedDispatcher.onBackPressed()
         assertFalse(activity.isFinishing)
+    }
+
+    @Test
+    fun homeChip_opensSmartHomeOverlay_andBackClosesCleanly() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val overlayHost = activity.findViewById<FrameLayout>(R.id.overlayHost)
+        val dockContainer = activity.findViewById<LinearLayout>(R.id.dockContainer)
+
+        activity.findViewById<View>(R.id.homeChipSlot).performClick()
+        assertEquals(View.VISIBLE, overlayHost.visibility)
+        assertTrue(
+            "Home chip must open SmartHomeOverlayView",
+            overlayHost.childCount > 0 && overlayHost.getChildAt(0) is SmartHomeOverlayView
+        )
+
+        activity.onBackPressedDispatcher.onBackPressed()
+        assertEquals(View.GONE, overlayHost.visibility)
+        assertTrue("Closing SmartHomeOverlayView must return focus to dock", dockContainer.hasFocus())
     }
 
     @Test

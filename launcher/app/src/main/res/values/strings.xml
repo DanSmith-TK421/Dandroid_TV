@@ -12,6 +12,7 @@
 
     <string name="chip_inputs">Inputs</string>
     <string name="chip_home">Home</string>
+    <string name="chip_home_live">Home · LIVE</string>
     <string name="chip_settings">Settings</string>
 
     <string name="luna_fallback_title">Amazon Luna</string>
@@ -33,6 +34,7 @@
     <string name="move_mode_hint">◀ ▲ ▼ ▶ Move Tile · OK Done</string>
 
     <string name="sidebar_hdmi_inputs">HDMI Inputs</string>
+    <string name="sidebar_cameras">Cameras &amp; Home</string>
     <string name="sidebar_wallpapers">Wallpapers &amp; QR</string>
     <string name="sidebar_vpn">Surfshark VPN</string>
     <string name="sidebar_ambient">Ambient Mode</string>
@@ -103,4 +105,50 @@
     <string name="weather_fetch_failed">Unable to fetch weather right now</string>
     <string name="weather_updated_fmt">Weather set to %1$s</string>
     <string name="weather_cleared">Weather hidden from home screen</string>
+
+    <string name="smart_home_title">Cameras &amp; Smart Home</string>
+    <string name="smart_home_subtitle">Local RTSP baby monitor PiP and Tapo LAN discovery</string>
+    <string name="smart_home_scan_lan">Scan LAN</string>
+    <string name="smart_home_section_cameras">Configured Cameras</string>
+    <string name="smart_home_section_lan">LAN Tapo &amp; Camera Discovery</string>
+    <string name="smart_home_lan_idle_title">Tap Scan LAN to inspect local devices</string>
+    <string name="smart_home_lan_idle_details">Discovers RTSP port 554 cameras (C211), Tapo H200 hubs (443/8800), and Tapo plugs/bulbs on UDP 20002.</string>
+    <string name="smart_home_lan_scanning_title">Scanning local subnet…</string>
+    <string name="smart_home_lan_scanning_details">Probing for RTSP cameras and Tapo devices…</string>
+    <string name="smart_home_lan_counts_fmt">Found %1$d RTSP camera(s) · %2$d Tapo hub(s) · %3$d Tapo smart device(s)</string>
+    <string name="smart_home_lan_empty_details">No cameras or Tapo hubs responded on this subnet yet. Phase 2B/2C adds direct H200 hub &amp; plug control.</string>
+
+    <string name="camera_viewer_title">Camera Viewer</string>
+    <string name="camera_add_via_qr">Add via Phone QR</string>
+    <string name="camera_empty_title">No cameras configured yet</string>
+    <string name="camera_empty_steps">1. In the Tapo mobile app: Camera Settings → Advanced Settings → Camera Account → create a local username &amp; password.\n2. Click Add via Phone QR above to enter your camera IP and credentials securely from your phone.</string>
+    <string name="camera_action_fullscreen">Live Fullscreen</string>
+    <string name="camera_action_floating_pip">Floating PiP</string>
+    <string name="camera_action_move_corner">Move Corner</string>
+    <string name="camera_action_mute">Mute</string>
+    <string name="camera_action_unmute">Unmute</string>
+    <string name="camera_action_reconnect">Reconnect</string>
+    <string name="camera_action_stop_pip">Stop PiP</string>
+    <string name="camera_action_remove">Remove</string>
+    <string name="camera_status_connecting">Connecting…</string>
+    <string name="camera_status_reconnecting">Reconnecting…</string>
+    <string name="camera_status_live">LIVE</string>
+    <string name="camera_status_error">Stream unavailable · Check Camera Account &amp; network</string>
+    <string name="camera_muted_badge">MUTED</string>
+    <string name="camera_missing">Camera configuration not found</string>
+    <string name="camera_pip_active_fmt">Floating PiP Active · %1$s</string>
+    <string name="camera_pip_channel_name">Camera Picture-in-Picture</string>
+    <string name="camera_pip_notif_title_fmt">Camera PiP · %1$s</string>
+    <string name="camera_pip_notif_text">Live floating monitor active over TV apps</string>
+    <string name="camera_pip_started_toast_fmt">%1$s floating PiP started</string>
+    <string name="camera_overlay_permission_prompt">Allow "Display over other apps" for Dandroid TV, then select Floating PiP again.</string>
+    <string name="camera_overlay_permission_adb_hint">Overlay permission not granted yet. Grant SYSTEM_ALERT_WINDOW via Android Settings or ADB.</string>
+    <string name="camera_remove_confirm_title_fmt">Remove %1$s?</string>
+    <string name="camera_remove_confirm_message">This removes the saved camera credentials from this TV.</string>
+    <string name="camera_qr_title">Configure Camera from Phone</string>
+    <string name="camera_qr_instructions">Scan with your phone camera or open the URL below on the same Wi-Fi/LAN network.</string>
+    <string name="camera_qr_status_waiting">Setup server running · Waiting for phone…</string>
+    <string name="camera_qr_status_saved">Camera saved to TV! Close or add another.</string>
+    <string name="camera_qr_no_lan_warning">No local LAN IPv4 detected · Connect Ethernet or Wi-Fi to configure cameras.</string>
+    <string name="camera_qr_start_failed">Unable to start local camera setup server.</string>
 </resources>

@@ -96,6 +96,36 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/sidebarItemCameras"
+                    android:layout_width="match_parent"
+                    android:layout_height="38dp"
+                    android:layout_marginBottom="4dp"
+                    android:background="@drawable/bg_sidebar_item"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp">
+
+                    <ImageView
+                        android:id="@+id/sidebarIconCameras"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_sidebar_cameras" />
+
+                    <TextView
+                        android:id="@+id/sidebarLabelCameras"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:text="@string/sidebar_cameras"
+                        android:textColor="@color/text_secondary_light"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/sidebarItemWallpapers"
                     android:layout_width="match_parent"
                     android:layout_height="38dp"

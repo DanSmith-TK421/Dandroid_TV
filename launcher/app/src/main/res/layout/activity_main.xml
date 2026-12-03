@@ -254,7 +254,7 @@
                     android:gravity="center_vertical"
                     android:nextFocusDown="@+id/dockContainer"
                     android:nextFocusLeft="@+id/brandLockup"
-                    android:nextFocusRight="@+id/inputsChip"
+                    android:nextFocusRight="@+id/homeChipSlot"
                     android:orientation="horizontal"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="6dp">
@@ -289,20 +289,24 @@
                     android:textColor="@color/text_primary_light"
                     android:textSize="12sp" />
 
-                <!-- Milestone 2 Smart Home Drawer trigger reservation: hidden in M1 -->
+                <!-- Milestone 2 Smart Home & Cameras Drawer trigger -->
                 <TextView
                     android:id="@+id/homeChipSlot"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/bg_chip_glass"
-                    android:focusable="false"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusDown="@+id/dockContainer"
+                    android:nextFocusLeft="@+id/vpnPill"
+                    android:nextFocusRight="@+id/inputsChip"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="6dp"
                     android:text="@string/chip_home"
                     android:textColor="@color/text_primary_light"
                     android:textSize="12sp"
-                    android:visibility="gone" />
+                    android:visibility="visible" />
 
                 <TextView
                     android:id="@+id/inputsChip"
@@ -313,7 +317,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:nextFocusDown="@+id/dockContainer"
-                    android:nextFocusLeft="@+id/vpnPill"
+                    android:nextFocusLeft="@+id/homeChipSlot"
                     android:nextFocusRight="@+id/settingsChip"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="6dp"

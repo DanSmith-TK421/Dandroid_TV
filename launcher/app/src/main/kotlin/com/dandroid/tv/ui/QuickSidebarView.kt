@@ -31,6 +31,7 @@ class QuickSidebarView @JvmOverloads constructor(
     private val slideInterpolator = DecelerateInterpolator()
 
     private var onInputsCallback: (() -> Unit)? = null
+    private var onCamerasCallback: (() -> Unit)? = null
     private var onWallpapersCallback: (() -> Unit)? = null
     private var onVpnCallback: (() -> Unit)? = null
     private var onAmbientCallback: (() -> Unit)? = null
@@ -48,6 +49,16 @@ class QuickSidebarView @JvmOverloads constructor(
             label = binding.sidebarLabelInputs
         ) {
             val action = onInputsCallback
+            close()
+            action?.invoke()
+        }
+
+        setupQuickRow(
+            row = binding.sidebarItemCameras,
+            icon = binding.sidebarIconCameras,
+            label = binding.sidebarLabelCameras
+        ) {
+            val action = onCamerasCallback
             close()
             action?.invoke()
         }
@@ -99,6 +110,7 @@ class QuickSidebarView @JvmOverloads constructor(
         recentAppsStore: RecentAppsStore,
         vpnActive: Boolean,
         onInputs: () -> Unit,
+        onCameras: () -> Unit = {},
         onWallpapers: () -> Unit,
         onVpn: () -> Unit,
         onAmbient: () -> Unit,
@@ -107,6 +119,7 @@ class QuickSidebarView @JvmOverloads constructor(
         onClose: () -> Unit
     ) {
         this.onInputsCallback = onInputs
+        this.onCamerasCallback = onCameras
         this.onWallpapersCallback = onWallpapers
         this.onVpnCallback = onVpn
         this.onAmbientCallback = onAmbient
