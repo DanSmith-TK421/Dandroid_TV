@@ -8,9 +8,11 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.text.InputType
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
+import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
@@ -25,6 +27,10 @@ import com.dandroid.tv.data.NetworkTransport
 import com.dandroid.tv.data.RecentAppsStore
 import com.dandroid.tv.data.TileLayoutStore
 import com.dandroid.tv.data.WallpaperStore
+import com.dandroid.tv.data.WeatherClient
+import com.dandroid.tv.data.WeatherLocation
+import com.dandroid.tv.data.WeatherSnapshot
+import com.dandroid.tv.data.WeatherStore
 import com.dandroid.tv.databinding.ActivityMainBinding
 import com.dandroid.tv.model.DockTileItem
 import com.dandroid.tv.model.InstalledApp
@@ -32,6 +38,9 @@ import com.dandroid.tv.model.WallpaperConfig
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import kotlin.math.roundToInt
 
 /**
  * Dandroid TV home launcher implementing unified 6-column Apple tvOS tiles across both Dock
@@ -46,6 +55,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var wallpaperStore: WallpaperStore
     private lateinit var tileLayoutStore: TileLayoutStore
     private lateinit var recentAppsStore: RecentAppsStore
+    private lateinit var weatherStore: WeatherStore
+    private val weatherClient = WeatherClient()
+    private val weatherExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "dandroid-weather").apply { isDaemon = true }
+    }
 
     internal lateinit var wallpaperController: WallpaperController
         private set
@@ -79,6 +93,7 @@ class MainActivity : AppCompatActivity() {
         wallpaperStore = WallpaperStore(applicationContext)
         tileLayoutStore = TileLayoutStore(applicationContext)
         recentAppsStore = RecentAppsStore(applicationContext)
+        weatherStore = WeatherStore(applicationContext)
 
         wallpaperController = WallpaperController(
             primaryView = binding.wallpaperPrimary,
@@ -122,6 +137,7 @@ class MainActivity : AppCompatActivity() {
         applyNetworkState(initialNetworkState)
 
         applyWallpaperConfig(wallpaperStore.getConfig())
+        renderWeather()
         positionCollapsedSheetImmediate()
         binding.homeContent.post {
             if (!isAppDrawerExpanded) {
@@ -194,6 +210,7 @@ class MainActivity : AppCompatActivity() {
             wallpaperController.startRotation()
             updateDateSubtitle()
         }
+        refreshWeatherIfNeeded(force = false)
     }
 
     override fun onResume() {
@@ -211,6 +228,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        weatherExecutor.shutdownNow()
         isClosingOverlays = true
         isClosingSidebar = true
         try {
@@ -425,12 +443,152 @@ class MainActivity : AppCompatActivity() {
             wallpaperStore = wallpaperStore,
             inputsComponent = AppCatalogRepository.DEFAULT_INPUTS_COMPONENT,
             onOpenWallpapers = { openWallpapersOverlay(returnToSettings = true) },
+            onConfigureWeather = ::showWeatherLocationDialog,
             onResetTileOrder = {
                 tileLayoutStore.resetDefaults()
                 rebindTileLists()
             },
             onClose = ::closeActiveOverlays
         )
+    }
+
+    internal fun renderWeather() {
+        val location = weatherStore.getLocation()
+        if (location == null) {
+            binding.weatherPill.visibility = View.GONE
+            return
+        }
+        val snapshot = weatherStore.getCachedSnapshot()
+        binding.weatherPill.visibility = View.VISIBLE
+        if (snapshot != null) {
+            binding.weatherIcon.setImageResource(
+                WeatherClient.iconResForWeatherCode(snapshot.weatherCode, snapshot.isDay)
+            )
+            val condition = WeatherClient.describeWeatherCode(snapshot.weatherCode)
+            binding.weatherText.text = "${snapshot.tempC.roundToInt()}°C · $condition · ${location.name}"
+        } else {
+            binding.weatherIcon.setImageResource(R.drawable.ic_weather_partly_cloudy)
+            binding.weatherText.text = location.name
+        }
+    }
+
+    internal fun refreshWeatherIfNeeded(force: Boolean = false) {
+        val location = weatherStore.getLocation()
+        if (location == null) {
+            renderWeather()
+            return
+        }
+        if (!force && weatherStore.isCacheFresh()) {
+            renderWeather()
+            return
+        }
+        renderWeather()
+        try {
+            weatherExecutor.execute {
+                val snapshot = weatherClient.fetchCurrentWeather(location.latitude, location.longitude)
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (snapshot != null) {
+                        weatherStore.saveSnapshot(snapshot)
+                        renderWeather()
+                    } else if (force) {
+                        Toast.makeText(this, R.string.weather_fetch_failed, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // Activity shutting down.
+        }
+    }
+
+    private fun showWeatherLocationDialog() {
+        val presets = listOf(
+            WeatherLocation("London", 51.5072, -0.1276),
+            WeatherLocation("Belfast", 54.5973, -5.9301),
+            WeatherLocation("Dublin", 53.3498, -6.2603),
+            WeatherLocation("New York", 40.7128, -74.0060),
+            WeatherLocation("Tokyo", 35.6762, 139.6503)
+        )
+        val labels = mutableListOf(getString(R.string.weather_search_city))
+        val actions = mutableListOf<() -> Unit>({ showWeatherSearchDialog() })
+
+        for (preset in presets) {
+            labels += preset.name
+            actions += {
+                weatherStore.saveLocation(preset)
+                refreshWeatherIfNeeded(force = true)
+                Toast.makeText(
+                    this,
+                    getString(R.string.weather_updated_fmt, preset.name),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+
+        labels += getString(R.string.weather_hide)
+        actions += {
+            weatherStore.clearLocation()
+            renderWeather()
+            Toast.makeText(this, R.string.weather_cleared, Toast.LENGTH_SHORT).show()
+        }
+
+        showActionsAlertDialog(getString(R.string.weather_dialog_title), labels, actions)
+    }
+
+    private fun showWeatherSearchDialog() {
+        val dp18 = AppTileRenderer.dpToPx(this, 18f).toInt()
+        val input = EditText(this).apply {
+            hint = getString(R.string.weather_search_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            setSingleLine(true)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary_light))
+            setHintTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_muted_light))
+        }
+        val wrapper = android.widget.FrameLayout(this).apply {
+            setPadding(dp18, dp18 / 2, dp18, 0)
+            addView(input)
+        }
+
+        activeAppDialog?.dismiss()
+        activeAppDialog = AlertDialog.Builder(this, R.style.Theme_DandroidTv_Dialog)
+            .setTitle(R.string.weather_search_city)
+            .setView(wrapper)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val query = input.text?.toString()?.trim().orEmpty()
+                if (query.isEmpty()) return@setPositiveButton
+                Toast.makeText(this, R.string.weather_searching, Toast.LENGTH_SHORT).show()
+                try {
+                    weatherExecutor.execute {
+                        val results = weatherClient.searchCities(query)
+                        runOnUiThread {
+                            if (isFinishing || isDestroyed) return@runOnUiThread
+                            if (results.isEmpty()) {
+                                Toast.makeText(this, R.string.weather_no_results, Toast.LENGTH_SHORT).show()
+                                return@runOnUiThread
+                            }
+                            val resultLabels = results.map { it.displayLabel() }
+                            val resultActions = results.map { chosen ->
+                                {
+                                    val loc = WeatherLocation(chosen.name, chosen.latitude, chosen.longitude)
+                                    weatherStore.saveLocation(loc)
+                                    refreshWeatherIfNeeded(force = true)
+                                    Toast.makeText(
+                                        this,
+                                        getString(R.string.weather_updated_fmt, chosen.name),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
+                            showActionsAlertDialog(getString(R.string.weather_dialog_title), resultLabels, resultActions)
+                        }
+                    }
+                } catch (_: java.util.concurrent.RejectedExecutionException) {
+                    // Activity shutting down.
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setOnDismissListener { activeAppDialog = null }
+            .show()
     }
 
     private fun handleMoveModeUi(active: Boolean) {

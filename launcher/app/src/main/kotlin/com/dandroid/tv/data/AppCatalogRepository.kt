@@ -159,6 +159,9 @@ class AppCatalogRepository(
         if (!includeDockHelpers && uniqueByPackage.containsKey(STANDALONE_ITVX_PACKAGE)) {
             uniqueByPackage.remove(FREEVIEW_ITV_WRAPPER_PACKAGE)
         }
+        if (!includeDockHelpers && uniqueByPackage.containsKey(STANDALONE_CH4_PACKAGE)) {
+            uniqueByPackage.remove(FREEVIEW_CH4_WRAPPER_PACKAGE)
+        }
 
         return uniqueByPackage.values.sortedWith(
             compareBy<InstalledApp, String>(String.CASE_INSENSITIVE_ORDER) { it.label }
@@ -212,6 +215,8 @@ class AppCatalogRepository(
 
         private const val STANDALONE_ITVX_PACKAGE = "air.ITVMobilePlayer"
         private const val FREEVIEW_ITV_WRAPPER_PACKAGE = "uk.co.freeview.itv"
+        private const val STANDALONE_CH4_PACKAGE = "com.channel4.ondemand"
+        private const val FREEVIEW_CH4_WRAPPER_PACKAGE = "uk.co.freeview.ch4_vod"
 
         internal val HIDDEN_DRAWER_PACKAGES = setOf(
             "com.android.camera2",

@@ -50,13 +50,13 @@
         android:clipChildren="false"
         android:clipToPadding="false">
 
-        <!-- Centerpiece Live Clock & Date -->
+        <!-- Centerpiece Live Clock, Date & Weather -->
         <LinearLayout
             android:id="@+id/centerClockContainer"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="142dp"
+            android:layout_marginTop="122dp"
             android:gravity="center"
             android:orientation="vertical">
 
@@ -86,6 +86,37 @@
                 android:textAllCaps="true"
                 android:textColor="#D9F1F5F9"
                 android:textSize="12sp" />
+
+            <LinearLayout
+                android:id="@+id/weatherPill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_weather_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="5dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/weatherIcon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:id="@+id/weatherText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="7dp"
+                    android:letterSpacing="0.03"
+                    android:shadowColor="#80000000"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:textColor="#F1F5F9"
+                    android:textSize="13sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Sliding Unified 6-Column Dock + App Drawer Sheet -->

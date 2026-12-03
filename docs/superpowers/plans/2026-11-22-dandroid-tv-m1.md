@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- Target TV: UK TCL `55C645K`, `V8-R51MT02-LF1V903.021315`, Android TV 11 (`API 30`), 32-bit `armv7l` (`armeabi-v7a`), 2 GB RAM, 16 GB eMMC, wired Ethernet `192.168.86.41` (Wire MAC `08:c3:b3:5c:a7:cb`).
+- Target TV: UK TCL `55C645K`, `V8-R51MT02-LF1V903.021315`, Android TV 11 (`API 30`), 32-bit `armv7l` (`armeabi-v7a`), 2 GB RAM, 16 GB eMMC, wired Ethernet `192.168.86.41` (Wire MAC `<redacted>`).
 - Unrooted Android 11; never flash EU `R51MT05` firmware; never wipe or uninstall TiviMate (`ar.tvplayer.tv`); pull TiviMate Premium `.tmb` backup before changing anything.
 - Debloat strictly via reversible `pm disable-user --user 0` (never `pm uninstall` system packages); never disable `com.google.android.gms`, Widevine DRM, UK Freeview/broadcast packages, Ambient Mode (`Backdrop`), TiviMate, Surfshark, `com.dandroid.tv`, or any core dock app.
 - Native Kotlin + Android Views/XML (no Compose), `minSdk = 28`, `targetSdk = 34`, pure DEX (zero 64-bit-only `.so` native libs), target `< 5 MB` APK and `< 25 MB` RSS.

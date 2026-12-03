@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-22
 **Target Device:** TCL 55C645K (`V8-R51MT02-LF1V903.021315`, Android TV 11, `armv7l` / 32-bit)
-**Workspace:** `c:\Users\MediaBox\Documents\Smart TV` (non-git workspace)
+**Workspace:** `<repo-root>`
 
 ---
 
@@ -28,7 +28,7 @@
 
 The stock TCL `55C645K` runs Google/Android TV 11 on only **2 GB of RAM**. Background TCL telemetry, promotional carousels, and the heavy stock launcher saturate available memory, causing noticeable lag across navigation and app switching.
 
-The user wants to **retire the Windows MediaBox laptop from TV duty** (moving to a **TV-only** setup) and replace the cluttered stock experience with an impressive, ultra-fast, ad-free, Apple TV–aesthetic operating experience called **Dandroid TV**—while keeping their existing **TiviMate** IPTV setup untouched and ensuring a reliable backup-and-restore path before any system modification.
+The user wants to **retire the Windows HTPC laptop from TV duty** (moving to a **TV-only** setup) and replace the cluttered stock experience with an impressive, ultra-fast, ad-free, Apple TV–aesthetic operating experience called **Dandroid TV**—while keeping their existing **TiviMate** IPTV setup untouched and ensuring a reliable backup-and-restore path before any system modification.
 
 ---
 
@@ -41,11 +41,11 @@ The user wants to **retire the Windows MediaBox laptop from TV duty** (moving to
 - **OS & Kernel:** Android TV 11 (`API 30`), Linux kernel `4.14.198+ #2 SMP PREEMPT Wed May 8 12:20:08 CST 2024`
 - **CPU / ABI:** 32-bit **`armv7l`** userland (`armeabi-v7a`)
 - **Memory & Storage:** 2 GB RAM, 16 GB eMMC (~10–11 GB user-accessible)
-- **Network:** Wired Ethernet connected at **`192.168.86.41`** (Wire MAC `08:c3:b3:5c:a7:cb`; Wireless MAC `64:57:25:7b:74:3d`)
+- **Network:** Wired Ethernet connected at **`192.168.86.41`** (MAC addresses redacted)
 - **Accounts & Test Hardware Ready:** Google Play Store signed in, **TiviMate Premium** active, **PXPlay** owned, **Surfshark** account ready, and a **PS5** + **Bluetooth controller** available for end-to-end Milestone 1 verification.
 
 ### Host Workstation Capabilities
-- **OS & Directory:** Windows host at `c:\Users\MediaBox\Documents\Smart TV`
+- **OS & Directory:** Windows host at `<repo-root>`
 - **Installed Tools:** Node.js `v26.13.1`, `winget`, and **REA MCP server** (`rea-agents@6.10.1`) providing ADB and APK inspection tools (`inspect_adb_client`, `list_adb_devices`, `inspect_adb_device`, `list_adb_packages`, `list_adb_processes`, `list_adb_services`, `read_adb_setting`, `pull_adb_file`, `install_adb_package`, `capture_adb_screen`, `inspect_apk_signature`, `inspect_android_package`, `inspect_artifact`).
 - **Build & Bridge Prerequisites (Installed During M1 Setup):** `adb` (Android Platform Tools), OpenJDK 17+, and Android SDK command-line tools / build tools are not yet installed on this Windows host and must be provisioned before building/deploying.
 
@@ -73,7 +73,7 @@ The user wants to **retire the Windows MediaBox laptop from TV duty** (moving to
 - Add the top-right `Home` chip and right-side frosted **Smart Home Control Center** slide-over drawer inside Dandroid TV: live Tapo local LAN RTSP camera previews + fullscreen view, on-demand Tado OAuth2 heating & hot water boost controls, and local LAN Tapo KLAP device toggles.
 
 ### Non-Goals
-- **No PC / MediaBox HDMI Workflows:** Playnite, Steam Big Picture, and switching to the Windows laptop are excluded (TV-only setup).
+- **No PC / HTPC HDMI Workflows:** Playnite, Steam Big Picture, and switching to the Windows laptop are excluded (TV-only setup).
 - **No Kodi / Elementum Torrent Streaming on TV:** Excluded to protect 2 GB RAM stability and prevent OOM stalls.
 - **No Home Assistant Server Setup:** Smart home integration (M2) talks directly to Tapo and Tado devices without requiring a separate hub.
 - **No Play Next / Recommendation Poster Rows:** Intentionally omitted for maximum speed and visual calm.
@@ -159,7 +159,7 @@ Accessible from the `Settings` squircle on the dock:
    - Enable Developer Options & Network/USB Debugging on the TV, connect from the workstation via `adb connect 192.168.86.41:5555`, and verify device identity via REA `inspect_adb_device`.
    - Use REA (`list_adb_packages`, `list_adb_processes`, `list_adb_services`, `read_adb_setting`) to build an exact inventory of installed packages, active RAM consumers, animation scales, and the exact TCL HDMI Input activity/package on `V8-R51MT02`.
 2. **Pre-Change Snapshot & Rollback Script:**
-   - Save complete baseline outputs under `c:\Users\MediaBox\Documents\Smart TV\backups\<timestamp>\`:
+   - Save complete baseline outputs under `backups\<timestamp>\`:
      - Enabled/disabled package lists, full settings dump (`system`, `secure`, `global`), baseline `dumpsys meminfo`, and before-screenshots (`capture_adb_screen`).
      - **TiviMate Premium** is active, so `Settings > General > Backup data` (`.tmb` export) is confirmed available; user triggers export inside TiviMate, workstation pulls the `.tmb` file via ADB (`pull_adb_file`) and records its SHA-256 hash.
    - Generate `restore.ps1` in the backup folder to re-enable every disabled package, reset animation scales, and restore default launcher state in one command.
@@ -193,7 +193,7 @@ These architectural and UX calls were made within your stated preferences and sh
 3. **VPN Badge Shows `VPN ON` / `VPN OFF` Locally:** Reads Android's `ConnectivityManager` (`NetworkCapabilities.TRANSPORT_VPN`) directly with zero external network calls, rather than pinging external GeoIP services to display an exit country code.
 4. **Hide `Home` Smart-Home Chip in Milestone 1:** Kept out of the M1 top bar so there is no non-functional button on screen until Milestone 2 lands.
 5. **Custom Vector Icons for the 7 Dock Apps:** The 7 curated dock squircles use crisp bundled vector icons matching the approved mockup; all other apps in the **Settings → All Apps** overlay render their standard Android launcher icons.
-6. **Spec Path:** Saved at `c:\Users\MediaBox\Documents\Smart TV\docs\superpowers\specs\2026-11-22-dandroid-tv-design.md` (not git-committed yet because the workspace is not a git repository).
+6. **Spec Path:** Saved at `docs/superpowers/specs/2026-11-22-dandroid-tv-design.md`.
 7. **Surfshark Allow LAN Access:** Keep Surfshark's LAN-access toggle enabled alongside Route-via-VPN mode so local phone-to-TV uploads (M1 QR uploader) and local Tapo LAN control (M2) are never blocked while VPN is connected.
 8. **Amazon Luna APK Sourcing & Web Fallback:** Source the latest official multi-arch (`armeabi-v7a`) Fire TV APK (`com.amazon.spiderpork`) from APKMirror and verify its signature/ABI with REA before sideloading; if the Fire TV build fails on unrooted 32-bit Android TV 11, fall back to a full-screen TV browser/WebView launch of `luna.amazon.co.uk` rather than dropping the dock tile.
 

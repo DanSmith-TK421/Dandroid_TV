@@ -34,12 +34,17 @@ class SettingsOverlayView @JvmOverloads constructor(
     private var statsProvider: SystemStatsProvider? = null
     private var inputsComponent: String = AppCatalogRepository.DEFAULT_INPUTS_COMPONENT
     private var onOpenWallpapersCallback: (() -> Unit)? = null
+    private var onConfigureWeatherCallback: (() -> Unit)? = null
     private var onResetTileOrderCallback: (() -> Unit)? = null
     private var onCloseCallback: (() -> Unit)? = null
 
     init {
         binding.chipOpenWallpapers.setOnClickListener {
             onOpenWallpapersCallback?.invoke()
+        }
+
+        binding.chipWeatherLocation.setOnClickListener {
+            onConfigureWeatherCallback?.invoke()
         }
 
         binding.chipAndroidSettings.setOnClickListener {
@@ -84,6 +89,7 @@ class SettingsOverlayView @JvmOverloads constructor(
         wallpaperStore: WallpaperStore,
         inputsComponent: String,
         onOpenWallpapers: () -> Unit,
+        onConfigureWeather: () -> Unit = {},
         onResetTileOrder: () -> Unit = {},
         onClose: () -> Unit,
         statsProvider: SystemStatsProvider = SystemStatsProvider(context)
@@ -94,6 +100,7 @@ class SettingsOverlayView @JvmOverloads constructor(
         this.statsProvider = statsProvider
         this.inputsComponent = inputsComponent
         this.onOpenWallpapersCallback = onOpenWallpapers
+        this.onConfigureWeatherCallback = onConfigureWeather
         this.onResetTileOrderCallback = onResetTileOrder
         this.onCloseCallback = onClose
 
@@ -116,6 +123,7 @@ class SettingsOverlayView @JvmOverloads constructor(
     private fun clearRefs() {
         onCloseCallback = null
         onOpenWallpapersCallback = null
+        onConfigureWeatherCallback = null
         onResetTileOrderCallback = null
         catalog = null
         networkMonitor = null

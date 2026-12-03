@@ -63,6 +63,22 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/chipWeatherLocation"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_overlay_chip"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="8dp"
+                    android:text="@string/settings_weather"
+                    android:textColor="@color/text_primary_light"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
                     android:id="@+id/chipAndroidSettings"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"

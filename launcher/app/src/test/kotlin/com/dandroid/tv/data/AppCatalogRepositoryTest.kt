@@ -228,11 +228,29 @@ class AppCatalogRepositoryTest {
             label = "ITVX",
             category = Intent.CATEGORY_LEANBACK_LAUNCHER
         )
+        registerLaunchableApp(
+            packageName = "uk.co.freeview.ch4_vod",
+            activityName = "uk.co.freeview.templatewrapper.MainActivity",
+            label = "Channel 4",
+            category = Intent.CATEGORY_LEANBACK_LAUNCHER
+        )
+        registerLaunchableApp(
+            packageName = "com.channel4.ondemand",
+            activityName = "com.channel4.ondemand.MainActivity",
+            label = "Channel 4",
+            category = Intent.CATEGORY_LEANBACK_LAUNCHER
+        )
 
         val repo = AppCatalogRepository(context.packageManager, selfPackageName = "com.dandroid.tv")
         val apps = repo.listAllLaunchableApps()
 
-        assertEquals(listOf(InstalledApp(label = "ITVX", packageName = "air.ITVMobilePlayer")), apps)
+        assertEquals(
+            listOf(
+                InstalledApp(label = "Channel 4", packageName = "com.channel4.ondemand"),
+                InstalledApp(label = "ITVX", packageName = "air.ITVMobilePlayer")
+            ),
+            apps
+        )
     }
 
     @Test

@@ -24,7 +24,7 @@ import com.dandroid.tv.model.DockItemId
  */
 internal object AppTileRenderer {
 
-    private const val FOCUS_SCALE = 1.08f
+    private const val FOCUS_SCALE = 1.09f
     private const val FOCUS_ANIM_MS = 140L
     private const val CARD_CORNER_DP = 14f
     private const val LABEL_UNFOCUSED_COLOR = 0xB8CBD5E1.toInt()
@@ -88,6 +88,8 @@ internal object AppTileRenderer {
         val bannerView = tile.findViewById<ImageView>(R.id.tileBanner)
         val iconView = tile.findViewById<ImageView>(R.id.tileIcon)
         val moveRing = tile.findViewById<View>(R.id.tileMoveRing)
+        val focusRing = tile.findViewById<View>(R.id.tileFocusRing)
+        focusRing.background = PrismFocusRingDrawable(context)
         val vpnDot = tile.findViewById<View>(R.id.vpnDot)
         val labelView = tile.findViewById<TextView>(R.id.tileLabel)
 

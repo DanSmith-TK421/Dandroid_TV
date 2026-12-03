@@ -23,6 +23,7 @@
         android:background="@drawable/bg_drawer_tile"
         android:clipChildren="false"
         android:clipToPadding="false"
+        android:duplicateParentState="true"
         android:elevation="6dp">
 
         <ImageView

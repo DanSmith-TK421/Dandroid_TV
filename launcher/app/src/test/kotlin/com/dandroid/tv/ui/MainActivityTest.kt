@@ -83,6 +83,17 @@ class MainActivityTest {
         assertFalse("Date subtitle must not show ROTATION text", dateText.contains("ROTATION", ignoreCase = true))
         assertEquals("Dock should contain 6 customizable 16:9 tiles", 6, dockContainer.childCount)
         assertEquals(View.GONE, dockContainer.getChildAt(0).findViewById<View>(R.id.tileLabel).visibility)
+        val firstFocusRing = dockContainer.getChildAt(0).findViewById<View>(R.id.tileFocusRing)
+        assertTrue(
+            "Tile focus ring should use PrismFocusRingDrawable",
+            firstFocusRing.background is PrismFocusRingDrawable
+        )
+        assertTrue(
+            "Focused tile must propagate state_focused through tileCardContainer to tileFocusRing",
+            dockContainer.getChildAt(0).isFocused &&
+                firstFocusRing.drawableState.contains(android.R.attr.state_focused)
+        )
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.weatherPill).visibility)
     }
 
     @Test
