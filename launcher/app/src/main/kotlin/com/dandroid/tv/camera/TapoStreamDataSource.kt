@@ -164,12 +164,11 @@ class TapoStreamDataSource(
     private fun readNextMediaTsChunk(): ByteArray? {
         val stream = input ?: return null
         while (true) {
-            // Advance until a line starting with '--device-stream-boundary--'
             val line = readAsciiLineOrNull(stream) ?: return null
-            if (!line.startsWith("--device-stream-boundary--")) {
+            if (!isStreamBoundaryLine(line)) {
                 continue
             }
-            if (line == "--device-stream-boundary----") {
+            if (isStreamEndBoundaryLine(line)) {
                 return null
             }
 
@@ -282,6 +281,12 @@ class TapoStreamDataSource(
         private const val READ_TIMEOUT_MS = 12_000
         private const val MAX_PART_BYTES = 16 * 1024 * 1024
         private val random = SecureRandom()
+
+        internal fun isStreamBoundaryLine(line: String): Boolean =
+            line.contains("device-stream-boundary--")
+
+        internal fun isStreamEndBoundaryLine(line: String): Boolean =
+            line.endsWith("device-stream-boundary----")
 
         internal fun buildStreamRequestUri(childDeviceId: String): String {
             val cleanId = childDeviceId.trim()

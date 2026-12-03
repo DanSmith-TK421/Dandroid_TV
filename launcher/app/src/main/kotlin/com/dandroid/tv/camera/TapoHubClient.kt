@@ -276,14 +276,18 @@ object TapoHubClient {
                 val isCameraOrDoorbell = isCameraOrDoorbellDevice(model, deviceType, category)
                 if (!isCameraOrDoorbell) continue
 
-                val rawName = item.optString("device_name").trim()
+                val rawName = decodeAliasSafe(item.optString("alias").trim())
                     .ifEmpty { item.optString("nickname").trim() }
-                    .ifEmpty { decodeAliasSafe(item.optString("alias").trim()) }
+                    .ifEmpty { item.optString("device_name").trim() }
                 val cleanName = rawName.ifBlank { model.ifBlank { "Tapo Camera" } }
                 val isDoorbell = model.uppercase(Locale.US).startsWith("D") ||
                     deviceType.equals("SMART.TAPODOORBELL", ignoreCase = true) ||
                     category.contains("doorbell", ignoreCase = true)
-                val battery = if (item.has("battery_percentage")) item.optInt("battery_percentage", -1) else -1
+                val battery = when {
+                    item.has("battery_percent") -> item.optInt("battery_percent", -1)
+                    item.has("battery_percentage") -> item.optInt("battery_percentage", -1)
+                    else -> -1
+                }
 
                 add(
                     TapoHubChildDevice(
@@ -315,7 +319,9 @@ object TapoHubClient {
     }
 
     internal fun decodeAliasSafe(rawAlias: String): String {
-        if (rawAlias.isEmpty()) return ""
+        if (rawAlias.isEmpty() || rawAlias.length < 4 || rawAlias.length % 4 != 0) return rawAlias
+        if (!rawAlias.endsWith("=")) return rawAlias
+        if (!rawAlias.all { it.isLetterOrDigit() || it == '+' || it == '/' || it == '=' }) return rawAlias
         return try {
             val bytes = Base64.decode(rawAlias, Base64.DEFAULT)
             val decoded = String(bytes, StandardCharsets.UTF_8).trim()

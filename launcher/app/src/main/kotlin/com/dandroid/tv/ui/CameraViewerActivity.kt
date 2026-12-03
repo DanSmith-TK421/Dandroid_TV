@@ -67,6 +67,11 @@ class CameraViewerActivity : AppCompatActivity() {
             }
         }
 
+        override fun onRenderedFirstFrame() {
+            binding.viewerCenterStatus.visibility = View.GONE
+            binding.viewerStatusSubtitle.text = getString(R.string.camera_status_live)
+        }
+
         override fun onPlayerError(error: PlaybackException) {
             binding.viewerCenterStatus.text = getString(R.string.camera_status_error)
             binding.viewerCenterStatus.visibility = View.VISIBLE

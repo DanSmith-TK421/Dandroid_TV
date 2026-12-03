@@ -1,6 +1,9 @@
 package com.dandroid.tv.camera
 
 import android.util.Base64
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import com.dandroid.tv.model.CameraProfile
+import com.dandroid.tv.model.CameraType
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
@@ -71,7 +74,9 @@ class TapoHubAndDoorbellTest {
                         .put("device_id", "CHILD002")
                         .put("device_model", "C400")
                         .put("device_type", "SMART.IPCAMERA")
-                        .put("device_name", "Driveway")
+                        .put("alias", "DrivewayCam")
+                        .put("device_name", "C400 1.0")
+                        .put("battery_percent", 68)
                 )
                 .put(
                     JSONObject()
@@ -92,9 +97,20 @@ class TapoHubAndDoorbellTest {
         assertEquals(88, children[0].batteryPercent)
 
         assertEquals("CHILD002", children[1].deviceId)
-        assertEquals("Driveway", children[1].name)
+        assertEquals("DrivewayCam", children[1].name)
         assertEquals("C400", children[1].model)
+        assertEquals(68, children[1].batteryPercent)
         assertFalse(children[1].isDoorbell)
+    }
+
+    @Test
+    fun tapoStreamDataSource_matchesFourAndTwoDashBoundaries() {
+        assertTrue(TapoStreamDataSource.isStreamBoundaryLine("----device-stream-boundary--"))
+        assertTrue(TapoStreamDataSource.isStreamBoundaryLine("--device-stream-boundary--"))
+        assertFalse(TapoStreamDataSource.isStreamBoundaryLine("Content-Type: video/mp2t"))
+        assertTrue(TapoStreamDataSource.isStreamEndBoundaryLine("----device-stream-boundary----"))
+        assertTrue(TapoStreamDataSource.isStreamEndBoundaryLine("--device-stream-boundary----"))
+        assertFalse(TapoStreamDataSource.isStreamEndBoundaryLine("----device-stream-boundary--"))
     }
 
     @Test
@@ -144,5 +160,21 @@ class TapoHubAndDoorbellTest {
         assertTrue(DoorbellRingMonitor.shouldTriggerForPacket(hubIp, hubIp, 0L, 10_000L))
         assertFalse(DoorbellRingMonitor.shouldTriggerForPacket(hubIp, hubIp, 10_000L, 20_000L))
         assertTrue(DoorbellRingMonitor.shouldTriggerForPacket(hubIp, hubIp, 10_000L, 25_000L))
+    }
+
+    @Test
+    fun cameraPlayerFactory_createsProgressiveMediaSourceForTapoHub() {
+        val hubCamera = CameraProfile(
+            id = "hub-doorbell",
+            name = "Porch Doorbell",
+            host = "192.0.2.20",
+            port = 8800,
+            username = "admin",
+            password = "secret",
+            childDeviceId = "CHILD001",
+            type = CameraType.TAPO_HUB_DOORBELL
+        )
+        val source = CameraPlayerFactory.createMediaSource(hubCamera, forPip = true)
+        assertTrue(source is ProgressiveMediaSource)
     }
 }

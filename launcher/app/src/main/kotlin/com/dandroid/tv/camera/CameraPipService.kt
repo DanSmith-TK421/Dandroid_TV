@@ -103,6 +103,11 @@ class CameraPipService : Service() {
             }
         }
 
+        override fun onRenderedFirstFrame() {
+            reconnectAttempt = 0
+            updateStatus(getString(R.string.camera_status_live), hideOverlayStatus = true)
+        }
+
         override fun onPlayerError(error: PlaybackException) {
             scheduleReconnect()
         }

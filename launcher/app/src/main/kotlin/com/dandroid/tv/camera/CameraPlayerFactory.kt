@@ -10,6 +10,8 @@ import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
+import androidx.media3.extractor.ts.TsExtractor
 import com.dandroid.tv.model.CameraProfile
 
 /**
@@ -19,11 +21,12 @@ import com.dandroid.tv.model.CameraProfile
 object CameraPlayerFactory {
 
     private const val RTSP_TIMEOUT_MS = 8_000L
+    private const val HUB_CONTINUE_LOADING_BYTES = 16 * 1024
 
     @OptIn(UnstableApi::class)
     fun createPlayer(context: Context): ExoPlayer {
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(1500, 3000, 500, 1000)
+            .setBufferDurationsMs(1000, 3000, 250, 500)
             .build()
         return ExoPlayer.Builder(context)
             .setLoadControl(loadControl)
@@ -34,10 +37,18 @@ object CameraPlayerFactory {
     fun createMediaSource(camera: CameraProfile, forPip: Boolean): MediaSource {
         if (camera.isTapoHubDevice()) {
             val hubUri = "tapo://${camera.host.trim()}:${camera.port}/${camera.childDeviceId}"
+            val extractorsFactory = DefaultExtractorsFactory()
+                .setTsExtractorMode(TsExtractor.MODE_SINGLE_PMT)
+                .setTsExtractorFlags(
+                    DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS or
+                        DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES
+                )
             return ProgressiveMediaSource.Factory(
                 TapoStreamDataSource.Factory(camera, forPip),
-                DefaultExtractorsFactory()
-            ).createMediaSource(MediaItem.fromUri(hubUri))
+                extractorsFactory
+            )
+                .setContinueLoadingCheckIntervalBytes(HUB_CONTINUE_LOADING_BYTES)
+                .createMediaSource(MediaItem.fromUri(hubUri))
         }
         return createRtspMediaSource(camera.buildRtspUri(forPip))
     }
