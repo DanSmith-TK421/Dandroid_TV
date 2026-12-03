@@ -22,6 +22,8 @@ import com.dandroid.tv.R
 import com.dandroid.tv.camera.BabyWatchService
 import com.dandroid.tv.camera.BabyWatchState
 import com.dandroid.tv.camera.CameraPipState
+import com.dandroid.tv.camera.DoorbellWatchService
+import com.dandroid.tv.camera.DoorbellWatchState
 import com.dandroid.tv.data.AppCatalogRepository
 import com.dandroid.tv.data.CameraStore
 import com.dandroid.tv.data.LaunchTarget
@@ -69,6 +71,9 @@ class MainActivity : AppCompatActivity() {
         updateHomeChipLabel()
     }
     private val watchStateListener: (BabyWatchState.Snapshot) -> Unit = { _ ->
+        updateHomeChipLabel()
+    }
+    private val doorbellStateListener: (DoorbellWatchState.Snapshot) -> Unit = { _ ->
         updateHomeChipLabel()
     }
 
@@ -233,7 +238,9 @@ class MainActivity : AppCompatActivity() {
         refreshWeatherIfNeeded(force = false)
         CameraPipState.registerListener(pipStateListener)
         BabyWatchState.registerListener(watchStateListener)
+        DoorbellWatchState.registerListener(doorbellStateListener)
         ensureBabyWatchIfEnabled()
+        ensureDoorbellWatchIfEnabled()
     }
 
     override fun onResume() {
@@ -242,6 +249,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        DoorbellWatchState.unregisterListener(doorbellStateListener)
         BabyWatchState.unregisterListener(watchStateListener)
         CameraPipState.unregisterListener(pipStateListener)
         networkStatusMonitor.unregisterListener()
@@ -493,7 +501,7 @@ class MainActivity : AppCompatActivity() {
     private fun updateHomeChipLabel() {
         val labelRes = when {
             CameraPipState.current.isRunning -> R.string.chip_home_live
-            BabyWatchState.current.isWatching -> R.string.chip_home_watch
+            BabyWatchState.current.isWatching || DoorbellWatchState.current.isWatching -> R.string.chip_home_watch
             else -> R.string.chip_home
         }
         binding.homeChipSlot.setText(labelRes)
@@ -507,6 +515,20 @@ class MainActivity : AppCompatActivity() {
             Settings.canDrawOverlays(this)
         ) {
             BabyWatchService.start(this)
+        }
+    }
+
+    private fun ensureDoorbellWatchIfEnabled() {
+        val dbConfig = cameraStore.getDoorbellWatchConfig()
+        val cameras = cameraStore.getCameras()
+        val hasDoorbell = dbConfig.doorbellCameraId?.let { id -> cameras.any { it.id == id } } == true ||
+            cameras.any { it.isDoorbell() }
+        if (dbConfig.enabled &&
+            !DoorbellWatchState.current.isWatching &&
+            hasDoorbell &&
+            Settings.canDrawOverlays(this)
+        ) {
+            DoorbellWatchService.start(this)
         }
     }
 

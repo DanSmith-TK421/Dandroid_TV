@@ -152,15 +152,16 @@ class CameraViewerActivity : AppCompatActivity() {
         binding.viewerPlayerView.player = newPlayer
         player = newPlayer
 
-        val rtspUri = camera.buildRtspUri(forPip = false)
-        newPlayer.setMediaSource(CameraPlayerFactory.createRtspMediaSource(rtspUri))
+        newPlayer.setMediaSource(CameraPlayerFactory.createMediaSource(camera, forPip = false))
         newPlayer.prepare()
         newPlayer.playWhenReady = true
 
-        audioEngine = RtspG711AudioEngine(
-            rtspUri = rtspUri,
-            initialPlaybackEnabled = !isMuted
-        ).also { it.start() }
+        if (!camera.isTapoHubDevice()) {
+            audioEngine = RtspG711AudioEngine(
+                rtspUri = camera.buildRtspUri(forPip = false),
+                initialPlaybackEnabled = !isMuted
+            ).also { it.start() }
+        }
     }
 
     private fun enterFloatingPip(camera: CameraProfile) {

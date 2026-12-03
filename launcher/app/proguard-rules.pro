@@ -4,6 +4,7 @@
 -keep class com.dandroid.tv.ui.CameraViewerActivity { *; }
 -keep class com.dandroid.tv.camera.CameraPipService { *; }
 -keep class com.dandroid.tv.camera.BabyWatchService { *; }
+-keep class com.dandroid.tv.camera.DoorbellWatchService { *; }
 -keep class com.dandroid.tv.ui.WallpaperOverlayView {
     public <init>(android.content.Context);
     public <init>(android.content.Context, android.util.AttributeSet);

@@ -73,7 +73,7 @@ class CameraPipService : Service() {
     }
 
     private val autoHideRunnable = Runnable {
-        if (!isStopped && isAutoAlertSession) {
+        if (!isStopped && (isAutoAlertSession || activeCamera?.isTapoHubDevice() == true)) {
             stopPipAndSelf()
         }
     }
@@ -195,6 +195,9 @@ class CameraPipService : Service() {
                     startStream()
                 } else {
                     publishState(CameraPipState.current.statusText)
+                }
+                if (camera.isTapoHubDevice()) {
+                    mainHandler.postDelayed(autoHideRunnable, HUB_BATTERY_SAVER_MS)
                 }
                 return START_NOT_STICKY
             }
@@ -398,15 +401,16 @@ class CameraPipService : Service() {
         playerView?.player = newPlayer
         player = newPlayer
 
-        val rtspUri = camera.buildRtspUri(forPip = true)
-        newPlayer.setMediaSource(CameraPlayerFactory.createRtspMediaSource(rtspUri))
+        newPlayer.setMediaSource(CameraPlayerFactory.createMediaSource(camera, forPip = true))
         newPlayer.prepare()
         newPlayer.playWhenReady = true
 
-        audioEngine = RtspG711AudioEngine(
-            rtspUri = rtspUri,
-            initialPlaybackEnabled = !currentMuted
-        ).also { it.start() }
+        if (!camera.isTapoHubDevice()) {
+            audioEngine = RtspG711AudioEngine(
+                rtspUri = camera.buildRtspUri(forPip = true),
+                initialPlaybackEnabled = !currentMuted
+            ).also { it.start() }
+        }
     }
 
     private fun applyMuteState() {
@@ -503,6 +507,7 @@ class CameraPipService : Service() {
         private const val NOTIF_ID = 2401
         private const val PIP_MARGIN_DP = 24f
         private const val PIP_CORNER_RADIUS_DP = 14f
+        private const val HUB_BATTERY_SAVER_MS = 180_000L
         private val RECONNECT_DELAYS_MS = longArrayOf(3000L, 6000L, 12000L, 15000L)
 
         fun start(context: Context, cameraId: String) {

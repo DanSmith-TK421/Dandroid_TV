@@ -1,6 +1,8 @@
 package com.dandroid.tv.upload
 
 import com.dandroid.tv.camera.DiscoveredLanDevice
+import com.dandroid.tv.camera.TapoHubChildDevice
+import com.dandroid.tv.camera.TapoHubClient
 import com.dandroid.tv.camera.TapoLanScanner
 import com.dandroid.tv.data.CameraStore
 import com.dandroid.tv.model.CameraProfile
@@ -30,6 +32,9 @@ class CameraSetupServer(
     private val tokenGenerator: () -> String = ::generateHexToken,
     private val portTester: (String, Int) -> Boolean = { host, port -> TapoLanScanner.testTcpPort(host, port) },
     private val subnetScanner: (String) -> List<DiscoveredLanDevice> = { ip -> TapoLanScanner.scanSubnet(ip) },
+    private val hubDiscoverer: (String, String) -> Result<List<TapoHubChildDevice>> = { ip, pass ->
+        TapoHubClient.discoverChildDevices(ip, pass)
+    },
     private val onCamerasChanged: () -> Unit = {}
 ) {
 
@@ -164,6 +169,14 @@ class CameraSetupServer(
                     }
                 }
 
+                uri == "/api/hub/import" -> {
+                    if (session.method != Method.POST) {
+                        plainResponse(Status.METHOD_NOT_ALLOWED, "Method not allowed", closeConnection = true)
+                    } else {
+                        handleImportHub(session)
+                    }
+                }
+
                 else -> plainResponse(Status.NOT_FOUND, "Not found", closeConnection = true)
             }
         }
@@ -257,6 +270,72 @@ class CameraSetupServer(
                 )
             }
             return jsonResponse(Status.OK, arr.toString())
+        }
+
+        private fun handleImportHub(session: IHTTPSession): Response {
+            val fields = parseRequestFields(session)
+            val hubIp = fields["hubIp"]?.trim().orEmpty()
+            val cloudPassword = fields["cloudPassword"].orEmpty()
+            if (hubIp.isEmpty() || cloudPassword.isEmpty()) {
+                return jsonResponse(
+                    Status.BAD_REQUEST,
+                    """{"ok":false,"error":"Hub IP and Tapo cloud password are required"}"""
+                )
+            }
+
+            val result = hubDiscoverer(hubIp, cloudPassword)
+            val children = result.getOrElse { err ->
+                val msg = err.message ?: "Unable to connect to Tapo Hub"
+                return jsonResponse(
+                    Status.BAD_REQUEST,
+                    JSONObject().put("ok", false).put("error", msg).toString()
+                )
+            }
+
+            var firstDoorbellId: String? = null
+            val devicesArr = JSONArray()
+            for (child in children) {
+                val profileId = "hub-$hubIp-${child.deviceId}"
+                val profile = CameraProfile(
+                    id = profileId,
+                    name = child.name,
+                    host = hubIp,
+                    port = CameraProfile.DEFAULT_HUB_STREAM_PORT,
+                    username = "admin",
+                    password = cloudPassword,
+                    hdPath = "",
+                    pipPath = "",
+                    type = if (child.isDoorbell) CameraType.TAPO_HUB_DOORBELL else CameraType.TAPO_HUB_CAMERA,
+                    defaultMuted = !child.isDoorbell,
+                    childDeviceId = child.deviceId,
+                    model = child.model
+                )
+                cameraStore.saveCamera(profile)
+                if (child.isDoorbell && firstDoorbellId == null) {
+                    firstDoorbellId = profileId
+                }
+                devicesArr.put(
+                    JSONObject()
+                        .put("id", profileId)
+                        .put("name", child.name)
+                        .put("model", child.model)
+                        .put("isDoorbell", child.isDoorbell)
+                )
+            }
+
+            if (firstDoorbellId != null) {
+                val dw = cameraStore.getDoorbellWatchConfig()
+                if (dw.doorbellCameraId == null) {
+                    cameraStore.saveDoorbellWatchConfig(dw.copy(doorbellCameraId = firstDoorbellId))
+                }
+            }
+            onCamerasChanged()
+
+            val resp = JSONObject()
+                .put("ok", true)
+                .put("imported", children.size)
+                .put("devices", devicesArr)
+            return jsonResponse(Status.OK, resp.toString())
         }
 
         private fun parseRequestFields(session: IHTTPSession): Map<String, String> {
@@ -383,11 +462,32 @@ class CameraSetupServer(
     <div class="card">
       <h2>Discover LAN Devices</h2>
       <button type="button" class="secondary" onclick="scanLan()">Scan LAN for Cameras &amp; Tapo Hubs</button>
-      <div id="scanResults" class="meta" style="margin-top:8px;">Tap Scan LAN to detect RTSP port 554 cameras and Tapo hubs.</div>
+      <div id="scanResults" class="meta" style="margin-top:8px;">Tap Scan LAN to detect RTSP port 554 cameras and Tapo H200 hubs.</div>
     </div>
 
     <div class="card">
-      <h2>Add Camera</h2>
+      <h2>Link Tapo H200 Hub (D230 Doorbell &amp; C400)</h2>
+      <div class="tip"><strong>Hub Requirement:</strong> Toggle <em>Third-Party Compatibility</em> ON in Tapo App → Me → Third-Party Services, then sign in with your Tapo cloud account password below.</div>
+      <form onsubmit="return importHub(event)">
+        <div class="row">
+          <div>
+            <label>H200 Hub IP Address</label>
+            <input id="hIp" type="text" placeholder="192.168.1.20" required />
+          </div>
+          <div>
+            <label>Tapo Cloud Password</label>
+            <input id="hPass" type="password" autocomplete="off" required />
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <button type="submit">Discover &amp; Import Hub Cameras</button>
+        </div>
+        <div id="hubStatus" class="status"></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Add RTSP Camera (C211)</h2>
       <form id="camForm" onsubmit="return saveCamera(event)">
         <label>Camera Name</label>
         <input id="fName" type="text" placeholder="Baby Monitor (C211)" required />
@@ -508,6 +608,30 @@ async function testHostPort(host, port) {
   const data = await res.json();
   st.textContent = data.reachable ? ("Reachable: " + host + ":" + port + " is open.") : ("Port " + port + " did not respond on " + host + ".");
 }
+async function importHub(e) {
+  e.preventDefault();
+  const st = document.getElementById("hubStatus");
+  st.textContent = "Connecting to H200 Hub over LAN (port 443)…";
+  const body = {
+    hubIp: document.getElementById("hIp").value.trim(),
+    cloudPassword: document.getElementById("hPass").value
+  };
+  const res = await fetch("/api/hub/import?token=" + encodeURIComponent(TOKEN), {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (data.ok) {
+    document.getElementById("hPass").value = "";
+    const names = (data.devices || []).map(x => x.name + (x.model ? " (" + x.model + ")" : "")).join(", ");
+    st.textContent = data.imported > 0
+      ? ("Imported " + data.imported + " device(s): " + names)
+      : "Hub authenticated, but no cameras/doorbells returned.";
+    loadCameras();
+  } else {
+    st.textContent = "Import failed: " + (data.error || "check Hub IP and cloud password");
+  }
+  return false;
+}
 async function scanLan() {
   const box = document.getElementById("scanResults");
   box.textContent = "Scanning subnet…";
@@ -528,6 +652,15 @@ async function scanLan() {
       btn.onclick = () => {
         document.getElementById("fHost").value = d.ip;
         if (!document.getElementById("fName").value) document.getElementById("fName").value = "Baby Monitor";
+      };
+      row.appendChild(btn);
+    } else if (d.hubPortsOpen) {
+      const btn = document.createElement("button");
+      btn.className = "secondary";
+      btn.textContent = "Use as Hub";
+      btn.onclick = () => {
+        document.getElementById("hIp").value = d.ip;
+        document.getElementById("hPass").focus();
       };
       row.appendChild(btn);
     }

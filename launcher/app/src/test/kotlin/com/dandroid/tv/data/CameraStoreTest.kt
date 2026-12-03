@@ -3,6 +3,8 @@ package com.dandroid.tv.data
 import android.content.Context
 import com.dandroid.tv.model.BabyWatchConfig
 import com.dandroid.tv.model.CameraProfile
+import com.dandroid.tv.model.CameraType
+import com.dandroid.tv.model.DoorbellWatchConfig
 import com.dandroid.tv.model.PipCorner
 import com.dandroid.tv.model.PipSize
 import com.dandroid.tv.model.WatchSensitivity
@@ -116,5 +118,37 @@ class CameraStoreTest {
         )
         store.saveWatchConfig(watchCfg)
         assertEquals(watchCfg, store.getWatchConfig())
+
+        val doorbell = CameraProfile(
+            id = "hub-192.0.2.20-D1",
+            name = "Front Doorbell",
+            host = "192.0.2.20",
+            port = 8800,
+            username = "admin",
+            password = "cloudPassword",
+            hdPath = "",
+            pipPath = "",
+            type = CameraType.TAPO_HUB_DOORBELL,
+            defaultMuted = false,
+            childDeviceId = "D1",
+            model = "D230"
+        )
+        store.saveCamera(doorbell)
+        val reloaded = store.getCamera("hub-192.0.2.20-D1")
+        assertTrue(reloaded?.isTapoHubDevice() == true)
+        assertTrue(reloaded?.isDoorbell() == true)
+        assertEquals("D1", reloaded?.childDeviceId)
+        assertEquals("D230", reloaded?.model)
+        assertEquals("Hub 192.0.2.20:8800 · D230", reloaded?.redactedEndpoint())
+        assertFalse(reloaded?.redactedEndpoint()?.contains("cloudPassword") == true)
+
+        val dbWatch = DoorbellWatchConfig(
+            enabled = true,
+            doorbellCameraId = doorbell.id,
+            autoUnmuteOnRing = true,
+            autoHideSeconds = 60
+        )
+        store.saveDoorbellWatchConfig(dbWatch)
+        assertEquals(dbWatch, store.getDoorbellWatchConfig())
     }
 }

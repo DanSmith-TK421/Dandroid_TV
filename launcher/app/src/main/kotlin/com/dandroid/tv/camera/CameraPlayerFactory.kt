@@ -8,9 +8,13 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.extractor.DefaultExtractorsFactory
+import com.dandroid.tv.model.CameraProfile
 
 /**
- * Creates low-latency Media3 ExoPlayer instances tuned for local LAN RTSP camera streams.
+ * Creates low-latency Media3 ExoPlayer instances and MediaSources tuned for local RTSP cameras
+ * (e.g. C211) as well as Tapo H200 Hub port 8800 AES MPEG-TS streams (e.g. D230, C400).
  */
 object CameraPlayerFactory {
 
@@ -24,6 +28,18 @@ object CameraPlayerFactory {
         return ExoPlayer.Builder(context)
             .setLoadControl(loadControl)
             .build()
+    }
+
+    @OptIn(UnstableApi::class)
+    fun createMediaSource(camera: CameraProfile, forPip: Boolean): MediaSource {
+        if (camera.isTapoHubDevice()) {
+            val hubUri = "tapo://${camera.host.trim()}:${camera.port}/${camera.childDeviceId}"
+            return ProgressiveMediaSource.Factory(
+                TapoStreamDataSource.Factory(camera, forPip),
+                DefaultExtractorsFactory()
+            ).createMediaSource(MediaItem.fromUri(hubUri))
+        }
+        return createRtspMediaSource(camera.buildRtspUri(forPip))
     }
 
     @OptIn(UnstableApi::class)

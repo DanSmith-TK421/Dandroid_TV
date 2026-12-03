@@ -163,6 +163,23 @@
     <string name="baby_watch_action_stop">Stop Watch</string>
     <string name="baby_watch_need_camera">Add a camera first before enabling Baby Watch Mode.</string>
     <string name="baby_watch_need_trigger">Keep Motion or Sound / Cry enabled while Baby Watch is active.</string>
+
+    <string name="doorbell_watch_section_title">Doorbell Ring Auto-PiP (Tapo D230 / H200)</string>
+    <string name="doorbell_watch_off_title">Doorbell Alerts: OFF</string>
+    <string name="doorbell_watch_off_subtitle">Enable to pop up live Floating PiP over any TV app when the D230 doorbell rings (UDP 20005).</string>
+    <string name="doorbell_watch_on_title_fmt">Doorbell Armed · %1$s</string>
+    <string name="doorbell_watch_last_ring_fmt">Listening on LAN UDP 20005 · Last ring at %1$s</string>
+    <string name="doorbell_watch_ready_subtitle">Listening locally on LAN UDP 20005 for doorbell ring</string>
+    <string name="doorbell_watch_enable">Enable Doorbell Alerts</string>
+    <string name="doorbell_watch_disable">Stop Doorbell Alerts</string>
+    <string name="doorbell_watch_ring_sound_fmt">Ring Sound: %1$s</string>
+    <string name="doorbell_watch_test">Test Ring Popup</string>
+    <string name="doorbell_watch_need_doorbell">Link your H200 Hub via Add via Phone QR to import your D230 doorbell first.</string>
+    <string name="doorbell_alert_ringing">Doorbell Ringing</string>
+    <string name="doorbell_watch_channel_name">Doorbell Ring Alerts</string>
+    <string name="doorbell_watch_notif_title_fmt">Doorbell Armed · %1$s</string>
+    <string name="doorbell_watch_notif_text">Listening for Tapo doorbell ring alerts (UDP 20005)</string>
+    <string name="doorbell_watch_action_stop">Stop Doorbell Watch</string>
     <string name="camera_missing">Camera configuration not found</string>
     <string name="camera_pip_active_fmt">Floating PiP Active · %1$s</string>
     <string name="camera_pip_channel_name">Camera Picture-in-Picture</string>

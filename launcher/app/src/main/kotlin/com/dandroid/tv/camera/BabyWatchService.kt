@@ -59,6 +59,7 @@ class BabyWatchService : Service() {
                 val config = cameraStore.getWatchConfig()
                 val cameras = cameraStore.getCameras()
                 val camera = config.cameraId?.let { id -> cameras.firstOrNull { it.id == id } }
+                    ?: cameras.firstOrNull { !it.isTapoHubDevice() }
                     ?: cameras.firstOrNull()
 
                 if (!config.enabled || camera == null || (!config.motionEnabled && !config.soundEnabled) ||

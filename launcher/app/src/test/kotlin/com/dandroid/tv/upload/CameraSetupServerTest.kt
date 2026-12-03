@@ -1,6 +1,8 @@
 package com.dandroid.tv.upload
 
+import com.dandroid.tv.camera.TapoHubChildDevice
 import com.dandroid.tv.data.CameraStore
+import com.dandroid.tv.model.CameraType
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,7 +33,27 @@ class CameraSetupServerTest {
             preferredPort = 0,
             tokenGenerator = { "testtoken123" },
             portTester = { _, _ -> true },
-            subnetScanner = { emptyList() }
+            subnetScanner = { emptyList() },
+            hubDiscoverer = { _, _ ->
+                Result.success(
+                    listOf(
+                        TapoHubChildDevice(
+                            deviceId = "DEV_DOOR_1",
+                            name = "Front Door",
+                            model = "D230",
+                            deviceType = "SMART.TAPODOORBELL",
+                            isDoorbell = true
+                        ),
+                        TapoHubChildDevice(
+                            deviceId = "DEV_CAM_2",
+                            name = "Garden Cam",
+                            model = "C400",
+                            deviceType = "SMART.IPCAMERA",
+                            isDoorbell = false
+                        )
+                    )
+                )
+            }
         )
     }
 
@@ -98,5 +120,31 @@ class CameraSetupServerTest {
 
         server.stopSession()
         assertFalse(server.isRunning())
+    }
+
+    @Test
+    fun postHubImport_importsDoorbellAndExteriorCameras_andPreselectsDoorbellWatch() {
+        server.startSession()
+        val port = server.boundPort
+
+        val importConn = (URL("http://127.0.0.1:$port/api/hub/import?token=testtoken123")
+            .openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json")
+        }
+        importConn.outputStream.use {
+            it.write("""{"hubIp":"192.0.2.20","cloudPassword":"secret"}""".toByteArray(StandardCharsets.UTF_8))
+        }
+        assertEquals(200, importConn.responseCode)
+        val respBody = importConn.inputStream.bufferedReader().readText()
+        assertTrue(respBody.contains(""""imported":2"""))
+        importConn.disconnect()
+
+        val saved = store.getCameras()
+        assertEquals(2, saved.size)
+        assertEquals(CameraType.TAPO_HUB_DOORBELL, saved[0].type)
+        assertEquals(CameraType.TAPO_HUB_CAMERA, saved[1].type)
+        assertEquals("hub-192.0.2.20-DEV_DOOR_1", store.getDoorbellWatchConfig().doorbellCameraId)
     }
 }

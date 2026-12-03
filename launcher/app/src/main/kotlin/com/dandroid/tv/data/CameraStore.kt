@@ -4,6 +4,7 @@ import android.content.Context
 import com.dandroid.tv.model.BabyWatchConfig
 import com.dandroid.tv.model.CameraProfile
 import com.dandroid.tv.model.CameraType
+import com.dandroid.tv.model.DoorbellWatchConfig
 import com.dandroid.tv.model.PipCorner
 import com.dandroid.tv.model.PipSize
 import com.dandroid.tv.model.WatchSensitivity
@@ -93,6 +94,24 @@ class CameraStore(context: Context) {
             .apply()
     }
 
+    fun getDoorbellWatchConfig(): DoorbellWatchConfig {
+        return DoorbellWatchConfig(
+            enabled = prefs.getBoolean(KEY_DOORBELL_ENABLED, false),
+            doorbellCameraId = prefs.getString(KEY_DOORBELL_CAMERA_ID, null)?.takeIf { it.isNotBlank() },
+            autoUnmuteOnRing = prefs.getBoolean(KEY_DOORBELL_AUTO_UNMUTE, true),
+            autoHideSeconds = prefs.getInt(KEY_DOORBELL_AUTO_HIDE_SEC, 45).coerceIn(15, 300)
+        )
+    }
+
+    fun saveDoorbellWatchConfig(config: DoorbellWatchConfig) {
+        prefs.edit()
+            .putBoolean(KEY_DOORBELL_ENABLED, config.enabled)
+            .putString(KEY_DOORBELL_CAMERA_ID, config.doorbellCameraId)
+            .putBoolean(KEY_DOORBELL_AUTO_UNMUTE, config.autoUnmuteOnRing)
+            .putInt(KEY_DOORBELL_AUTO_HIDE_SEC, config.autoHideSeconds.coerceIn(15, 300))
+            .apply()
+    }
+
     private fun persistCameras(cameras: List<CameraProfile>) {
         val arr = JSONArray()
         for (cam in cameras) {
@@ -108,6 +127,8 @@ class CameraStore(context: Context) {
                     put("pipPath", cam.pipPath)
                     put("type", cam.type.name)
                     put("defaultMuted", cam.defaultMuted)
+                    put("childDeviceId", cam.childDeviceId)
+                    put("model", cam.model)
                 }
             )
         }
@@ -143,7 +164,9 @@ class CameraStore(context: Context) {
                             pipPath = obj.optString("pipPath", CameraProfile.DEFAULT_PIP_PATH)
                                 .ifBlank { CameraProfile.DEFAULT_PIP_PATH },
                             type = type,
-                            defaultMuted = obj.optBoolean("defaultMuted", true)
+                            defaultMuted = obj.optBoolean("defaultMuted", true),
+                            childDeviceId = obj.optString("childDeviceId", ""),
+                            model = obj.optString("model", "")
                         )
                     )
                 }
@@ -166,5 +189,9 @@ class CameraStore(context: Context) {
         private const val KEY_WATCH_SENSITIVITY = "watch_sensitivity"
         private const val KEY_WATCH_AUTO_UNMUTE = "watch_auto_unmute"
         private const val KEY_WATCH_AUTO_HIDE_SEC = "watch_auto_hide_sec"
+        private const val KEY_DOORBELL_ENABLED = "doorbell_enabled"
+        private const val KEY_DOORBELL_CAMERA_ID = "doorbell_camera_id"
+        private const val KEY_DOORBELL_AUTO_UNMUTE = "doorbell_auto_unmute"
+        private const val KEY_DOORBELL_AUTO_HIDE_SEC = "doorbell_auto_hide_sec"
     }
 }

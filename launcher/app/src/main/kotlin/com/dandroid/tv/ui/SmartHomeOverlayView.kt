@@ -22,6 +22,8 @@ import com.dandroid.tv.camera.CameraPipService
 import com.dandroid.tv.camera.CameraPipState
 import com.dandroid.tv.camera.DiscoveredKind
 import com.dandroid.tv.camera.DiscoveredLanDevice
+import com.dandroid.tv.camera.DoorbellWatchService
+import com.dandroid.tv.camera.DoorbellWatchState
 import com.dandroid.tv.camera.TapoLanScanner
 import com.dandroid.tv.data.CameraStore
 import com.dandroid.tv.data.NetworkStatusMonitor
@@ -74,6 +76,10 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         renderBabyWatchCard(snapshot)
     }
 
+    private val doorbellListener: (DoorbellWatchState.Snapshot) -> Unit = { snapshot ->
+        renderDoorbellWatchCard(snapshot)
+    }
+
     init {
         binding.btnAddCameraQr.setOnClickListener { openQrModal() }
         binding.btnScanLanDevices.setOnClickListener { runLanScan() }
@@ -97,6 +103,10 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         binding.btnWatchSound.setOnClickListener { toggleWatchSound() }
         binding.btnWatchSensitivity.setOnClickListener { cycleWatchSensitivity() }
         binding.btnWatchAutoSound.setOnClickListener { toggleWatchAutoSound() }
+
+        binding.btnDoorbellToggle.setOnClickListener { toggleDoorbellWatch() }
+        binding.btnDoorbellSound.setOnClickListener { toggleDoorbellSound() }
+        binding.btnDoorbellTest.setOnClickListener { testDoorbellPopup() }
     }
 
     fun open(
@@ -113,9 +123,11 @@ class SmartHomeOverlayView @JvmOverloads constructor(
 
         CameraPipState.registerListener(pipListener)
         BabyWatchState.registerListener(watchListener)
+        DoorbellWatchState.registerListener(doorbellListener)
         renderCameras()
         renderActivePipBar(CameraPipState.current)
         renderBabyWatchCard(BabyWatchState.current)
+        renderDoorbellWatchCard(DoorbellWatchState.current)
         renderLanSummary(lastScannedDevices)
         closeQrModal(restoreFocus = false)
 
@@ -140,6 +152,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         isOpen = false
         CameraPipState.unregisterListener(pipListener)
         BabyWatchState.unregisterListener(watchListener)
+        DoorbellWatchState.unregisterListener(doorbellListener)
         closeQrModal(restoreFocus = false)
         onCloseCallback?.invoke()
     }
@@ -148,6 +161,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         isOpen = false
         CameraPipState.unregisterListener(pipListener)
         BabyWatchState.unregisterListener(watchListener)
+        DoorbellWatchState.unregisterListener(doorbellListener)
         stopSetupServer()
         releaseQrBitmap()
         scanExecutor.shutdownNow()
@@ -265,7 +279,10 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             return
         }
 
-        val targetCam = current.cameraId?.let { store.getCamera(it) } ?: store.getCameras().firstOrNull()
+        val cameras = store.getCameras()
+        val targetCam = current.cameraId?.let { id -> cameras.firstOrNull { it.id == id } }
+            ?: cameras.firstOrNull { !it.isTapoHubDevice() }
+            ?: cameras.firstOrNull()
         if (targetCam == null) {
             Toast.makeText(context, R.string.baby_watch_need_camera, Toast.LENGTH_SHORT).show()
             return
@@ -328,6 +345,93 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         renderBabyWatchCard(BabyWatchState.current)
     }
 
+    private fun renderDoorbellWatchCard(snapshot: DoorbellWatchState.Snapshot) {
+        val store = cameraStore ?: return
+        val config = store.getDoorbellWatchConfig()
+        val isArmed = snapshot.isWatching || config.enabled
+        val cameras = store.getCameras()
+        val doorbell = config.doorbellCameraId?.let { id -> cameras.firstOrNull { it.id == id } }
+            ?: cameras.firstOrNull { it.isDoorbell() }
+
+        if (isArmed && doorbell != null) {
+            val label = snapshot.cameraName.ifBlank { doorbell.name }
+            binding.doorbellStatusTitle.text = context.getString(R.string.doorbell_watch_on_title_fmt, label)
+            binding.doorbellStatusTitle.setTextColor(ContextCompat.getColor(context, R.color.accent_cyan_bright))
+            binding.doorbellStatusSubtitle.text = if (snapshot.lastRingTimeMs > 0L) {
+                val timeStr = SimpleDateFormat("HH:mm", Locale.UK).format(Date(snapshot.lastRingTimeMs))
+                context.getString(R.string.doorbell_watch_last_ring_fmt, timeStr)
+            } else {
+                context.getString(R.string.doorbell_watch_ready_subtitle)
+            }
+            binding.btnDoorbellToggle.setText(R.string.doorbell_watch_disable)
+            binding.btnDoorbellToggle.setTextColor(ContextCompat.getColor(context, android.R.color.holo_red_light))
+        } else {
+            binding.doorbellStatusTitle.setText(R.string.doorbell_watch_off_title)
+            binding.doorbellStatusTitle.setTextColor(ContextCompat.getColor(context, R.color.text_primary_light))
+            binding.doorbellStatusSubtitle.setText(R.string.doorbell_watch_off_subtitle)
+            binding.btnDoorbellToggle.setText(R.string.doorbell_watch_enable)
+            binding.btnDoorbellToggle.setTextColor(ContextCompat.getColor(context, R.color.accent_cyan_bright))
+        }
+
+        binding.btnDoorbellSound.text = context.getString(
+            R.string.doorbell_watch_ring_sound_fmt,
+            if (config.autoUnmuteOnRing) "ON" else "OFF"
+        )
+    }
+
+    private fun toggleDoorbellWatch() {
+        val store = cameraStore ?: return
+        val current = store.getDoorbellWatchConfig()
+        if (current.enabled) {
+            store.saveDoorbellWatchConfig(current.copy(enabled = false))
+            DoorbellWatchService.stop(context)
+            renderDoorbellWatchCard(DoorbellWatchState.current)
+            return
+        }
+
+        val cameras = store.getCameras()
+        val doorbell = current.doorbellCameraId?.let { id -> cameras.firstOrNull { it.id == id } }
+            ?: cameras.firstOrNull { it.isDoorbell() }
+        if (doorbell == null) {
+            Toast.makeText(context, R.string.doorbell_watch_need_doorbell, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!ensureOverlayPermission()) return
+
+        store.saveDoorbellWatchConfig(current.copy(enabled = true, doorbellCameraId = doorbell.id))
+        DoorbellWatchService.start(context)
+        renderDoorbellWatchCard(DoorbellWatchState.current)
+    }
+
+    private fun toggleDoorbellSound() {
+        val store = cameraStore ?: return
+        val current = store.getDoorbellWatchConfig()
+        val next = current.copy(autoUnmuteOnRing = !current.autoUnmuteOnRing)
+        store.saveDoorbellWatchConfig(next)
+        if (next.enabled) DoorbellWatchService.reloadConfig(context)
+        renderDoorbellWatchCard(DoorbellWatchState.current)
+    }
+
+    private fun testDoorbellPopup() {
+        val store = cameraStore ?: return
+        val config = store.getDoorbellWatchConfig()
+        val cameras = store.getCameras()
+        val doorbell = config.doorbellCameraId?.let { id -> cameras.firstOrNull { it.id == id } }
+            ?: cameras.firstOrNull { it.isDoorbell() }
+        if (doorbell == null) {
+            Toast.makeText(context, R.string.doorbell_watch_need_doorbell, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!ensureOverlayPermission()) return
+        CameraPipService.startFromAlert(
+            context = context,
+            cameraId = doorbell.id,
+            alertReason = context.getString(R.string.doorbell_alert_ringing),
+            autoUnmute = config.autoUnmuteOnRing,
+            autoHideSeconds = config.autoHideSeconds
+        )
+    }
+
     private fun launchFullscreenCamera(cameraId: String) {
         close()
         context.startActivity(CameraViewerActivity.createIntent(context, cameraId))
@@ -372,9 +476,15 @@ class SmartHomeOverlayView @JvmOverloads constructor(
                     store.saveWatchConfig(watchConfig.copy(enabled = false, cameraId = null))
                     BabyWatchService.stop(context)
                 }
+                val doorbellConfig = store.getDoorbellWatchConfig()
+                if (doorbellConfig.doorbellCameraId == camera.id || store.getCameras().size <= 1) {
+                    store.saveDoorbellWatchConfig(doorbellConfig.copy(enabled = false, doorbellCameraId = null))
+                    DoorbellWatchService.stop(context)
+                }
                 store.deleteCamera(camera.id)
                 renderCameras()
                 renderBabyWatchCard(BabyWatchState.current)
+                renderDoorbellWatchCard(DoorbellWatchState.current)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -457,6 +567,8 @@ class SmartHomeOverlayView @JvmOverloads constructor(
                 mainHandler.post {
                     if (!isOpen || generation != sessionGeneration) return@post
                     renderCameras()
+                    renderBabyWatchCard(BabyWatchState.current)
+                    renderDoorbellWatchCard(DoorbellWatchState.current)
                     binding.cameraQrStatusText.setText(R.string.camera_qr_status_saved)
                 }
             }
