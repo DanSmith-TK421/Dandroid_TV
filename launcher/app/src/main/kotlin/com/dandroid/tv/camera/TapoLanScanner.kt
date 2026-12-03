@@ -57,7 +57,7 @@ object TapoLanScanner {
         }
     }
 
-    fun scanSubnet(localIpv4: String, timeoutMs: Int = 250): List<DiscoveredLanDevice> {
+    fun scanSubnet(localIpv4: String, timeoutMs: Int = 400): List<DiscoveredLanDevice> {
         val parts = localIpv4.trim().split('.')
         if (parts.size != 4) return emptyList()
         val octets = parts.mapNotNull { it.toIntOrNull()?.takeIf { n -> n in 0..255 } }
@@ -83,10 +83,14 @@ object TapoLanScanner {
                 pool.execute {
                     val rtspOpen = testTcpPort(ip, RTSP_PORT, timeoutMs)
                     val stream8800Open = testTcpPort(ip, TAPO_STREAM_PORT, timeoutMs)
-                    val httpsOpen = if (stream8800Open) testTcpPort(ip, TAPO_HTTPS_PORT, timeoutMs) else false
+                    val httpsOpen = if (stream8800Open) {
+                        testTcpPort(ip, TAPO_HTTPS_PORT, maxOf(timeoutMs, 800))
+                    } else {
+                        false
+                    }
                     if (!rtspOpen && !stream8800Open) return@execute
 
-                    val hubPortsOpen = httpsOpen && stream8800Open
+                    val hubPortsOpen = stream8800Open
                     val existing = devices[ip]
                     val kind = when {
                         rtspOpen -> DiscoveredKind.RTSP_CAMERA
@@ -96,10 +100,10 @@ object TapoLanScanner {
                     val label = when {
                         existing != null && rtspOpen -> "${existing.label} (RTSP 554)"
                         existing != null -> existing.label
-                        rtspOpen && hubPortsOpen -> "Tapo Camera (RTSP 554)"
+                        rtspOpen && httpsOpen -> "Tapo Camera (RTSP 554)"
                         rtspOpen -> "RTSP Camera (554)"
-                        hubPortsOpen -> "Tapo H200 Hub / Camera (443, 8800)"
-                        else -> "Tapo Stream Port (8800)"
+                        httpsOpen -> "Tapo H200 Hub / Camera (443, 8800)"
+                        else -> "Tapo Hub / Camera (8800)"
                     }
                     devices[ip] = DiscoveredLanDevice(
                         ip = ip,

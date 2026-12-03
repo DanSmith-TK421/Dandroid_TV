@@ -196,4 +196,15 @@
     <string name="camera_qr_status_saved">Camera saved to TV! Close or add another.</string>
     <string name="camera_qr_no_lan_warning">No local LAN IPv4 detected · Connect Ethernet or Wi-Fi to configure cameras.</string>
     <string name="camera_qr_start_failed">Unable to start local camera setup server.</string>
+
+    <string name="lan_action_link_hub">Link Hub</string>
+    <string name="lan_action_phone_qr">Phone QR</string>
+    <string name="lan_action_add_camera">Add via QR</string>
+    <string name="lan_plug_phase_note">Smart plug / bulb · Direct control coming in Phase 2C</string>
+    <string name="hub_link_dialog_title_fmt">Link Tapo H200 Hub (%1$s)</string>
+    <string name="hub_link_password_hint">Tapo cloud account password</string>
+    <string name="hub_link_connecting">Connecting to H200 Hub…</string>
+    <string name="hub_link_success_fmt">Imported %1$d device(s) from Hub</string>
+    <string name="hub_link_empty">Hub connected, but no paired cameras or doorbells were returned</string>
+    <string name="hub_link_failed_fmt">Hub link failed: %1$s</string>
 </resources>

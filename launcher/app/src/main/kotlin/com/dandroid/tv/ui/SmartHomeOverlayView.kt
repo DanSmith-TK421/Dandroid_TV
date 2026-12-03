@@ -9,9 +9,11 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.text.InputType
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -24,15 +26,20 @@ import com.dandroid.tv.camera.DiscoveredKind
 import com.dandroid.tv.camera.DiscoveredLanDevice
 import com.dandroid.tv.camera.DoorbellWatchService
 import com.dandroid.tv.camera.DoorbellWatchState
+import com.dandroid.tv.camera.TapoHubClient
 import com.dandroid.tv.camera.TapoLanScanner
 import com.dandroid.tv.data.CameraStore
 import com.dandroid.tv.data.NetworkStatusMonitor
 import com.dandroid.tv.databinding.ItemCameraCardBinding
+import com.dandroid.tv.databinding.ItemLanDeviceBinding
 import com.dandroid.tv.databinding.OverlaySmartHomeBinding
 import com.dandroid.tv.model.CameraProfile
+import com.dandroid.tv.model.CameraType
 import com.dandroid.tv.upload.CameraSetupServer
 import com.dandroid.tv.upload.QrCodeRenderer
 import java.io.IOException
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -518,7 +525,9 @@ class SmartHomeOverlayView @JvmOverloads constructor(
     }
 
     private fun renderLanSummary(devices: List<DiscoveredLanDevice>?) {
+        binding.lanDevicesListContainer.removeAllViews()
         if (devices == null) {
+            binding.lanSummaryDetails.visibility = View.VISIBLE
             binding.lanSummaryTitle.setText(R.string.smart_home_lan_idle_title)
             binding.lanSummaryDetails.setText(R.string.smart_home_lan_idle_details)
             return
@@ -535,22 +544,137 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         )
 
         if (devices.isEmpty()) {
+            binding.lanSummaryDetails.visibility = View.VISIBLE
             binding.lanSummaryDetails.setText(R.string.smart_home_lan_empty_details)
             return
         }
 
-        binding.lanSummaryDetails.text = buildString {
-            for ((idx, dev) in devices.take(8).withIndex()) {
-                if (idx > 0) append('\n')
-                append(dev.ip).append(" · ").append(dev.label)
+        binding.lanSummaryDetails.visibility = View.GONE
+        val inflater = LayoutInflater.from(context)
+        for (dev in devices) {
+            val row = ItemLanDeviceBinding.inflate(inflater, binding.lanDevicesListContainer, false)
+            row.lanDeviceTitle.text = dev.ip
+
+            val isHub = !dev.rtspOpen && (dev.kind == DiscoveredKind.TAPO_HUB_OR_CAMERA || dev.hubPortsOpen)
+            when {
+                dev.rtspOpen -> {
+                    row.lanDeviceSubtitle.text = dev.label
+                    row.btnLanDevicePrimary.visibility = View.VISIBLE
+                    row.btnLanDevicePrimary.setText(R.string.lan_action_add_camera)
+                    row.btnLanDevicePrimary.setOnClickListener { openQrModal(prefillCamIp = dev.ip) }
+                }
+
+                isHub -> {
+                    row.lanDeviceSubtitle.text = dev.label
+                    row.btnLanDevicePrimary.visibility = View.VISIBLE
+                    row.btnLanDevicePrimary.setText(R.string.lan_action_link_hub)
+                    row.btnLanDevicePrimary.setOnClickListener { showLinkHubDialog(dev.ip) }
+
+                    row.btnLanDeviceQr.visibility = View.VISIBLE
+                    row.btnLanDeviceQr.setText(R.string.lan_action_phone_qr)
+                    row.btnLanDeviceQr.setOnClickListener { openQrModal(prefillHubIp = dev.ip) }
+                }
+
+                else -> {
+                    row.lanDeviceSubtitle.text = "${dev.label} · ${context.getString(R.string.lan_plug_phase_note)}"
+                }
             }
-            if (devices.size > 8) {
-                append("\n+").append(devices.size - 8).append(" more")
-            }
+            binding.lanDevicesListContainer.addView(row.root)
         }
     }
 
-    private fun openQrModal() {
+    private fun showLinkHubDialog(hubIp: String) {
+        val store = cameraStore ?: return
+        val dp18 = AppTileRenderer.dpToPx(context, 18f).toInt()
+        val input = EditText(context).apply {
+            hint = context.getString(R.string.hub_link_password_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+            setTextColor(ContextCompat.getColor(context, R.color.text_primary_light))
+            setHintTextColor(ContextCompat.getColor(context, R.color.text_muted_light))
+        }
+        val wrapper = FrameLayout(context).apply {
+            setPadding(dp18, dp18 / 2, dp18, 0)
+            addView(input)
+        }
+
+        AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
+            .setTitle(context.getString(R.string.hub_link_dialog_title_fmt, hubIp))
+            .setView(wrapper)
+            .setPositiveButton(R.string.lan_action_link_hub) { _, _ ->
+                val cloudPass = input.text?.toString().orEmpty()
+                if (cloudPass.isEmpty()) return@setPositiveButton
+                Toast.makeText(context, R.string.hub_link_connecting, Toast.LENGTH_SHORT).show()
+                try {
+                    scanExecutor.execute {
+                        val result = TapoHubClient.discoverChildDevices(hubIp, cloudPass)
+                        mainHandler.post {
+                            if (!isOpen) return@post
+                            result.onSuccess { children ->
+                                if (children.isEmpty()) {
+                                    Toast.makeText(context, R.string.hub_link_empty, Toast.LENGTH_LONG).show()
+                                    return@onSuccess
+                                }
+                                var firstDoorbellId: String? = null
+                                for (child in children) {
+                                    val profileId = "hub-$hubIp-${child.deviceId}"
+                                    store.saveCamera(
+                                        CameraProfile(
+                                            id = profileId,
+                                            name = child.name,
+                                            host = hubIp,
+                                            port = CameraProfile.DEFAULT_HUB_STREAM_PORT,
+                                            username = "admin",
+                                            password = cloudPass,
+                                            hdPath = "",
+                                            pipPath = "",
+                                            type = if (child.isDoorbell) {
+                                                CameraType.TAPO_HUB_DOORBELL
+                                            } else {
+                                                CameraType.TAPO_HUB_CAMERA
+                                            },
+                                            defaultMuted = !child.isDoorbell,
+                                            childDeviceId = child.deviceId,
+                                            model = child.model
+                                        )
+                                    )
+                                    if (child.isDoorbell && firstDoorbellId == null) {
+                                        firstDoorbellId = profileId
+                                    }
+                                }
+                                if (firstDoorbellId != null) {
+                                    val dw = store.getDoorbellWatchConfig()
+                                    if (dw.doorbellCameraId == null) {
+                                        store.saveDoorbellWatchConfig(dw.copy(doorbellCameraId = firstDoorbellId))
+                                    }
+                                }
+                                renderCameras()
+                                renderBabyWatchCard(BabyWatchState.current)
+                                renderDoorbellWatchCard(DoorbellWatchState.current)
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.hub_link_success_fmt, children.size),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }.onFailure { err ->
+                                val msg = err.message ?: "Unknown error"
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.hub_link_failed_fmt, msg),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                    }
+                } catch (_: java.util.concurrent.RejectedExecutionException) {
+                    // Overlay closed cleanly.
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun openQrModal(prefillHubIp: String? = null, prefillCamIp: String? = null) {
         val store = cameraStore ?: return
         val hostIp = bindHostOverride ?: networkMonitor?.currentState()?.lanIpv4
         if (hostIp.isNullOrBlank()) {
@@ -574,12 +698,22 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             }
         )
 
-        val setupUrl = try {
+        val baseSetupUrl = try {
             server.startSession()
         } catch (_: IOException) {
             server.stopSession()
             Toast.makeText(context, R.string.camera_qr_start_failed, Toast.LENGTH_LONG).show()
             return
+        }
+
+        val setupUrl = buildString {
+            append(baseSetupUrl)
+            if (!prefillHubIp.isNullOrBlank()) {
+                append("&hubIp=").append(URLEncoder.encode(prefillHubIp, StandardCharsets.UTF_8.name()))
+            }
+            if (!prefillCamIp.isNullOrBlank()) {
+                append("&camIp=").append(URLEncoder.encode(prefillCamIp, StandardCharsets.UTF_8.name()))
+            }
         }
 
         activeSetupServer = server

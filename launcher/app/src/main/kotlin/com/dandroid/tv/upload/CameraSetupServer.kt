@@ -660,9 +660,15 @@ async function scanLan() {
       btn.textContent = "Use as Hub";
       btn.onclick = () => {
         document.getElementById("hIp").value = d.ip;
+        document.getElementById("hIp").scrollIntoView({ behavior: "smooth", block: "center" });
         document.getElementById("hPass").focus();
       };
       row.appendChild(btn);
+    } else {
+      const tag = document.createElement("span");
+      tag.className = "meta";
+      tag.textContent = "Plug/Bulb (2C)";
+      row.appendChild(tag);
     }
     box.appendChild(row);
   }
@@ -670,6 +676,21 @@ async function scanLan() {
 function esc(s) {
   return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 }
+function applyPrefillFromQuery() {
+  const qs = new URLSearchParams(window.location.search);
+  const hubIp = qs.get("hubIp");
+  const camIp = qs.get("camIp");
+  if (hubIp) {
+    document.getElementById("hIp").value = hubIp;
+    document.getElementById("hIp").scrollIntoView({ block: "center" });
+  }
+  if (camIp) {
+    document.getElementById("fHost").value = camIp;
+    if (!document.getElementById("fName").value) document.getElementById("fName").value = "Baby Monitor";
+    document.getElementById("fHost").scrollIntoView({ block: "center" });
+  }
+}
+applyPrefillFromQuery();
 loadCameras();
 </script>
 </body>
