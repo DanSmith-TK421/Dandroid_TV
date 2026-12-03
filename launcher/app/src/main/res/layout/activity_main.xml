@@ -204,8 +204,8 @@
 
                 <ImageView
                     android:id="@+id/brandMark"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:contentDescription="@string/app_name"
                     android:src="@drawable/ic_dandroid_mark" />
 
@@ -217,19 +217,24 @@
                     android:letterSpacing="0.06"
                     android:text="@string/brand_dandroid"
                     android:textColor="@color/text_primary_light"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/brandWordmarkSecondary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:fontFamily="sans-serif-thin"
-                    android:letterSpacing="0.12"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_dandroid_tv_badge"
+                    android:gravity="center"
+                    android:minWidth="26dp"
+                    android:paddingHorizontal="5dp"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="4dp"
                     android:text="@string/brand_tv"
-                    android:textColor="@color/accent_cyan_soft"
-                    android:textSize="14sp" />
+                    android:textColor="#FF070B18"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <View

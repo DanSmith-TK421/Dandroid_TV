@@ -5,6 +5,8 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -13,6 +15,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
@@ -165,6 +168,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        binding.brandWordmarkPrimary.post {
+            applyBrandWordmarkGradient(binding.brandWordmarkPrimary)
+        }
         binding.brandLockup.setOnClickListener { openQuickSidebar() }
         binding.vpnPill.setOnClickListener { openSurfsharkVpn() }
         binding.homeChipSlot.setOnClickListener { openSmartHomeOverlay() }
@@ -1013,6 +1019,21 @@ class MainActivity : AppCompatActivity() {
         binding.dateModeSubtitle.text = SimpleDateFormat("EEEE d MMM", Locale.UK)
             .format(Date())
             .uppercase(Locale.UK)
+    }
+
+    private fun applyBrandWordmarkGradient(textView: TextView) {
+        val label = textView.text?.toString().orEmpty()
+        val width = textView.paint.measureText(label).coerceAtLeast(1f)
+        textView.paint.shader = LinearGradient(
+            0f,
+            0f,
+            width,
+            0f,
+            intArrayOf(0xFF22D3EE.toInt(), 0xFFA855F7.toInt(), 0xFFFF2E93.toInt()),
+            floatArrayOf(0f, 0.55f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        textView.invalidate()
     }
 
     private fun isLunaFallbackEnabled(): Boolean =
