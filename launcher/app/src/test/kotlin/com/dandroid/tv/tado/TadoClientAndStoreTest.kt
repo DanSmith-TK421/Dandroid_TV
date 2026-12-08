@@ -88,27 +88,46 @@ class TadoClientAndStoreTest {
             }
         """.trimIndent()
 
-        val zonesHotWaterOn = TadoClient.parseZoneStatesJson(rawStatesHotWaterOnly, summaries)
-        assertEquals(3, zonesHotWaterOn.size)
-        val snapHotWaterOn = TadoHomeSnapshot(1234L, "Home", zonesHotWaterOn, 1000L)
-        assertTrue(
-            "isHeatingOn must be true when Hot Water is ON even if all rooms report 0% heatingPower",
-            snapHotWaterOn.isHeatingOn
+        val zonesHotWaterOnIdle = TadoClient.parseZoneStatesJson(rawStatesHotWaterOnly, summaries)
+        assertEquals(3, zonesHotWaterOnIdle.size)
+        val snapHotWaterOnIdle = TadoHomeSnapshot(1234L, "Home", zonesHotWaterOnIdle, 1000L)
+        assertFalse(
+            "isHeatingOn must be false when Hot Water is ON but no room is calling for heat",
+            snapHotWaterOnIdle.isHeatingOn
         )
-        assertEquals(20.6, snapHotWaterOn.roomById(1)?.insideTempC ?: 0.0, 0.01)
-        assertEquals(17.8, snapHotWaterOn.roomById(2)?.insideTempC ?: 0.0, 0.01)
+        assertEquals(TadoBoilerStatus.HOT_WATER_ON, snapHotWaterOnIdle.boilerStatus)
+        assertEquals(20.6, snapHotWaterOnIdle.roomById(1)?.insideTempC ?: 0.0, 0.01)
+        assertEquals(17.8, snapHotWaterOnIdle.roomById(2)?.insideTempC ?: 0.0, 0.01)
 
-        // With Hot Water OFF and 0% heating power -> Heating OFF
-        val zonesAllIdle = zonesHotWaterOn.map {
+        // HW OFF + Bedroom valve 80% -> boilerStatus OFF (requires Hot Water ON for heat!), badge shows WATER OFF
+        val zonesWaterOffRoomCalling = zonesHotWaterOnIdle.map {
+            when (it.id) {
+                0 -> it.copy(powerOn = false)
+                2 -> it.copy(powerOn = true, heatingPowerPct = 80.0)
+                else -> it
+            }
+        }
+        val snapWaterOffRoomCalling = TadoHomeSnapshot(1234L, "Home", zonesWaterOffRoomCalling, 1000L)
+        assertFalse(snapWaterOffRoomCalling.isHeatingOn)
+        assertEquals(TadoBoilerStatus.OFF, snapWaterOffRoomCalling.boilerStatus)
+        assertTrue(snapWaterOffRoomCalling.roomById(2)!!.formatStatusBadge(hotWaterOn = false).contains("WATER OFF"))
+
+        // HW ON + Bedroom valve 80% -> HEATING_ON + HEATING 80% badge
+        val zonesHeatingActive = zonesWaterOffRoomCalling.map {
+            if (it.id == 0) it.copy(powerOn = true) else it
+        }
+        val snapHeatingActive = TadoHomeSnapshot(1234L, "Home", zonesHeatingActive, 1000L)
+        assertTrue(snapHeatingActive.isHeatingOn)
+        assertEquals(TadoBoilerStatus.HEATING_ON, snapHeatingActive.boilerStatus)
+        assertEquals("HEATING 80%", snapHeatingActive.roomById(2)!!.formatStatusBadge(hotWaterOn = true))
+
+        // HW OFF + all rooms 0% -> OFF
+        val zonesAllIdle = zonesHotWaterOnIdle.map {
             if (it.id == 0) it.copy(powerOn = false) else it
         }
-        assertFalse(TadoHomeSnapshot(1234L, "Home", zonesAllIdle, 1000L).isHeatingOn)
-
-        // With Hot Water OFF and Bedroom heatingPower 35% -> Heating ON
-        val zonesRoomCalling = zonesAllIdle.map {
-            if (it.id == 2) it.copy(powerOn = true, heatingPowerPct = 35.0) else it
-        }
-        assertTrue(TadoHomeSnapshot(1234L, "Home", zonesRoomCalling, 1000L).isHeatingOn)
+        val snapAllIdle = TadoHomeSnapshot(1234L, "Home", zonesAllIdle, 1000L)
+        assertFalse(snapAllIdle.isHeatingOn)
+        assertEquals(TadoBoilerStatus.OFF, snapAllIdle.boilerStatus)
     }
 
     @Test

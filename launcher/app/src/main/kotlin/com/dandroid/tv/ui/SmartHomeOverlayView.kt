@@ -1,5 +1,6 @@
 package com.dandroid.tv.ui
 
+import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -13,8 +14,10 @@ import android.text.InputType
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
+import android.view.WindowManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.GridLayout
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.dandroid.tv.R
@@ -42,6 +45,7 @@ import com.dandroid.tv.model.SmartDeviceKind
 import com.dandroid.tv.model.SmartDeviceProfile
 import com.dandroid.tv.model.TapoDeviceState
 import com.dandroid.tv.smarthome.TapoTpapClient
+import com.dandroid.tv.tado.TadoBoilerStatus
 import com.dandroid.tv.tado.TadoClient
 import com.dandroid.tv.tado.TadoHomeSnapshot
 import com.dandroid.tv.tado.TadoStore
@@ -195,6 +199,9 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         binding.areaCamerasWatch.visibility = cameraVisibility
         binding.lanDiscoverySection.visibility =
             if (tab == SmartHomeTab.HEATING) View.GONE else View.VISIBLE
+        val showDeviceSetupButtons = tab != SmartHomeTab.HEATING
+        binding.btnAddCameraQr.visibility = if (showDeviceSetupButtons) View.VISIBLE else View.GONE
+        binding.btnScanLanDevices.visibility = if (showDeviceSetupButtons) View.VISIBLE else View.GONE
 
         binding.tabSmartDevices.setTextColor(
             ContextCompat.getColor(
@@ -558,19 +565,30 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         }
     }
 
+    private fun showOverlaySafeDialog(builder: AlertDialog.Builder): AlertDialog {
+        val dialog = builder.create()
+        if (context !is Activity) {
+            @Suppress("DEPRECATION")
+            dialog.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+        }
+        dialog.show()
+        return dialog
+    }
+
     private fun confirmDeleteSmartDevice(device: SmartDeviceProfile) {
         val store = smartDeviceStore ?: return
-        AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
-            .setTitle(context.getString(R.string.smart_device_remove_confirm_title_fmt, device.name))
-            .setMessage(R.string.smart_device_remove_confirm_message)
-            .setPositiveButton(R.string.camera_action_remove) { _, _ ->
-                store.deleteDevice(device.id)
-                smartDeviceStates.remove(device.id)
-                renderSmartDevices()
-                renderLanSummary(lastScannedDevices)
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        showOverlaySafeDialog(
+            AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
+                .setTitle(context.getString(R.string.smart_device_remove_confirm_title_fmt, device.name))
+                .setMessage(R.string.smart_device_remove_confirm_message)
+                .setPositiveButton(R.string.camera_action_remove) { _, _ ->
+                    store.deleteDevice(device.id)
+                    smartDeviceStates.remove(device.id)
+                    renderSmartDevices()
+                    renderLanSummary(lastScannedDevices)
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+        )
     }
 
     private fun maybeRefreshTadoOnTabEnter() {
@@ -630,16 +648,21 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             context.getString(R.string.tado_select_room_none)
         }
 
+        val statusColorRes = when (snap?.boilerStatus) {
+            TadoBoilerStatus.HEATING_ON, TadoBoilerStatus.HOT_WATER_ON -> R.color.heating_amber_text
+            else -> R.color.text_secondary_light
+        }
+        binding.tadoHomeStatusText.setTextColor(ContextCompat.getColor(context, statusColorRes))
         binding.tadoHomeStatusText.text = when {
             isRefreshingTado -> "${snap?.homeName ?: "Tado"} · ${context.getString(R.string.smart_device_querying)}"
             store.isRateLimited() -> context.getString(R.string.tado_rate_limited)
             tadoLastError != null -> tadoLastError
             snap != null -> {
                 val timeStr = SimpleDateFormat("HH:mm", Locale.UK).format(Date(snap.fetchedAtMs))
-                val stateLabel = if (snap.isHeatingOn) {
-                    context.getString(R.string.heating_on)
-                } else {
-                    context.getString(R.string.heating_off)
+                val stateLabel = when (snap.boilerStatus) {
+                    TadoBoilerStatus.HEATING_ON -> context.getString(R.string.heating_on)
+                    TadoBoilerStatus.HOT_WATER_ON -> context.getString(R.string.hot_water_on)
+                    TadoBoilerStatus.OFF -> context.getString(R.string.heating_off)
                 }
                 "${snap.homeName} · $stateLabel · Updated $timeStr"
             }
@@ -666,7 +689,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             binding.btnHotWaterSchedule.visibility = if (hw.hasManualOverlay) View.VISIBLE else View.GONE
         }
 
-        // Rooms List with Focus Preservation
+        // 2-Column Room Grid with Focus Preservation
         val focusedChild = binding.tadoZonesListContainer.findFocus()
         var focusedZoneId: Int? = null
         var focusedChildViewId = View.NO_ID
@@ -681,22 +704,73 @@ class SmartHomeOverlayView @JvmOverloads constructor(
 
         binding.tadoZonesListContainer.removeAllViews()
         val rooms = snap?.heatingZones().orEmpty()
+        val hotWaterActive = hw?.powerOn ?: true
         val inflater = LayoutInflater.from(context)
+        val gap5 = AppTileRenderer.dpToPx(context, 5f).toInt()
+        val gap10 = AppTileRenderer.dpToPx(context, 10f).toInt()
         var viewToRefocus: View? = null
 
-        for (zone in rooms) {
+        for ((index, zone) in rooms.withIndex()) {
             val card = ItemTadoZoneCardBinding.inflate(inflater, binding.tadoZonesListContainer, false)
             card.root.tag = zone.id
+
+            val col = index % 2
+            val row = index / 2
+            val lp = GridLayout.LayoutParams(GridLayout.spec(row), GridLayout.spec(col, 1f)).apply {
+                width = 0
+                height = GridLayout.LayoutParams.WRAP_CONTENT
+                setMargins(if (col == 1) gap5 else 0, 0, if (col == 0) gap5 else 0, gap10)
+            }
+            card.root.layoutParams = lp
+
             card.tadoZoneName.text = zone.name
             card.tadoZoneBadge.visibility = if (zone.id == selectedRoomId) View.VISIBLE else View.GONE
-            card.tadoZoneDetails.text = zone.formatRoomDetails()
+
+            val activelyHeating = hotWaterActive && zone.heatingPowerPct > 0.0
+            card.tadoZoneStatusBadge.text = zone.formatStatusBadge(hotWaterActive)
+            card.tadoZoneStatusBadge.setTextColor(
+                ContextCompat.getColor(
+                    context,
+                    when {
+                        activelyHeating -> R.color.heating_amber_text
+                        zone.hasManualOverlay -> R.color.accent_cyan_bright
+                        else -> R.color.text_muted_light
+                    }
+                )
+            )
+
+            card.tadoZoneCurrentTemp.text = zone.insideTempC?.let {
+                "${TadoZoneState.formatTemp(it)}°"
+            } ?: "--°"
+            card.tadoZoneCurrentTemp.setTextColor(
+                ContextCompat.getColor(
+                    context,
+                    if (activelyHeating) R.color.heating_amber_text else R.color.text_primary_light
+                )
+            )
+
+            card.tadoZoneTargetText.text = when {
+                !zone.online -> "Offline"
+                zone.powerOn && zone.targetTempC != null ->
+                    context.getString(R.string.tado_target_fmt, TadoZoneState.formatTemp(zone.targetTempC))
+                else -> context.getString(R.string.tado_turn_off)
+            }
+
+            val humidity = zone.humidityPct
+            if (humidity != null) {
+                card.tadoZoneHumidityText.visibility = View.VISIBLE
+                card.tadoZoneHumidityText.text =
+                    context.getString(R.string.tado_humidity_fmt, humidity.roundToInt())
+            } else {
+                card.tadoZoneHumidityText.visibility = View.GONE
+            }
 
             val baseTarget = zone.targetTempC ?: zone.insideTempC ?: 20.0
             card.btnTadoTempDown.setOnClickListener {
-                setTadoRoomTemp(zone, ((baseTarget - 0.5).coerceAtLeast(5.0)))
+                setTadoRoomTemp(zone, (baseTarget - 0.5).coerceAtLeast(5.0))
             }
             card.btnTadoTempUp.setOnClickListener {
-                setTadoRoomTemp(zone, ((baseTarget + 0.5).coerceAtMost(25.0)))
+                setTadoRoomTemp(zone, (baseTarget + 0.5).coerceAtMost(25.0))
             }
             if (zone.hasManualOverlay) {
                 card.btnTadoSecondary.setText(R.string.tado_resume_schedule)
@@ -819,30 +893,32 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             labels += room.name
             ids += room.id
         }
-        AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
-            .setTitle(R.string.tado_room_dialog_title)
-            .setItems(labels.toTypedArray()) { _, which ->
-                val chosenId = ids.getOrNull(which) ?: TadoStore.NO_ROOM_SELECTED
-                store.setSelectedRoomZoneId(chosenId)
-                renderHeating()
-                onTadoUpdatedCallback?.invoke()
-            }
-            .show()
+        showOverlaySafeDialog(
+            AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
+                .setTitle(R.string.tado_room_dialog_title)
+                .setItems(labels.toTypedArray()) { _, which ->
+                    val chosenId = ids.getOrNull(which) ?: TadoStore.NO_ROOM_SELECTED
+                    store.setSelectedRoomZoneId(chosenId)
+                    renderHeating()
+                    onTadoUpdatedCallback?.invoke()
+                }
+        )
     }
 
     private fun confirmUnlinkTado() {
         val store = tadoStore ?: return
-        AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
-            .setTitle(R.string.tado_unlink_confirm_title)
-            .setMessage(R.string.tado_unlink_confirm_msg)
-            .setPositiveButton(R.string.tado_unlink) { _, _ ->
-                store.clearAll()
-                tadoLastError = null
-                renderHeating()
-                onTadoUpdatedCallback?.invoke()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        showOverlaySafeDialog(
+            AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
+                .setTitle(R.string.tado_unlink_confirm_title)
+                .setMessage(R.string.tado_unlink_confirm_msg)
+                .setPositiveButton(R.string.tado_unlink) { _, _ ->
+                    store.clearAll()
+                    tadoLastError = null
+                    renderHeating()
+                    onTadoUpdatedCallback?.invoke()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+        )
     }
 
     private fun startTadoSignIn() {
@@ -1210,7 +1286,11 @@ class SmartHomeOverlayView @JvmOverloads constructor(
 
     private fun launchFullscreenCamera(cameraId: String) {
         close()
-        context.startActivity(CameraViewerActivity.createIntent(context, cameraId))
+        val intent = CameraViewerActivity.createIntent(context, cameraId)
+        if (context !is Activity) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
     }
 
     private fun startFloatingPip(camera: CameraProfile) {
@@ -1229,6 +1309,9 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
             Uri.parse("package:${context.packageName}")
         )
+        if (context !is Activity) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
         try {
             context.startActivity(intent)
             Toast.makeText(context, R.string.camera_overlay_permission_prompt, Toast.LENGTH_LONG).show()
@@ -1240,30 +1323,31 @@ class SmartHomeOverlayView @JvmOverloads constructor(
 
     private fun confirmDeleteCamera(camera: CameraProfile) {
         val store = cameraStore ?: return
-        AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
-            .setTitle(context.getString(R.string.camera_remove_confirm_title_fmt, camera.name))
-            .setMessage(R.string.camera_remove_confirm_message)
-            .setPositiveButton(R.string.camera_action_remove) { _, _ ->
-                if (CameraPipState.current.cameraId == camera.id) {
-                    CameraPipService.stop(context)
+        showOverlaySafeDialog(
+            AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
+                .setTitle(context.getString(R.string.camera_remove_confirm_title_fmt, camera.name))
+                .setMessage(R.string.camera_remove_confirm_message)
+                .setPositiveButton(R.string.camera_action_remove) { _, _ ->
+                    if (CameraPipState.current.cameraId == camera.id) {
+                        CameraPipService.stop(context)
+                    }
+                    val watchConfig = store.getWatchConfig()
+                    if (watchConfig.cameraId == camera.id || store.getCameras().size <= 1) {
+                        store.saveWatchConfig(watchConfig.copy(enabled = false, cameraId = null))
+                        BabyWatchService.stop(context)
+                    }
+                    val doorbellConfig = store.getDoorbellWatchConfig()
+                    if (doorbellConfig.doorbellCameraId == camera.id || store.getCameras().size <= 1) {
+                        store.saveDoorbellWatchConfig(doorbellConfig.copy(enabled = false, doorbellCameraId = null))
+                        DoorbellWatchService.stop(context)
+                    }
+                    store.deleteCamera(camera.id)
+                    renderCameras()
+                    renderBabyWatchCard(BabyWatchState.current)
+                    renderDoorbellWatchCard(DoorbellWatchState.current)
                 }
-                val watchConfig = store.getWatchConfig()
-                if (watchConfig.cameraId == camera.id || store.getCameras().size <= 1) {
-                    store.saveWatchConfig(watchConfig.copy(enabled = false, cameraId = null))
-                    BabyWatchService.stop(context)
-                }
-                val doorbellConfig = store.getDoorbellWatchConfig()
-                if (doorbellConfig.doorbellCameraId == camera.id || store.getCameras().size <= 1) {
-                    store.saveDoorbellWatchConfig(doorbellConfig.copy(enabled = false, doorbellCameraId = null))
-                    DoorbellWatchService.stop(context)
-                }
-                store.deleteCamera(camera.id)
-                renderCameras()
-                renderBabyWatchCard(BabyWatchState.current)
-                renderDoorbellWatchCard(DoorbellWatchState.current)
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+                .setNegativeButton(android.R.string.cancel, null)
+        )
     }
 
     private fun runLanScan() {
@@ -1387,61 +1471,62 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             addView(input)
         }
 
-        AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
-            .setTitle(context.getString(R.string.smart_device_link_dialog_title_fmt, deviceIp))
-            .setView(wrapper)
-            .setPositiveButton(R.string.lan_action_link_device) { _, _ ->
-                val cloudPass = input.text?.toString().orEmpty()
-                if (cloudPass.isEmpty()) return@setPositiveButton
-                Toast.makeText(context, R.string.smart_device_linking, Toast.LENGTH_SHORT).show()
-                try {
-                    smartExecutor.execute {
-                        val result = TapoTpapClient.discoverDeviceInfo(deviceIp, cloudPass)
-                        mainHandler.post {
-                            if (!isOpen) return@post
-                            result.onSuccess { state ->
-                                val id = "tapo-$deviceIp"
-                                store.saveDevice(
-                                    SmartDeviceProfile(
-                                        id = id,
-                                        name = state.name,
-                                        host = deviceIp,
-                                        model = state.model,
-                                        kind = state.kind,
-                                        password = cloudPass,
-                                        mac = state.mac
+        showOverlaySafeDialog(
+            AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
+                .setTitle(context.getString(R.string.smart_device_link_dialog_title_fmt, deviceIp))
+                .setView(wrapper)
+                .setPositiveButton(R.string.lan_action_link_device) { _, _ ->
+                    val cloudPass = input.text?.toString().orEmpty()
+                    if (cloudPass.isEmpty()) return@setPositiveButton
+                    Toast.makeText(context, R.string.smart_device_linking, Toast.LENGTH_SHORT).show()
+                    try {
+                        smartExecutor.execute {
+                            val result = TapoTpapClient.discoverDeviceInfo(deviceIp, cloudPass)
+                            mainHandler.post {
+                                if (!isOpen) return@post
+                                result.onSuccess { state ->
+                                    val id = "tapo-$deviceIp"
+                                    store.saveDevice(
+                                        SmartDeviceProfile(
+                                            id = id,
+                                            name = state.name,
+                                            host = deviceIp,
+                                            model = state.model,
+                                            kind = state.kind,
+                                            password = cloudPass,
+                                            mac = state.mac
+                                        )
                                     )
-                                )
-                                smartDeviceStates[id] = state
-                                renderSmartDevices()
-                                renderLanSummary(lastScannedDevices)
-                                Toast.makeText(
-                                    context,
-                                    context.getString(
-                                        R.string.smart_device_link_success_fmt,
-                                        state.name,
-                                        state.formatStatusLine()
-                                    ),
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }.onFailure { err ->
-                                Toast.makeText(
-                                    context,
-                                    context.getString(
-                                        R.string.smart_device_link_failed_fmt,
-                                        err.message ?: "Unknown error"
-                                    ),
-                                    Toast.LENGTH_LONG
-                                ).show()
+                                    smartDeviceStates[id] = state
+                                    renderSmartDevices()
+                                    renderLanSummary(lastScannedDevices)
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(
+                                            R.string.smart_device_link_success_fmt,
+                                            state.name,
+                                            state.formatStatusLine()
+                                        ),
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }.onFailure { err ->
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(
+                                            R.string.smart_device_link_failed_fmt,
+                                            err.message ?: "Unknown error"
+                                        ),
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
                             }
                         }
+                    } catch (_: java.util.concurrent.RejectedExecutionException) {
+                        // Overlay closed cleanly.
                     }
-                } catch (_: java.util.concurrent.RejectedExecutionException) {
-                    // Overlay closed cleanly.
                 }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+                .setNegativeButton(android.R.string.cancel, null)
+        )
     }
 
     private fun showLinkHubDialog(hubIp: String) {
@@ -1459,80 +1544,81 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             addView(input)
         }
 
-        AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
-            .setTitle(context.getString(R.string.hub_link_dialog_title_fmt, hubIp))
-            .setView(wrapper)
-            .setPositiveButton(R.string.lan_action_link_hub) { _, _ ->
-                val cloudPass = input.text?.toString().orEmpty()
-                if (cloudPass.isEmpty()) return@setPositiveButton
-                Toast.makeText(context, R.string.hub_link_connecting, Toast.LENGTH_SHORT).show()
-                try {
-                    scanExecutor.execute {
-                        val result = TapoHubClient.discoverChildDevices(hubIp, cloudPass)
-                        mainHandler.post {
-                            if (!isOpen) return@post
-                            result.onSuccess { children ->
-                                if (children.isEmpty()) {
-                                    Toast.makeText(context, R.string.hub_link_empty, Toast.LENGTH_LONG).show()
-                                    return@onSuccess
-                                }
-                                var firstDoorbellId: String? = null
-                                for (child in children) {
-                                    val profileId = "hub-$hubIp-${child.deviceId}"
-                                    store.saveCamera(
-                                        CameraProfile(
-                                            id = profileId,
-                                            name = child.name,
-                                            host = hubIp,
-                                            port = CameraProfile.DEFAULT_HUB_STREAM_PORT,
-                                            username = "admin",
-                                            password = cloudPass,
-                                            hdPath = "",
-                                            pipPath = "",
-                                            type = if (child.isDoorbell) {
-                                                CameraType.TAPO_HUB_DOORBELL
-                                            } else {
-                                                CameraType.TAPO_HUB_CAMERA
-                                            },
-                                            defaultMuted = !child.isDoorbell,
-                                            childDeviceId = child.deviceId,
-                                            model = child.model
+        showOverlaySafeDialog(
+            AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
+                .setTitle(context.getString(R.string.hub_link_dialog_title_fmt, hubIp))
+                .setView(wrapper)
+                .setPositiveButton(R.string.lan_action_link_hub) { _, _ ->
+                    val cloudPass = input.text?.toString().orEmpty()
+                    if (cloudPass.isEmpty()) return@setPositiveButton
+                    Toast.makeText(context, R.string.hub_link_connecting, Toast.LENGTH_SHORT).show()
+                    try {
+                        scanExecutor.execute {
+                            val result = TapoHubClient.discoverChildDevices(hubIp, cloudPass)
+                            mainHandler.post {
+                                if (!isOpen) return@post
+                                result.onSuccess { children ->
+                                    if (children.isEmpty()) {
+                                        Toast.makeText(context, R.string.hub_link_empty, Toast.LENGTH_LONG).show()
+                                        return@onSuccess
+                                    }
+                                    var firstDoorbellId: String? = null
+                                    for (child in children) {
+                                        val profileId = "hub-$hubIp-${child.deviceId}"
+                                        store.saveCamera(
+                                            CameraProfile(
+                                                id = profileId,
+                                                name = child.name,
+                                                host = hubIp,
+                                                port = CameraProfile.DEFAULT_HUB_STREAM_PORT,
+                                                username = "admin",
+                                                password = cloudPass,
+                                                hdPath = "",
+                                                pipPath = "",
+                                                type = if (child.isDoorbell) {
+                                                    CameraType.TAPO_HUB_DOORBELL
+                                                } else {
+                                                    CameraType.TAPO_HUB_CAMERA
+                                                },
+                                                defaultMuted = !child.isDoorbell,
+                                                childDeviceId = child.deviceId,
+                                                model = child.model
+                                            )
                                         )
-                                    )
-                                    if (child.isDoorbell && firstDoorbellId == null) {
-                                        firstDoorbellId = profileId
+                                        if (child.isDoorbell && firstDoorbellId == null) {
+                                            firstDoorbellId = profileId
+                                        }
                                     }
-                                }
-                                if (firstDoorbellId != null) {
-                                    val dw = store.getDoorbellWatchConfig()
-                                    if (dw.doorbellCameraId == null) {
-                                        store.saveDoorbellWatchConfig(dw.copy(doorbellCameraId = firstDoorbellId))
+                                    if (firstDoorbellId != null) {
+                                        val dw = store.getDoorbellWatchConfig()
+                                        if (dw.doorbellCameraId == null) {
+                                            store.saveDoorbellWatchConfig(dw.copy(doorbellCameraId = firstDoorbellId))
+                                        }
                                     }
+                                    renderCameras()
+                                    renderBabyWatchCard(BabyWatchState.current)
+                                    renderDoorbellWatchCard(DoorbellWatchState.current)
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.hub_link_success_fmt, children.size),
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }.onFailure { err ->
+                                    val msg = err.message ?: "Unknown error"
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.hub_link_failed_fmt, msg),
+                                        Toast.LENGTH_LONG
+                                    ).show()
                                 }
-                                renderCameras()
-                                renderBabyWatchCard(BabyWatchState.current)
-                                renderDoorbellWatchCard(DoorbellWatchState.current)
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.hub_link_success_fmt, children.size),
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }.onFailure { err ->
-                                val msg = err.message ?: "Unknown error"
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.hub_link_failed_fmt, msg),
-                                    Toast.LENGTH_LONG
-                                ).show()
                             }
                         }
+                    } catch (_: java.util.concurrent.RejectedExecutionException) {
+                        // Overlay closed cleanly.
                     }
-                } catch (_: java.util.concurrent.RejectedExecutionException) {
-                    // Overlay closed cleanly.
                 }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+                .setNegativeButton(android.R.string.cancel, null)
+        )
     }
 
     private fun openQrModal(

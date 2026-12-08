@@ -19,6 +19,12 @@ enum class TadoZoneType {
     }
 }
 
+enum class TadoBoilerStatus {
+    OFF,
+    HOT_WATER_ON,
+    HEATING_ON
+}
+
 data class TadoDeviceAuthStart(
     val deviceCode: String,
     val userCode: String,
@@ -63,6 +69,15 @@ data class TadoZoneState(
             TadoZoneType.HEATING -> heatingPowerPct > 0.0
             else -> false
         }
+
+    fun formatStatusBadge(hotWaterOn: Boolean): String = when {
+        !online -> "OFFLINE"
+        !powerOn -> "OFF"
+        heatingPowerPct > 0.0 && hotWaterOn -> "HEATING ${heatingPowerPct.roundToInt()}%"
+        heatingPowerPct > 0.0 && !hotWaterOn -> "VALVE ${heatingPowerPct.roundToInt()}% · WATER OFF"
+        hasManualOverlay -> "MANUAL"
+        else -> "SCHEDULE"
+    }
 
     fun formatRoomDetails(): String {
         val parts = ArrayList<String>(4)
@@ -109,8 +124,25 @@ data class TadoHomeSnapshot(
     val zones: List<TadoZoneState>,
     val fetchedAtMs: Long
 ) {
+    val isHotWaterOn: Boolean
+        get() = hotWaterZone()?.powerOn == true
+
+    val anyRoomCallingForHeat: Boolean
+        get() = heatingZones().any { it.heatingPowerPct > 0.0 }
+
     val isHeatingOn: Boolean
-        get() = zones.any { it.isCallingForHeat }
+        get() = if (hotWaterZone() != null) {
+            isHotWaterOn && anyRoomCallingForHeat
+        } else {
+            anyRoomCallingForHeat
+        }
+
+    val boilerStatus: TadoBoilerStatus
+        get() = when {
+            isHeatingOn -> TadoBoilerStatus.HEATING_ON
+            isHotWaterOn -> TadoBoilerStatus.HOT_WATER_ON
+            else -> TadoBoilerStatus.OFF
+        }
 
     fun roomById(zoneId: Int): TadoZoneState? =
         zones.firstOrNull { it.id == zoneId }

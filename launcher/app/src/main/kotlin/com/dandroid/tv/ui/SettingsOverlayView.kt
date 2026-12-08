@@ -1,5 +1,6 @@
 package com.dandroid.tv.ui
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -212,6 +213,9 @@ class SettingsOverlayView @JvmOverloads constructor(
     }
 
     private fun startSystemIntent(intent: Intent, label: String) {
+        if (context !is Activity) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
         try {
             context.startActivity(intent)
         } catch (_: ActivityNotFoundException) {

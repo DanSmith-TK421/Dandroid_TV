@@ -125,25 +125,22 @@ class RemoteShortcutTest {
         tadoStore.saveTokens(TadoTokens("acc", "ref", System.currentTimeMillis() + 600_000L))
         tadoStore.saveHomeInfo(42L, "Home")
         tadoStore.setSelectedRoomZoneId(1)
+
+        // Case 1: Hot Water OFF + Room 75% -> HEATING OFF
         tadoStore.saveSnapshot(
             TadoHomeSnapshot(
                 homeId = 42L,
                 homeName = "Home",
                 zones = listOf(
-                    TadoZoneState(
-                        id = 0,
-                        name = "Hot Water",
-                        type = TadoZoneType.HOT_WATER,
-                        powerOn = true
-                    ),
+                    TadoZoneState(0, "Hot Water", TadoZoneType.HOT_WATER, powerOn = false),
                     TadoZoneState(
                         id = 1,
                         name = "Living Room",
                         type = TadoZoneType.HEATING,
                         powerOn = true,
                         insideTempC = 20.4,
-                        targetTempC = 20.5,
-                        heatingPowerPct = 0.0
+                        targetTempC = 21.0,
+                        heatingPowerPct = 75.0
                     )
                 ),
                 fetchedAtMs = System.currentTimeMillis()
@@ -154,14 +151,60 @@ class RemoteShortcutTest {
         val activity = controller.get()
 
         val heatingPill = activity.findViewById<View>(R.id.heatingPill)
-        val heatingText = activity.findViewById<TextView>(R.id.heatingPillText).text.toString()
+        val heatingTextView = activity.findViewById<TextView>(R.id.heatingPillText)
         val weatherText = activity.findViewById<TextView>(R.id.weatherText).text.toString()
 
         assertEquals(View.VISIBLE, heatingPill.visibility)
-        assertEquals("HEATING ON", heatingText)
+        assertEquals("HEATING OFF", heatingTextView.text.toString())
         assertTrue("Expected indoor temp in weather pill (was: $weatherText)", weatherText.contains("20.4"))
         assertTrue("Expected room name in weather pill (was: $weatherText)", weatherText.contains("Living Room"))
         assertTrue("Expected outdoor temp in weather pill (was: $weatherText)", weatherText.contains("9°C"))
+
+        // Case 2: Hot Water ON + Room 0% -> HOT WATER ON
+        tadoStore.saveSnapshot(
+            TadoHomeSnapshot(
+                homeId = 42L,
+                homeName = "Home",
+                zones = listOf(
+                    TadoZoneState(0, "Hot Water", TadoZoneType.HOT_WATER, powerOn = true),
+                    TadoZoneState(
+                        id = 1,
+                        name = "Living Room",
+                        type = TadoZoneType.HEATING,
+                        powerOn = true,
+                        insideTempC = 20.4,
+                        targetTempC = 21.0,
+                        heatingPowerPct = 0.0
+                    )
+                ),
+                fetchedAtMs = System.currentTimeMillis()
+            )
+        )
+        activity.applyTadoState()
+        assertEquals("HOT WATER ON", heatingTextView.text.toString())
+
+        // Case 3: Hot Water ON + Room 75% -> HEATING ON
+        tadoStore.saveSnapshot(
+            TadoHomeSnapshot(
+                homeId = 42L,
+                homeName = "Home",
+                zones = listOf(
+                    TadoZoneState(0, "Hot Water", TadoZoneType.HOT_WATER, powerOn = true),
+                    TadoZoneState(
+                        id = 1,
+                        name = "Living Room",
+                        type = TadoZoneType.HEATING,
+                        powerOn = true,
+                        insideTempC = 20.4,
+                        targetTempC = 21.0,
+                        heatingPowerPct = 75.0
+                    )
+                ),
+                fetchedAtMs = System.currentTimeMillis()
+            )
+        )
+        activity.applyTadoState()
+        assertEquals("HEATING ON", heatingTextView.text.toString())
     }
 
     @Test

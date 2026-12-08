@@ -39,6 +39,7 @@
     <string name="sidebar_heating">Heating</string>
     <string name="sidebar_cameras">Cameras</string>
     <string name="heating_on">HEATING ON</string>
+    <string name="hot_water_on">HOT WATER ON</string>
     <string name="heating_off">HEATING OFF</string>
     <string name="sidebar_wallpapers">Wallpapers</string>
     <string name="sidebar_vpn">Surfshark VPN</string>
@@ -270,4 +271,6 @@
     <string name="tado_room_dialog_title">Select Room for This TV</string>
     <string name="tado_room_none_option">None (hide indoor temp)</string>
     <string name="tado_rate_limited">Cached · Tado daily limit cooldown</string>
+    <string name="tado_target_fmt">Target %1$s°</string>
+    <string name="tado_humidity_fmt">%1$d%% humidity</string>
 </resources>

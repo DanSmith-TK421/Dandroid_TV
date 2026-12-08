@@ -27,6 +27,7 @@ import com.dandroid.tv.camera.DoorbellWatchState
 import com.dandroid.tv.data.AppCatalogRepository
 import com.dandroid.tv.data.CameraStore
 import com.dandroid.tv.data.LaunchTarget
+import com.dandroid.tv.data.LauncherStateBus
 import com.dandroid.tv.data.NetworkState
 import com.dandroid.tv.data.NetworkStatusMonitor
 import com.dandroid.tv.data.NetworkTransport
@@ -42,6 +43,7 @@ import com.dandroid.tv.databinding.ActivityMainBinding
 import com.dandroid.tv.model.DockTileItem
 import com.dandroid.tv.model.InstalledApp
 import com.dandroid.tv.model.WallpaperConfig
+import com.dandroid.tv.tado.TadoBoilerStatus
 import com.dandroid.tv.tado.TadoClient
 import com.dandroid.tv.tado.TadoStore
 import java.text.SimpleDateFormat
@@ -84,6 +86,11 @@ class MainActivity : AppCompatActivity() {
     private val doorbellStateListener: (DoorbellWatchState.Snapshot) -> Unit = { _ ->
         updateHomeChipLabel()
     }
+    private val busTadoListener: () -> Unit = { applyTadoState() }
+    private val busWallpaperListener: () -> Unit = {
+        applyWallpaperConfig(wallpaperStore.getConfig())
+    }
+    private val busTilesListener: () -> Unit = { rebindTileLists() }
 
     internal lateinit var wallpaperController: WallpaperController
         private set
@@ -256,6 +263,9 @@ class MainActivity : AppCompatActivity() {
         CameraPipState.registerListener(pipStateListener)
         BabyWatchState.registerListener(watchStateListener)
         DoorbellWatchState.registerListener(doorbellStateListener)
+        LauncherStateBus.registerTadoListener(busTadoListener)
+        LauncherStateBus.registerWallpaperListener(busWallpaperListener)
+        LauncherStateBus.registerTilesListener(busTilesListener)
         ensureBabyWatchIfEnabled()
         ensureDoorbellWatchIfEnabled()
     }
@@ -266,6 +276,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        LauncherStateBus.unregisterTilesListener(busTilesListener)
+        LauncherStateBus.unregisterWallpaperListener(busWallpaperListener)
+        LauncherStateBus.unregisterTadoListener(busTadoListener)
         DoorbellWatchState.unregisterListener(doorbellStateListener)
         BabyWatchState.unregisterListener(watchStateListener)
         CameraPipState.unregisterListener(pipStateListener)
@@ -579,17 +592,28 @@ class MainActivity : AppCompatActivity() {
         binding.brandLockup.nextFocusRightId = R.id.heatingPill
         binding.vpnPill.nextFocusLeftId = R.id.heatingPill
 
-        val isHeatingOn = tadoStore.getCachedSnapshot()?.isHeatingOn == true
-        if (isHeatingOn) {
-            binding.heatingPill.setBackgroundResource(R.drawable.bg_heating_pill_on)
-            binding.heatingPillDot.alpha = 1.0f
-            binding.heatingPillText.setText(R.string.heating_on)
-            binding.heatingPillText.setTextColor(ContextCompat.getColor(this, R.color.heating_amber_text))
-        } else {
-            binding.heatingPill.setBackgroundResource(R.drawable.bg_vpn_pill_off)
-            binding.heatingPillDot.alpha = 0.35f
-            binding.heatingPillText.setText(R.string.heating_off)
-            binding.heatingPillText.setTextColor(ContextCompat.getColor(this, R.color.text_primary_light))
+        val status = tadoStore.getCachedSnapshot()?.boilerStatus ?: TadoBoilerStatus.OFF
+        when (status) {
+            TadoBoilerStatus.HEATING_ON -> {
+                binding.heatingPill.setBackgroundResource(R.drawable.bg_heating_pill_on)
+                binding.heatingPillDot.alpha = 1.0f
+                binding.heatingPillText.setText(R.string.heating_on)
+                binding.heatingPillText.setTextColor(ContextCompat.getColor(this, R.color.heating_amber_text))
+            }
+
+            TadoBoilerStatus.HOT_WATER_ON -> {
+                binding.heatingPill.setBackgroundResource(R.drawable.bg_heating_pill_on)
+                binding.heatingPillDot.alpha = 1.0f
+                binding.heatingPillText.setText(R.string.hot_water_on)
+                binding.heatingPillText.setTextColor(ContextCompat.getColor(this, R.color.heating_amber_text))
+            }
+
+            TadoBoilerStatus.OFF -> {
+                binding.heatingPill.setBackgroundResource(R.drawable.bg_vpn_pill_off)
+                binding.heatingPillDot.alpha = 0.35f
+                binding.heatingPillText.setText(R.string.heating_off)
+                binding.heatingPillText.setTextColor(ContextCompat.getColor(this, R.color.text_primary_light))
+            }
         }
         renderWeather()
     }
