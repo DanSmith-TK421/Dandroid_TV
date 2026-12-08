@@ -5,6 +5,7 @@ import com.dandroid.tv.data.SmartDeviceStore
 import com.dandroid.tv.model.SmartDeviceKind
 import com.dandroid.tv.model.SmartDeviceProfile
 import com.dandroid.tv.model.TapoDeviceState
+import com.dandroid.tv.ui.SmartHomeOverlayView
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -244,5 +245,82 @@ class TpapCryptoAndStoreTest {
         assertEquals(SmartDeviceKind.BULB, parsed.kind)
         assertTrue(parsed.isOn)
         assertEquals(80, parsed.brightness)
+    }
+
+    @Test
+    fun tapoDeviceState_formatsHeroPrimarySecondaryAndKindBadge() {
+        val plugOn = TapoDeviceState("Heater", "P100", SmartDeviceKind.PLUG, isOn = true)
+        assertEquals("ON", plugOn.formatHeroLabel())
+        assertEquals("Power on", plugOn.formatPrimaryMetric())
+        assertEquals("P100", plugOn.formatSecondaryMetric())
+        assertEquals("P100", plugOn.formatKindBadge())
+
+        val plugOff = TapoDeviceState("Heater", "", SmartDeviceKind.PLUG, isOn = false)
+        assertEquals("OFF", plugOff.formatHeroLabel())
+        assertEquals("Standby", plugOff.formatPrimaryMetric())
+        assertEquals("Smart Plug", plugOff.formatSecondaryMetric())
+        assertEquals("PLUG", plugOff.formatKindBadge())
+        assertEquals("P100", plugOff.formatKindBadge("p100"))
+
+        val offline = plugOn.copy(online = false)
+        assertEquals("OFFLINE", offline.formatHeroLabel())
+        assertEquals("Unreachable", offline.formatPrimaryMetric())
+        assertEquals("P100", offline.formatSecondaryMetric())
+
+        val energy = TapoDeviceState(
+            name = "Tree",
+            model = "P110",
+            kind = SmartDeviceKind.ENERGY_PLUG,
+            isOn = true,
+            currentPowerMw = 42_300,
+            todayEnergyWh = 410
+        )
+        assertEquals("ON", energy.formatHeroLabel())
+        assertEquals("42.3 W", energy.formatPrimaryMetric())
+        assertEquals("0.41 kWh today", energy.formatSecondaryMetric())
+
+        val bulbOn = TapoDeviceState("Utility", "L510", SmartDeviceKind.BULB, isOn = true, brightness = 65)
+        assertEquals("65%", bulbOn.formatHeroLabel())
+        assertEquals("Light active", bulbOn.formatPrimaryMetric())
+        assertEquals("L510", bulbOn.formatSecondaryMetric())
+        assertEquals("L510", bulbOn.formatKindBadge())
+
+        val bulbOff = TapoDeviceState("Utility", "", SmartDeviceKind.BULB, isOn = false, brightness = 65)
+        assertEquals("OFF", bulbOff.formatHeroLabel())
+        assertEquals("Light off", bulbOff.formatPrimaryMetric())
+        assertEquals("Dimmer", bulbOff.formatSecondaryMetric())
+        assertEquals("LIGHT", bulbOff.formatKindBadge())
+    }
+
+    @Test
+    fun smartDeviceGridColumns_andSummaryFormattingWorkAcrossCountsAndStates() {
+        for (count in 0..4) {
+            assertEquals("Expected 2 columns for $count device(s)", 2, SmartHomeOverlayView.smartDeviceGridColumns(count))
+        }
+        for (count in 5..9) {
+            assertEquals("Expected 3 columns for $count device(s)", 3, SmartHomeOverlayView.smartDeviceGridColumns(count))
+        }
+
+        assertEquals("", SmartHomeOverlayView.formatSmartDevicesSummary(0, emptyMap()))
+        assertEquals("5 devices", SmartHomeOverlayView.formatSmartDevicesSummary(5, emptyMap()))
+
+        val allOff = mapOf(
+            "a" to TapoDeviceState("A", "P100", SmartDeviceKind.PLUG, isOn = false),
+            "b" to TapoDeviceState("B", "L510", SmartDeviceKind.BULB, isOn = false)
+        )
+        assertEquals("2 devices · All off", SmartHomeOverlayView.formatSmartDevicesSummary(2, allOff))
+
+        val oneOnNoWatts = mapOf(
+            "a" to TapoDeviceState("A", "P100", SmartDeviceKind.PLUG, isOn = true),
+            "b" to TapoDeviceState("B", "P100", SmartDeviceKind.PLUG, isOn = false)
+        )
+        assertEquals("2 devices · 1 ON", SmartHomeOverlayView.formatSmartDevicesSummary(2, oneOnNoWatts))
+
+        val activeWithWatts = mapOf(
+            "a" to TapoDeviceState("A", "P110", SmartDeviceKind.ENERGY_PLUG, isOn = true, currentPowerMw = 42_300),
+            "b" to TapoDeviceState("B", "P110", SmartDeviceKind.ENERGY_PLUG, isOn = true, currentPowerMw = 10_000),
+            "c" to TapoDeviceState("C", "P110", SmartDeviceKind.ENERGY_PLUG, isOn = false, currentPowerMw = 50_000, online = false)
+        )
+        assertEquals("3 devices · 2 ON · 52.3 W", SmartHomeOverlayView.formatSmartDevicesSummary(3, activeWithWatts))
     }
 }

@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -197,8 +198,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         val cameraVisibility = if (tab == SmartHomeTab.CAMERAS) View.VISIBLE else View.GONE
         binding.areaCamerasList.visibility = cameraVisibility
         binding.areaCamerasWatch.visibility = cameraVisibility
-        binding.lanDiscoverySection.visibility =
-            if (tab == SmartHomeTab.HEATING) View.GONE else View.VISIBLE
+        updateLanSectionVisibility()
         val showDeviceSetupButtons = tab != SmartHomeTab.HEATING
         binding.btnAddCameraQr.visibility = if (showDeviceSetupButtons) View.VISIBLE else View.GONE
         binding.btnScanLanDevices.visibility = if (showDeviceSetupButtons) View.VISIBLE else View.GONE
@@ -392,6 +392,36 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         }
     }
 
+    private fun updateLanSectionVisibility() {
+        binding.lanDiscoverySection.visibility = when (activeTab) {
+            SmartHomeTab.HEATING -> View.GONE
+            SmartHomeTab.SMART_DEVICES -> {
+                if (isScanning || lastScannedDevices != null || smartDeviceStore?.getDevices().isNullOrEmpty()) {
+                    View.VISIBLE
+                } else {
+                    View.GONE
+                }
+            }
+            SmartHomeTab.CAMERAS -> View.VISIBLE
+        }
+    }
+
+    private fun buildGridCardLayoutParams(index: Int, totalCount: Int, columns: Int): GridLayout.LayoutParams {
+        val gapH = AppTileRenderer.dpToPx(context, if (columns == 3) 9f else 10f).toInt()
+        val gapV = AppTileRenderer.dpToPx(context, 8f).toInt()
+        val totalRows = (totalCount + columns - 1) / columns
+        val col = index % columns
+        val row = index / columns
+        val leftMargin = (col * gapH) / columns
+        val rightMargin = ((columns - 1 - col) * gapH) / columns
+        val bottomMargin = if (row < totalRows - 1) gapV else 0
+        return GridLayout.LayoutParams(GridLayout.spec(row), GridLayout.spec(col, 1f)).apply {
+            width = 0
+            height = GridLayout.LayoutParams.WRAP_CONTENT
+            setMargins(leftMargin, 0, rightMargin, bottomMargin)
+        }
+    }
+
     private fun renderSmartDevices() {
         val store = smartDeviceStore ?: return
         val devices = store.getDevices()
@@ -407,7 +437,25 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             focusedDeviceId = cursor?.tag as? String
         }
 
+        val summary = formatSmartDevicesSummary(devices.size, smartDeviceStates)
+        if (summary.isEmpty()) {
+            binding.smartDevicesSummaryText.setText(R.string.smart_home_section_smart_devices)
+            binding.smartDevicesSummaryText.setTextColor(
+                ContextCompat.getColor(context, R.color.text_secondary_light)
+            )
+        } else {
+            binding.smartDevicesSummaryText.text = summary
+            val anyOn = smartDeviceStates.values.any { it.online && it.isOn }
+            binding.smartDevicesSummaryText.setTextColor(
+                ContextCompat.getColor(
+                    context,
+                    if (anyOn) R.color.accent_cyan_bright else R.color.text_secondary_light
+                )
+            )
+        }
+
         binding.smartDevicesListContainer.removeAllViews()
+        updateLanSectionVisibility()
 
         if (devices.isEmpty()) {
             binding.smartDevicesEmptyHint.visibility = View.VISIBLE
@@ -415,20 +463,66 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         }
 
         binding.smartDevicesEmptyHint.visibility = View.GONE
+        val columns = smartDeviceGridColumns(devices.size)
+        binding.smartDevicesListContainer.columnCount = columns
         val inflater = LayoutInflater.from(context)
         var viewToRefocus: View? = null
-        for (dev in devices) {
+        for ((index, dev) in devices.withIndex()) {
             val card = ItemSmartDeviceCardBinding.inflate(inflater, binding.smartDevicesListContainer, false)
             card.root.tag = dev.id
+            card.root.layoutParams = buildGridCardLayoutParams(index, devices.size, columns)
+
             val state = smartDeviceStates[dev.id]
             val isOn = state?.isOn == true
             val isBulb = dev.isBulb() || state?.kind == SmartDeviceKind.BULB
+            val activeOnline = state != null && state.online && state.isOn
 
+            card.root.isSelected = activeOnline
             card.smartDeviceName.text = state?.name?.ifBlank { dev.name } ?: dev.name
-            card.smartDeviceStatus.text = when {
-                state != null -> state.formatStatusLine()
-                isRefreshingSmart -> "${dev.redactedSummary()} · ${context.getString(R.string.smart_device_querying)}"
-                else -> dev.redactedSummary()
+            card.smartDeviceKindBadge.text = state?.formatKindBadge(dev.model)
+                ?: dev.model.ifBlank { if (isBulb) "LIGHT" else "PLUG" }.uppercase(Locale.US)
+
+            if (state == null) {
+                card.smartDeviceHeroState.text = "…"
+                card.smartDeviceHeroState.textSize = 22f
+                card.smartDeviceHeroState.setTextColor(ContextCompat.getColor(context, R.color.text_muted_light))
+            } else if (!state.online) {
+                card.smartDeviceHeroState.text = "OFFLINE"
+                card.smartDeviceHeroState.textSize = 16f
+                card.smartDeviceHeroState.setTextColor(Color.parseColor("#FFFCA5A5"))
+            } else {
+                card.smartDeviceHeroState.text = state.formatHeroLabel()
+                card.smartDeviceHeroState.textSize = 24f
+                card.smartDeviceHeroState.setTextColor(
+                    ContextCompat.getColor(
+                        context,
+                        when {
+                            isOn && isBulb -> R.color.accent_cyan_bright
+                            isOn -> R.color.vpn_emerald_text
+                            else -> R.color.text_muted_light
+                        }
+                    )
+                )
+            }
+
+            if (state != null) {
+                card.smartDeviceStatus.text = state.formatPrimaryMetric()
+                val drawingPower = state.online && (state.currentPowerMw ?: 0) > 0
+                card.smartDeviceStatus.setTextColor(
+                    ContextCompat.getColor(
+                        context,
+                        if (drawingPower) R.color.heating_amber_text else R.color.text_secondary_light
+                    )
+                )
+                card.smartDeviceSubStatus.text = state.formatSecondaryMetric()
+            } else {
+                card.smartDeviceStatus.text = if (isRefreshingSmart) {
+                    context.getString(R.string.smart_device_querying)
+                } else {
+                    dev.model.ifBlank { if (isBulb) "Smart Light" else "Smart Plug" }
+                }
+                card.smartDeviceStatus.setTextColor(ContextCompat.getColor(context, R.color.text_secondary_light))
+                card.smartDeviceSubStatus.text = dev.redactedSummary()
             }
 
             card.btnSmartToggle.setText(
@@ -708,26 +802,12 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         binding.tadoZonesListContainer.columnCount = columns
         val hotWaterActive = hw?.powerOn ?: true
         val inflater = LayoutInflater.from(context)
-        val gapH = AppTileRenderer.dpToPx(context, if (columns == 3) 9f else 10f).toInt()
-        val gapV = AppTileRenderer.dpToPx(context, 8f).toInt()
-        val totalRows = (rooms.size + columns - 1) / columns
         var viewToRefocus: View? = null
 
         for ((index, zone) in rooms.withIndex()) {
             val card = ItemTadoZoneCardBinding.inflate(inflater, binding.tadoZonesListContainer, false)
             card.root.tag = zone.id
-
-            val col = index % columns
-            val row = index / columns
-            val leftMargin = (col * gapH) / columns
-            val rightMargin = ((columns - 1 - col) * gapH) / columns
-            val bottomMargin = if (row < totalRows - 1) gapV else 0
-            val lp = GridLayout.LayoutParams(GridLayout.spec(row), GridLayout.spec(col, 1f)).apply {
-                width = 0
-                height = GridLayout.LayoutParams.WRAP_CONTENT
-                setMargins(leftMargin, 0, rightMargin, bottomMargin)
-            }
-            card.root.layoutParams = lp
+            card.root.layoutParams = buildGridCardLayoutParams(index, rooms.size, columns)
 
             card.tadoZoneName.text = zone.name
             card.tadoZoneBadge.visibility = if (zone.id == selectedRoomId) View.VISIBLE else View.GONE
@@ -1365,6 +1445,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         }
 
         isScanning = true
+        updateLanSectionVisibility()
         binding.lanSummaryTitle.setText(R.string.smart_home_lan_scanning_title)
         binding.lanSummaryDetails.setText(R.string.smart_home_lan_scanning_details)
 
@@ -1384,6 +1465,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
     }
 
     private fun renderLanSummary(devices: List<DiscoveredLanDevice>?) {
+        updateLanSectionVisibility()
         binding.lanDevicesListContainer.removeAllViews()
         if (devices == null) {
             binding.lanSummaryDetails.visibility = View.VISIBLE
@@ -1714,5 +1796,25 @@ class SmartHomeOverlayView @JvmOverloads constructor(
 
     companion object {
         internal fun tadoGridColumns(roomCount: Int): Int = if (roomCount >= 5) 3 else 2
+
+        internal fun smartDeviceGridColumns(deviceCount: Int): Int = if (deviceCount >= 5) 3 else 2
+
+        internal fun formatSmartDevicesSummary(totalCount: Int, states: Map<String, TapoDeviceState>): String {
+            if (totalCount <= 0) return ""
+            val deviceLabel = if (totalCount == 1) "device" else "devices"
+            val parts = ArrayList<String>(3)
+            parts += "$totalCount $deviceLabel"
+            if (states.isNotEmpty()) {
+                val onCount = states.values.count { it.online && it.isOn }
+                parts += if (onCount > 0) "$onCount ON" else "All off"
+                val totalWatts = states.values
+                    .filter { it.online && (it.currentPowerMw ?: 0) > 0 }
+                    .sumOf { it.currentPowerMw ?: 0 } / 1000.0
+                if (totalWatts >= 0.1) {
+                    parts += String.format(Locale.US, "%.1f W", totalWatts)
+                }
+            }
+            return parts.joinToString(" · ")
+        }
     }
 }

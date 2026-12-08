@@ -370,19 +370,19 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="4dp"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:paddingBottom="6dp">
 
                     <TextView
+                        android:id="@+id/smartDevicesSummaryText"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:letterSpacing="0.08"
                         android:text="@string/smart_home_section_smart_devices"
-                        android:textAllCaps="true"
-                        android:textColor="@color/text_muted_light"
-                        android:textSize="11sp"
+                        android:textColor="@color/text_primary_light"
+                        android:textSize="13sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -397,7 +397,7 @@
                         android:paddingVertical="6dp"
                         android:text="@string/smart_device_refresh"
                         android:textColor="@color/accent_cyan_bright"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -412,12 +412,13 @@
                     android:textColor="@color/text_secondary_light"
                     android:textSize="12sp" />
 
-                <LinearLayout
+                <GridLayout
                     android:id="@+id/smartDevicesListContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="vertical" />
+                    android:layout_marginTop="6dp"
+                    android:columnCount="3"
+                    android:useDefaultMargins="false" />
 
                 </LinearLayout>
 

@@ -80,4 +80,38 @@ data class TapoDeviceState(
             }
         }
     }
+
+    fun formatHeroLabel(): String = when {
+        !online -> "OFFLINE"
+        kind == SmartDeviceKind.BULB && isOn && brightness != null -> "${brightness.coerceIn(1, 100)}%"
+        isOn -> "ON"
+        else -> "OFF"
+    }
+
+    fun formatPrimaryMetric(): String = when {
+        !online -> "Unreachable"
+        kind == SmartDeviceKind.ENERGY_PLUG && currentPowerMw != null && currentPowerMw >= 0 ->
+            String.format(Locale.US, "%.1f W", currentPowerMw / 1000.0)
+        kind == SmartDeviceKind.BULB -> if (isOn) "Light active" else "Light off"
+        else -> if (isOn) "Power on" else "Standby"
+    }
+
+    fun formatSecondaryMetric(): String = when {
+        !online -> model.ifBlank { "Offline" }
+        kind == SmartDeviceKind.ENERGY_PLUG && todayEnergyWh != null && todayEnergyWh >= 0 ->
+            String.format(Locale.US, "%.2f kWh today", todayEnergyWh / 1000.0)
+        kind == SmartDeviceKind.BULB -> model.ifBlank { "Dimmer" }
+        else -> model.ifBlank { "Smart Plug" }
+    }
+
+    fun formatKindBadge(fallbackModel: String = ""): String {
+        val cleanModel = model.ifBlank { fallbackModel }.trim()
+        return if (cleanModel.isNotEmpty()) {
+            cleanModel.uppercase(Locale.US)
+        } else if (kind == SmartDeviceKind.BULB) {
+            "LIGHT"
+        } else {
+            "PLUG"
+        }
+    }
 }
