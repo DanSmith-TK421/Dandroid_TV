@@ -12,7 +12,8 @@ data class WeatherSnapshot(
     val tempC: Double,
     val weatherCode: Int,
     val isDay: Boolean,
-    val fetchedAtMs: Long
+    val fetchedAtMs: Long,
+    val rainChancePct: Int? = null
 )
 
 /**
@@ -43,6 +44,7 @@ class WeatherStore(context: Context) {
                 .remove(KEY_WEATHER_CODE)
                 .remove(KEY_IS_DAY)
                 .remove(KEY_FETCHED_AT_MS)
+                .remove(KEY_RAIN_CHANCE_PCT)
         }
         editor.apply()
     }
@@ -56,6 +58,7 @@ class WeatherStore(context: Context) {
             .remove(KEY_WEATHER_CODE)
             .remove(KEY_IS_DAY)
             .remove(KEY_FETCHED_AT_MS)
+            .remove(KEY_RAIN_CHANCE_PCT)
             .apply()
     }
 
@@ -66,21 +69,32 @@ class WeatherStore(context: Context) {
         val isDay = prefs.getBoolean(KEY_IS_DAY, true)
         val fetchedAt = prefs.getLong(KEY_FETCHED_AT_MS, 0L)
         if (code < 0 || fetchedAt <= 0L) return null
+        val rainChancePct = if (prefs.contains(KEY_RAIN_CHANCE_PCT)) {
+            prefs.getInt(KEY_RAIN_CHANCE_PCT, -1).takeIf { it in 0..100 }
+        } else {
+            null
+        }
         return WeatherSnapshot(
             tempC = temp,
             weatherCode = code,
             isDay = isDay,
-            fetchedAtMs = fetchedAt
+            fetchedAtMs = fetchedAt,
+            rainChancePct = rainChancePct
         )
     }
 
     fun saveSnapshot(snapshot: WeatherSnapshot) {
-        prefs.edit()
+        val editor = prefs.edit()
             .putString(KEY_TEMP_C, snapshot.tempC.toString())
             .putInt(KEY_WEATHER_CODE, snapshot.weatherCode)
             .putBoolean(KEY_IS_DAY, snapshot.isDay)
             .putLong(KEY_FETCHED_AT_MS, snapshot.fetchedAtMs)
-            .apply()
+        if (snapshot.rainChancePct != null) {
+            editor.putInt(KEY_RAIN_CHANCE_PCT, snapshot.rainChancePct.coerceIn(0, 100))
+        } else {
+            editor.remove(KEY_RAIN_CHANCE_PCT)
+        }
+        editor.apply()
     }
 
     fun isCacheFresh(
@@ -103,5 +117,6 @@ class WeatherStore(context: Context) {
         private const val KEY_WEATHER_CODE = "cache_code"
         private const val KEY_IS_DAY = "cache_is_day"
         private const val KEY_FETCHED_AT_MS = "cache_fetched_at_ms"
+        private const val KEY_RAIN_CHANCE_PCT = "cache_rain_chance_pct"
     }
 }

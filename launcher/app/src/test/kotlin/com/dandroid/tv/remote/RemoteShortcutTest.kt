@@ -117,7 +117,8 @@ class RemoteShortcutTest {
                 tempC = 9.0,
                 weatherCode = 3,
                 isDay = true,
-                fetchedAtMs = System.currentTimeMillis()
+                fetchedAtMs = System.currentTimeMillis(),
+                rainChancePct = 40
             )
         )
 
@@ -152,13 +153,16 @@ class RemoteShortcutTest {
 
         val heatingPill = activity.findViewById<View>(R.id.heatingPill)
         val heatingTextView = activity.findViewById<TextView>(R.id.heatingPillText)
+        val indoorText = activity.findViewById<TextView>(R.id.weatherIndoorText).text.toString()
         val weatherText = activity.findViewById<TextView>(R.id.weatherText).text.toString()
+        val rainText = activity.findViewById<TextView>(R.id.weatherRainText).text.toString()
 
         assertEquals(View.VISIBLE, heatingPill.visibility)
         assertEquals("HEATING OFF", heatingTextView.text.toString())
-        assertTrue("Expected indoor temp in weather pill (was: $weatherText)", weatherText.contains("20.4"))
-        assertTrue("Expected room name in weather pill (was: $weatherText)", weatherText.contains("Living Room"))
-        assertTrue("Expected outdoor temp in weather pill (was: $weatherText)", weatherText.contains("9°C"))
+        assertEquals("20.4°", indoorText)
+        assertFalse("Room name should be omitted from weather pill", indoorText.contains("Living Room") || weatherText.contains("Living Room"))
+        assertEquals("9°", weatherText)
+        assertEquals("40%", rainText)
 
         // Case 2: Hot Water ON + Room 0% -> HOT WATER ON
         tadoStore.saveSnapshot(

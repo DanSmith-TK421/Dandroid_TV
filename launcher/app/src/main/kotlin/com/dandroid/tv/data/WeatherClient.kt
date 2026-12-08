@@ -34,7 +34,9 @@ class WeatherClient(
 
     fun fetchCurrentWeather(latitude: Double, longitude: Double): WeatherSnapshot? {
         val url = "https://api.open-meteo.com/v1/forecast" +
-            "?latitude=$latitude&longitude=$longitude&current=temperature_2m,weather_code,is_day&timezone=auto"
+            "?latitude=$latitude&longitude=$longitude" +
+            "&current=temperature_2m,weather_code,is_day" +
+            "&hourly=precipitation_probability&forecast_hours=3&timezone=auto"
         val body = fetcher(url) ?: return null
         return parseCurrentWeatherJson(body, System.currentTimeMillis())
     }
@@ -82,11 +84,18 @@ class WeatherClient(
                 val temp = current.getDouble("temperature_2m")
                 val code = current.getInt("weather_code")
                 val isDay = current.optInt("is_day", 1) == 1
+                val rainArray = root.optJSONObject("hourly")?.optJSONArray("precipitation_probability")
+                val rainChancePct = if (rainArray != null && rainArray.length() > 0 && !rainArray.isNull(0)) {
+                    rainArray.optInt(0, -1).takeIf { it in 0..100 }
+                } else {
+                    null
+                }
                 WeatherSnapshot(
                     tempC = temp,
                     weatherCode = code,
                     isDay = isDay,
-                    fetchedAtMs = nowMs
+                    fetchedAtMs = nowMs,
+                    rainChancePct = rainChancePct
                 )
             } catch (_: JSONException) {
                 null

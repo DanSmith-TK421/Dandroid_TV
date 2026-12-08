@@ -707,42 +707,45 @@ class MainActivity : AppCompatActivity() {
             null
         }
         val insideTemp = selectedRoom?.insideTempC
+        val hasIndoor = insideTemp != null
+        val hasOutdoor = location != null
 
-        if (location == null && insideTemp == null) {
+        if (!hasIndoor && !hasOutdoor) {
             binding.weatherPill.visibility = View.GONE
             return
         }
-        if (location == null && insideTemp != null) {
-            binding.weatherPill.visibility = View.VISIBLE
-            binding.weatherIcon.setImageResource(R.drawable.ic_sidebar_heating)
-            val indoorStr = String.format(Locale.UK, "%.1f", insideTemp)
-            binding.weatherText.text = "In ${indoorStr}°C · ${selectedRoom.name}"
-            return
+
+        binding.weatherPill.visibility = View.VISIBLE
+        if (insideTemp != null) {
+            binding.weatherIndoorGroup.visibility = View.VISIBLE
+            binding.weatherIndoorText.text = "${String.format(Locale.UK, "%.1f", insideTemp)}°"
+        } else {
+            binding.weatherIndoorGroup.visibility = View.GONE
         }
 
-        val loc = location ?: return
-        val snapshot = weatherStore.getCachedSnapshot()
-        binding.weatherPill.visibility = View.VISIBLE
-        if (snapshot != null) {
-            binding.weatherIcon.setImageResource(
-                WeatherClient.iconResForWeatherCode(snapshot.weatherCode, snapshot.isDay)
-            )
-            val condition = WeatherClient.describeWeatherCode(snapshot.weatherCode)
-            if (insideTemp != null) {
-                val indoorStr = String.format(Locale.UK, "%.1f", insideTemp)
-                binding.weatherText.text =
-                    "In ${indoorStr}°C (${selectedRoom.name}) · Out ${snapshot.tempC.roundToInt()}°C $condition"
+        binding.weatherDivider.visibility = if (hasIndoor && hasOutdoor) View.VISIBLE else View.GONE
+
+        if (location != null) {
+            binding.weatherOutdoorGroup.visibility = View.VISIBLE
+            val snapshot = weatherStore.getCachedSnapshot()
+            if (snapshot != null) {
+                binding.weatherIcon.setImageResource(
+                    WeatherClient.iconResForWeatherCode(snapshot.weatherCode, snapshot.isDay)
+                )
+                binding.weatherText.text = "${snapshot.tempC.roundToInt()}°"
+                if (snapshot.rainChancePct != null) {
+                    binding.weatherRainGroup.visibility = View.VISIBLE
+                    binding.weatherRainText.text = "${snapshot.rainChancePct}%"
+                } else {
+                    binding.weatherRainGroup.visibility = View.GONE
+                }
             } else {
-                binding.weatherText.text = "${snapshot.tempC.roundToInt()}°C · $condition · ${loc.name}"
+                binding.weatherIcon.setImageResource(R.drawable.ic_weather_partly_cloudy)
+                binding.weatherText.text = location.name
+                binding.weatherRainGroup.visibility = View.GONE
             }
         } else {
-            binding.weatherIcon.setImageResource(R.drawable.ic_weather_partly_cloudy)
-            binding.weatherText.text = if (insideTemp != null) {
-                val indoorStr = String.format(Locale.UK, "%.1f", insideTemp)
-                "In ${indoorStr}°C (${selectedRoom.name}) · ${loc.name}"
-            } else {
-                loc.name
-            }
+            binding.weatherOutdoorGroup.visibility = View.GONE
         }
     }
 
@@ -752,7 +755,8 @@ class MainActivity : AppCompatActivity() {
             renderWeather()
             return
         }
-        if (!force && weatherStore.isCacheFresh()) {
+        val cached = weatherStore.getCachedSnapshot()
+        if (!force && weatherStore.isCacheFresh() && cached?.rainChancePct != null) {
             renderWeather()
             return
         }

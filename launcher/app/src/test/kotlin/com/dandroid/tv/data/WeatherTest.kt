@@ -36,7 +36,13 @@ class WeatherTest {
         store.saveLocation(london)
         assertEquals(london, store.getLocation())
 
-        val snapshot = WeatherSnapshot(tempC = 11.4, weatherCode = 2, isDay = true, fetchedAtMs = 1_000_000L)
+        val snapshot = WeatherSnapshot(
+            tempC = 11.4,
+            weatherCode = 2,
+            isDay = true,
+            fetchedAtMs = 1_000_000L,
+            rainChancePct = 35
+        )
         store.saveSnapshot(snapshot)
         assertEquals(snapshot, store.getCachedSnapshot())
         assertTrue(store.isCacheFresh(nowMs = 1_000_000L + 5 * 60_000L))
@@ -63,6 +69,9 @@ class WeatherTest {
                 "temperature_2m": 8.6,
                 "is_day": 0,
                 "weather_code": 61
+              },
+              "hourly": {
+                "precipitation_probability": [42, 55, 20]
               }
             }
         """.trimIndent()
@@ -71,6 +80,7 @@ class WeatherTest {
         assertEquals(8.6, parsedWeather!!.tempC, 0.001)
         assertEquals(61, parsedWeather.weatherCode)
         assertFalse(parsedWeather.isDay)
+        assertEquals(42, parsedWeather.rainChancePct)
         assertEquals(42_000L, parsedWeather.fetchedAtMs)
 
         val geoJson = """

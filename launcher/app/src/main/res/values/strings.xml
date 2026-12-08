@@ -111,6 +111,8 @@
     <string name="weather_fetch_failed">Unable to fetch weather right now</string>
     <string name="weather_updated_fmt">Weather set to %1$s</string>
     <string name="weather_cleared">Weather hidden from home screen</string>
+    <string name="weather_in_label">In</string>
+    <string name="weather_out_label">Out</string>
 
     <string name="smart_home_title">Smart Home</string>
     <string name="smart_home_subtitle">Smart devices, cameras &amp; local Tapo controls</string>
