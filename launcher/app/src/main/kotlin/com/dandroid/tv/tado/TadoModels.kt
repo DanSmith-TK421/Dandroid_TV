@@ -74,7 +74,7 @@ data class TadoZoneState(
         !online -> "OFFLINE"
         !powerOn -> "OFF"
         heatingPowerPct > 0.0 && hotWaterOn -> "HEATING ${heatingPowerPct.roundToInt()}%"
-        heatingPowerPct > 0.0 && !hotWaterOn -> "VALVE ${heatingPowerPct.roundToInt()}% · WATER OFF"
+        heatingPowerPct > 0.0 && !hotWaterOn -> "VALVE ${heatingPowerPct.roundToInt()}%"
         hasManualOverlay -> "MANUAL"
         else -> "SCHEDULE"
     }

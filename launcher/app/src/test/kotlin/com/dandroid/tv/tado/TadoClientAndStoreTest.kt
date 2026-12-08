@@ -1,6 +1,7 @@
 package com.dandroid.tv.tado
 
 import android.content.Context
+import com.dandroid.tv.ui.SmartHomeOverlayView
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -99,7 +100,7 @@ class TadoClientAndStoreTest {
         assertEquals(20.6, snapHotWaterOnIdle.roomById(1)?.insideTempC ?: 0.0, 0.01)
         assertEquals(17.8, snapHotWaterOnIdle.roomById(2)?.insideTempC ?: 0.0, 0.01)
 
-        // HW OFF + Bedroom valve 80% -> boilerStatus OFF (requires Hot Water ON for heat!), badge shows WATER OFF
+        // HW OFF + Bedroom valve 80% -> boilerStatus OFF (requires Hot Water ON for heat!), badge shows VALVE 80% without WATER OFF
         val zonesWaterOffRoomCalling = zonesHotWaterOnIdle.map {
             when (it.id) {
                 0 -> it.copy(powerOn = false)
@@ -110,7 +111,9 @@ class TadoClientAndStoreTest {
         val snapWaterOffRoomCalling = TadoHomeSnapshot(1234L, "Home", zonesWaterOffRoomCalling, 1000L)
         assertFalse(snapWaterOffRoomCalling.isHeatingOn)
         assertEquals(TadoBoilerStatus.OFF, snapWaterOffRoomCalling.boilerStatus)
-        assertTrue(snapWaterOffRoomCalling.roomById(2)!!.formatStatusBadge(hotWaterOn = false).contains("WATER OFF"))
+        val waterOffBadge = snapWaterOffRoomCalling.roomById(2)!!.formatStatusBadge(hotWaterOn = false)
+        assertEquals("VALVE 80%", waterOffBadge)
+        assertFalse(waterOffBadge.contains("WATER OFF"))
 
         // HW ON + Bedroom valve 80% -> HEATING_ON + HEATING 80% badge
         val zonesHeatingActive = zonesWaterOffRoomCalling.map {
@@ -182,5 +185,15 @@ class TadoClientAndStoreTest {
         store.clearAll()
         assertFalse(store.isLinked())
         assertNull(store.getCachedSnapshot())
+    }
+
+    @Test
+    fun tadoGridColumns_switchesBetweenTwoAndThreeColumns() {
+        for (count in 0..4) {
+            assertEquals("Expected 2 columns for $count room(s)", 2, SmartHomeOverlayView.tadoGridColumns(count))
+        }
+        for (count in 5..8) {
+            assertEquals("Expected 3 columns for $count room(s)", 3, SmartHomeOverlayView.tadoGridColumns(count))
+        }
     }
 }

@@ -273,4 +273,5 @@
     <string name="tado_rate_limited">Cached · Tado daily limit cooldown</string>
     <string name="tado_target_fmt">Target %1$s°</string>
     <string name="tado_humidity_fmt">%1$d%% humidity</string>
+    <string name="tado_humidity_short_fmt">· %1$d%%</string>
 </resources>

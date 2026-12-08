@@ -704,22 +704,28 @@ class SmartHomeOverlayView @JvmOverloads constructor(
 
         binding.tadoZonesListContainer.removeAllViews()
         val rooms = snap?.heatingZones().orEmpty()
+        val columns = tadoGridColumns(rooms.size)
+        binding.tadoZonesListContainer.columnCount = columns
         val hotWaterActive = hw?.powerOn ?: true
         val inflater = LayoutInflater.from(context)
-        val gap5 = AppTileRenderer.dpToPx(context, 5f).toInt()
-        val gap10 = AppTileRenderer.dpToPx(context, 10f).toInt()
+        val gapH = AppTileRenderer.dpToPx(context, if (columns == 3) 9f else 10f).toInt()
+        val gapV = AppTileRenderer.dpToPx(context, 8f).toInt()
+        val totalRows = (rooms.size + columns - 1) / columns
         var viewToRefocus: View? = null
 
         for ((index, zone) in rooms.withIndex()) {
             val card = ItemTadoZoneCardBinding.inflate(inflater, binding.tadoZonesListContainer, false)
             card.root.tag = zone.id
 
-            val col = index % 2
-            val row = index / 2
+            val col = index % columns
+            val row = index / columns
+            val leftMargin = (col * gapH) / columns
+            val rightMargin = ((columns - 1 - col) * gapH) / columns
+            val bottomMargin = if (row < totalRows - 1) gapV else 0
             val lp = GridLayout.LayoutParams(GridLayout.spec(row), GridLayout.spec(col, 1f)).apply {
                 width = 0
                 height = GridLayout.LayoutParams.WRAP_CONTENT
-                setMargins(if (col == 1) gap5 else 0, 0, if (col == 0) gap5 else 0, gap10)
+                setMargins(leftMargin, 0, rightMargin, bottomMargin)
             }
             card.root.layoutParams = lp
 
@@ -760,7 +766,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             if (humidity != null) {
                 card.tadoZoneHumidityText.visibility = View.VISIBLE
                 card.tadoZoneHumidityText.text =
-                    context.getString(R.string.tado_humidity_fmt, humidity.roundToInt())
+                    context.getString(R.string.tado_humidity_short_fmt, humidity.roundToInt())
             } else {
                 card.tadoZoneHumidityText.visibility = View.GONE
             }
@@ -1704,5 +1710,9 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         binding.cameraQrCodeImage.setImageDrawable(null)
         activeQrBitmap?.recycle()
         activeQrBitmap = null
+    }
+
+    companion object {
+        internal fun tadoGridColumns(roomCount: Int): Int = if (roomCount >= 5) 3 else 2
     }
 }

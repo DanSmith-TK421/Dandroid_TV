@@ -13,7 +13,8 @@
         android:layout_height="match_parent"
         android:background="@drawable/bg_overlay_panel"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="18dp">
 
         <!-- Header -->
         <LinearLayout
@@ -100,7 +101,7 @@
             android:id="@+id/smartHomeTabsRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="10dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -155,7 +156,7 @@
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="10dp"
             android:layout_weight="1"
             android:descendantFocusability="afterDescendants"
             android:fadeScrollbars="false"
@@ -425,7 +426,7 @@
                     android:id="@+id/areaHeating"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="4dp"
                     android:orientation="vertical"
                     android:visibility="gone">
 
@@ -490,7 +491,7 @@
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
-                            android:paddingBottom="10dp">
+                            android:paddingBottom="6dp">
 
                             <TextView
                                 android:id="@+id/tadoHomeStatusText"
@@ -510,7 +511,7 @@
                                 android:focusable="true"
                                 android:focusableInTouchMode="true"
                                 android:paddingHorizontal="12dp"
-                                android:paddingVertical="7dp"
+                                android:paddingVertical="6dp"
                                 android:text="@string/tado_refresh"
                                 android:textColor="@color/accent_cyan_bright"
                                 android:textSize="12sp"
@@ -526,7 +527,7 @@
                                 android:focusable="true"
                                 android:focusableInTouchMode="true"
                                 android:paddingHorizontal="12dp"
-                                android:paddingVertical="7dp"
+                                android:paddingVertical="6dp"
                                 android:text="@string/tado_select_room_none"
                                 android:textColor="@color/text_primary_light"
                                 android:textSize="12sp"
@@ -542,7 +543,7 @@
                                 android:focusable="true"
                                 android:focusableInTouchMode="true"
                                 android:paddingHorizontal="12dp"
-                                android:paddingVertical="7dp"
+                                android:paddingVertical="6dp"
                                 android:text="@string/tado_unlink"
                                 android:textColor="#FFFCA5A5"
                                 android:textSize="12sp"
@@ -556,31 +557,23 @@
                             android:orientation="vertical"
                             android:visibility="gone">
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:letterSpacing="0.08"
-                                android:text="@string/tado_section_hot_water"
-                                android:textAllCaps="true"
-                                android:textColor="@color/text_muted_light"
-                                android:textSize="11sp"
-                                android:textStyle="bold" />
-
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:layout_marginBottom="14dp"
+                                android:layout_marginTop="2dp"
+                                android:layout_marginBottom="10dp"
                                 android:background="@drawable/bg_overlay_card"
                                 android:gravity="center_vertical"
                                 android:orientation="horizontal"
-                                android:padding="14dp">
+                                android:paddingHorizontal="14dp"
+                                android:paddingVertical="9dp">
 
                                 <LinearLayout
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:orientation="vertical">
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
 
                                     <TextView
                                         android:id="@+id/tadoHotWaterTitle"
@@ -588,14 +581,15 @@
                                         android:layout_height="wrap_content"
                                         android:text="@string/tado_hot_water_title"
                                         android:textColor="@color/text_primary_light"
-                                        android:textSize="15sp"
+                                        android:textSize="14sp"
                                         android:textStyle="bold" />
 
                                     <TextView
                                         android:id="@+id/tadoHotWaterStatus"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:layout_marginTop="2dp"
+                                        android:layout_marginStart="10dp"
+                                        android:layout_marginTop="0dp"
                                         android:textColor="@color/text_secondary_light"
                                         android:textSize="12sp" />
                                 </LinearLayout>
@@ -609,7 +603,7 @@
                                     android:focusable="true"
                                     android:focusableInTouchMode="true"
                                     android:paddingHorizontal="14dp"
-                                    android:paddingVertical="8dp"
+                                    android:paddingVertical="6dp"
                                     android:text="@string/tado_hot_water_boost"
                                     android:textColor="@color/heating_amber_text"
                                     android:textSize="12sp"
@@ -625,7 +619,7 @@
                                     android:focusable="true"
                                     android:focusableInTouchMode="true"
                                     android:paddingHorizontal="12dp"
-                                    android:paddingVertical="8dp"
+                                    android:paddingVertical="6dp"
                                     android:text="@string/tado_resume_schedule"
                                     android:textColor="@color/text_secondary_light"
                                     android:textSize="12sp"
@@ -647,8 +641,8 @@
                             android:id="@+id/tadoZonesListContainer"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:columnCount="2"
+                            android:layout_marginTop="6dp"
+                            android:columnCount="3"
                             android:useDefaultMargins="false" />
                     </LinearLayout>
                 </LinearLayout>
