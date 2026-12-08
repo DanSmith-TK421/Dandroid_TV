@@ -130,9 +130,66 @@ class QuickSidebarViewTest {
             View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY)
         )
         sidebar.layout(0, 0, 1000, 600)
+        sidebar.findViewById<View>(R.id.sidebarItemInputs).requestFocus()
         val firstRow = sidebar.findViewById<View>(R.id.sidebarItemInputs)
-        firstRow.requestFocus()
         assertTrue(firstRow.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)))
         assertEquals(3, closedCount)
+    }
+
+    @Test
+    fun sidebarSmartDevicesAndCameras_invokeDistinctCallbacksAndCloseSidebar() {
+        val recentStore = RecentAppsStore(context)
+        val catalog = AppCatalogRepository(context.packageManager, selfPackageName = "com.dandroid.tv")
+        val sidebar = QuickSidebarView(context)
+        var smartDevicesOpened = 0
+        var camerasOpened = 0
+        var closedCount = 0
+
+        assertEquals(
+            "Smart Devices",
+            sidebar.findViewById<TextView>(R.id.sidebarLabelSmartDevices).text.toString()
+        )
+        assertEquals(
+            "Cameras",
+            sidebar.findViewById<TextView>(R.id.sidebarLabelCameras).text.toString()
+        )
+
+        sidebar.open(
+            catalog = catalog,
+            recentAppsStore = recentStore,
+            vpnActive = false,
+            onInputs = {},
+            onSmartDevices = { smartDevicesOpened++ },
+            onCameras = { camerasOpened++ },
+            onWallpapers = {},
+            onVpn = {},
+            onAmbient = {},
+            onSettings = {},
+            onLaunchRecent = {},
+            onClose = { closedCount++ }
+        )
+        sidebar.findViewById<View>(R.id.sidebarItemSmartDevices).performClick()
+        assertEquals(1, smartDevicesOpened)
+        assertEquals(0, camerasOpened)
+        assertEquals(1, closedCount)
+
+        sidebar.open(
+            catalog = catalog,
+            recentAppsStore = recentStore,
+            vpnActive = false,
+            onInputs = {},
+            onSmartDevices = { smartDevicesOpened++ },
+            onCameras = { camerasOpened++ },
+            onWallpapers = {},
+            onVpn = {},
+            onAmbient = {},
+            onSettings = {},
+            onLaunchRecent = {},
+            onClose = { closedCount++ }
+        )
+        sidebar.findViewById<View>(R.id.sidebarItemCameras).performClick()
+        assertEquals(1, smartDevicesOpened)
+        assertEquals(1, camerasOpened)
+        assertEquals(2, closedCount)
     }
 }

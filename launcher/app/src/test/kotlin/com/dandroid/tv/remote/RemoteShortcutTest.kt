@@ -1,0 +1,115 @@
+package com.dandroid.tv.remote
+
+import android.content.Context
+import android.content.Intent
+import android.view.KeyEvent
+import android.view.View
+import android.widget.FrameLayout
+import com.dandroid.tv.R
+import com.dandroid.tv.data.CameraStore
+import com.dandroid.tv.data.NetworkStatusMonitor
+import com.dandroid.tv.data.SmartDeviceStore
+import com.dandroid.tv.ui.MainActivity
+import com.dandroid.tv.ui.SmartHomeOverlayView
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [30])
+class RemoteShortcutTest {
+
+    private lateinit var context: Context
+
+    @Before
+    fun setUp() {
+        context = RuntimeEnvironment.getApplication()
+        RemoteShortcutDispatcher.resetDebounceForTest()
+    }
+
+    @Test
+    fun resolveAction_mapsSpareTclKeysAndIgnoresStandardNavigationKeys() {
+        assertEquals(
+            ShortcutAction.LAUNCH_TIVIMATE,
+            RemoteShortcutDispatcher.resolveAction(RemoteShortcutDispatcher.KEYCODE_TCL_TKEY)
+        )
+        assertEquals(
+            ShortcutAction.OPEN_SMART_HOME,
+            RemoteShortcutDispatcher.resolveAction(RemoteShortcutDispatcher.KEYCODE_TCL_DASHBOARD)
+        )
+        assertEquals(
+            ShortcutAction.NONE,
+            RemoteShortcutDispatcher.resolveAction(KeyEvent.KEYCODE_DPAD_CENTER)
+        )
+        assertEquals(
+            ShortcutAction.NONE,
+            RemoteShortcutDispatcher.resolveAction(KeyEvent.KEYCODE_HOME)
+        )
+    }
+
+    @Test
+    fun shouldDispatch_enforces500msDebouncePerAction() {
+        assertFalse(RemoteShortcutDispatcher.shouldDispatch(ShortcutAction.NONE, 0L))
+        assertTrue(RemoteShortcutDispatcher.shouldDispatch(ShortcutAction.OPEN_SMART_HOME, 100L))
+        assertFalse(RemoteShortcutDispatcher.shouldDispatch(ShortcutAction.OPEN_SMART_HOME, 450L))
+        assertTrue(RemoteShortcutDispatcher.shouldDispatch(ShortcutAction.LAUNCH_TIVIMATE, 200L))
+        assertTrue(RemoteShortcutDispatcher.shouldDispatch(ShortcutAction.OPEN_SMART_HOME, 600L))
+    }
+
+    @Test
+    fun mainActivity_actionOpenSmartHome_togglesHubOverlay() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val overlayHost = activity.findViewById<FrameLayout>(R.id.overlayHost)
+
+        controller.newIntent(Intent(MainActivity.ACTION_OPEN_SMART_HOME))
+        assertEquals(View.VISIBLE, overlayHost.visibility)
+        val overlay = overlayHost.getChildAt(0) as SmartHomeOverlayView
+        assertEquals(View.VISIBLE, overlay.findViewById<View>(R.id.smartHomeTabsRow).visibility)
+        assertEquals(View.VISIBLE, overlay.findViewById<View>(R.id.areaSmartDevices).visibility)
+        assertEquals(View.GONE, overlay.findViewById<View>(R.id.areaCamerasList).visibility)
+
+        controller.newIntent(Intent(MainActivity.ACTION_OPEN_SMART_HOME))
+        assertEquals(View.GONE, overlayHost.visibility)
+    }
+
+    @Test
+    fun smartHomeOverlay_dedicatedModesHideTabsAndIsolateTargetArea() {
+        val smartOverlay = SmartHomeOverlayView(context)
+        val monitor = NetworkStatusMonitor(context) { emptyList() }
+        val cameraStore = CameraStore(context)
+        val smartDeviceStore = SmartDeviceStore(context)
+
+        smartOverlay.open(
+            store = cameraStore,
+            monitor = monitor,
+            onClose = {},
+            smartDeviceStore = smartDeviceStore,
+            mode = SmartHomeOverlayView.SmartHomeMode.SMART_DEVICES_ONLY
+        )
+        assertEquals(View.GONE, smartOverlay.findViewById<View>(R.id.smartHomeTabsRow).visibility)
+        assertEquals(View.VISIBLE, smartOverlay.findViewById<View>(R.id.areaSmartDevices).visibility)
+        assertEquals(View.GONE, smartOverlay.findViewById<View>(R.id.areaCamerasList).visibility)
+        smartOverlay.close()
+
+        val camOverlay = SmartHomeOverlayView(context)
+        camOverlay.open(
+            store = cameraStore,
+            monitor = monitor,
+            onClose = {},
+            smartDeviceStore = smartDeviceStore,
+            mode = SmartHomeOverlayView.SmartHomeMode.CAMERAS_ONLY
+        )
+        assertEquals(View.GONE, camOverlay.findViewById<View>(R.id.smartHomeTabsRow).visibility)
+        assertEquals(View.GONE, camOverlay.findViewById<View>(R.id.areaSmartDevices).visibility)
+        assertEquals(View.VISIBLE, camOverlay.findViewById<View>(R.id.areaCamerasList).visibility)
+        camOverlay.close()
+    }
+}

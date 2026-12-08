@@ -77,7 +77,14 @@ class SmartHomeOverlayView @JvmOverloads constructor(
     private var onCloseCallback: (() -> Unit)? = null
     private var bindHostOverride: String? = null
 
+    enum class SmartHomeMode {
+        HUB,
+        SMART_DEVICES_ONLY,
+        CAMERAS_ONLY
+    }
+
     private var isOpen: Boolean = false
+    private var currentMode: SmartHomeMode = SmartHomeMode.HUB
     private var isScanning: Boolean = false
     private var isRefreshingSmart: Boolean = false
     private var sessionGeneration: Long = 0L
@@ -159,13 +166,15 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         monitor: NetworkStatusMonitor,
         onClose: () -> Unit,
         bindHostOverride: String? = null,
-        smartDeviceStore: SmartDeviceStore = SmartDeviceStore(context.applicationContext)
+        smartDeviceStore: SmartDeviceStore = SmartDeviceStore(context.applicationContext),
+        mode: SmartHomeMode = SmartHomeMode.HUB
     ) {
         this.cameraStore = store
         this.smartDeviceStore = smartDeviceStore
         this.networkMonitor = monitor
         this.onCloseCallback = onClose
         this.bindHostOverride = bindHostOverride
+        this.currentMode = mode
         this.isOpen = true
 
         CameraPipState.registerListener(pipListener)
@@ -173,14 +182,63 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         DoorbellWatchState.registerListener(doorbellListener)
         renderCameras()
         renderSmartDevices()
+        applyModeUi()
         renderActivePipBar(CameraPipState.current)
         renderBabyWatchCard(BabyWatchState.current)
         renderDoorbellWatchCard(DoorbellWatchState.current)
         renderLanSummary(lastScannedDevices)
         closeQrModal(restoreFocus = false)
-        refreshSmartDevices()
+        if (mode != SmartHomeMode.CAMERAS_ONLY) {
+            refreshSmartDevices()
+        }
 
-        binding.btnAddCameraQr.post { binding.btnAddCameraQr.requestFocus() }
+        binding.smartHomePanel.post { requestInitialFocusForMode() }
+    }
+
+    private fun applyModeUi() {
+        when (currentMode) {
+            SmartHomeMode.HUB -> {
+                binding.smartHomeTitleText.setText(R.string.smart_home_title)
+                binding.smartHomeSubtitleText.setText(R.string.smart_home_subtitle)
+                binding.smartHomeTabsRow.visibility = View.VISIBLE
+                showArea(smartDevices = true)
+            }
+
+            SmartHomeMode.SMART_DEVICES_ONLY -> {
+                binding.smartHomeTitleText.setText(R.string.smart_devices_overlay_title)
+                binding.smartHomeSubtitleText.setText(R.string.smart_devices_overlay_subtitle)
+                binding.smartHomeTabsRow.visibility = View.GONE
+                showArea(smartDevices = true)
+            }
+
+            SmartHomeMode.CAMERAS_ONLY -> {
+                binding.smartHomeTitleText.setText(R.string.cameras_overlay_title)
+                binding.smartHomeSubtitleText.setText(R.string.cameras_overlay_subtitle)
+                binding.smartHomeTabsRow.visibility = View.GONE
+                showArea(smartDevices = false)
+            }
+        }
+    }
+
+    private fun requestInitialFocusForMode() {
+        if (!isOpen) return
+        when (currentMode) {
+            SmartHomeMode.HUB -> {
+                binding.tabSmartDevices.requestFocus()
+            }
+
+            SmartHomeMode.SMART_DEVICES_ONLY -> {
+                val firstToggle = binding.smartDevicesListContainer.getChildAt(0)
+                    ?.findViewById<View>(R.id.btnSmartToggle)
+                (firstToggle ?: binding.btnScanLanDevices).requestFocus()
+            }
+
+            SmartHomeMode.CAMERAS_ONLY -> {
+                val firstFullscreen = binding.camerasListContainer.getChildAt(0)
+                    ?.findViewById<View>(R.id.btnCameraFullscreen)
+                (firstFullscreen ?: binding.btnAddCameraQr).requestFocus()
+            }
+        }
     }
 
     fun isQrModalVisible(): Boolean = binding.cameraQrModalOverlay.visibility == View.VISIBLE
@@ -246,6 +304,18 @@ class SmartHomeOverlayView @JvmOverloads constructor(
     private fun renderSmartDevices() {
         val store = smartDeviceStore ?: return
         val devices = store.getDevices()
+        val focusedChild = binding.smartDevicesListContainer.findFocus()
+        var focusedDeviceId: String? = null
+        var focusedChildId = View.NO_ID
+        if (focusedChild != null) {
+            focusedChildId = focusedChild.id
+            var cursor: View? = focusedChild
+            while (cursor != null && cursor.parent !== binding.smartDevicesListContainer) {
+                cursor = cursor.parent as? View
+            }
+            focusedDeviceId = cursor?.tag as? String
+        }
+
         binding.smartDevicesListContainer.removeAllViews()
 
         if (devices.isEmpty()) {
@@ -255,8 +325,10 @@ class SmartHomeOverlayView @JvmOverloads constructor(
 
         binding.smartDevicesEmptyHint.visibility = View.GONE
         val inflater = LayoutInflater.from(context)
+        var viewToRefocus: View? = null
         for (dev in devices) {
             val card = ItemSmartDeviceCardBinding.inflate(inflater, binding.smartDevicesListContainer, false)
+            card.root.tag = dev.id
             val state = smartDeviceStates[dev.id]
             val isOn = state?.isOn == true
             val isBulb = dev.isBulb() || state?.kind == SmartDeviceKind.BULB
@@ -298,7 +370,17 @@ class SmartHomeOverlayView @JvmOverloads constructor(
 
             card.btnSmartRemove.setOnClickListener { confirmDeleteSmartDevice(dev) }
             binding.smartDevicesListContainer.addView(card.root)
+
+            if (dev.id == focusedDeviceId) {
+                val match = if (focusedChildId != View.NO_ID) card.root.findViewById<View>(focusedChildId) else null
+                viewToRefocus = if (match != null && match.visibility == View.VISIBLE) {
+                    match
+                } else {
+                    card.btnSmartToggle
+                }
+            }
         }
+        viewToRefocus?.requestFocus()
     }
 
     private fun refreshSmartDevices() {
@@ -408,7 +490,10 @@ class SmartHomeOverlayView @JvmOverloads constructor(
     }
 
     private fun renderActivePipBar(snapshot: CameraPipState.Snapshot) {
-        if (!snapshot.isRunning || snapshot.cameraName.isEmpty()) {
+        if (currentMode == SmartHomeMode.SMART_DEVICES_ONLY ||
+            !snapshot.isRunning ||
+            snapshot.cameraName.isEmpty()
+        ) {
             binding.activePipBar.visibility = View.GONE
             return
         }

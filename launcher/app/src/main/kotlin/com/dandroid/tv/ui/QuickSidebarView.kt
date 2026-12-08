@@ -31,6 +31,7 @@ class QuickSidebarView @JvmOverloads constructor(
     private val slideInterpolator = DecelerateInterpolator()
 
     private var onInputsCallback: (() -> Unit)? = null
+    private var onSmartDevicesCallback: (() -> Unit)? = null
     private var onCamerasCallback: (() -> Unit)? = null
     private var onWallpapersCallback: (() -> Unit)? = null
     private var onVpnCallback: (() -> Unit)? = null
@@ -49,6 +50,16 @@ class QuickSidebarView @JvmOverloads constructor(
             label = binding.sidebarLabelInputs
         ) {
             val action = onInputsCallback
+            close()
+            action?.invoke()
+        }
+
+        setupQuickRow(
+            row = binding.sidebarItemSmartDevices,
+            icon = binding.sidebarIconSmartDevices,
+            label = binding.sidebarLabelSmartDevices
+        ) {
+            val action = onSmartDevicesCallback
             close()
             action?.invoke()
         }
@@ -110,6 +121,7 @@ class QuickSidebarView @JvmOverloads constructor(
         recentAppsStore: RecentAppsStore,
         vpnActive: Boolean,
         onInputs: () -> Unit,
+        onSmartDevices: () -> Unit = {},
         onCameras: () -> Unit = {},
         onWallpapers: () -> Unit,
         onVpn: () -> Unit,
@@ -119,6 +131,7 @@ class QuickSidebarView @JvmOverloads constructor(
         onClose: () -> Unit
     ) {
         this.onInputsCallback = onInputs
+        this.onSmartDevicesCallback = onSmartDevices
         this.onCamerasCallback = onCameras
         this.onWallpapersCallback = onWallpapers
         this.onVpnCallback = onVpn
@@ -159,6 +172,8 @@ class QuickSidebarView @JvmOverloads constructor(
 
     private fun clearRefs() {
         onInputsCallback = null
+        onSmartDevicesCallback = null
+        onCamerasCallback = null
         onWallpapersCallback = null
         onVpnCallback = null
         onAmbientCallback = null

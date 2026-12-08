@@ -167,7 +167,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.brandLockup.setOnClickListener { openQuickSidebar() }
         binding.vpnPill.setOnClickListener { openSurfsharkVpn() }
-        binding.homeChipSlot.setOnClickListener { openSmartHomeOverlay() }
+        binding.homeChipSlot.setOnClickListener { openSmartHomeOverlay(SmartHomeOverlayView.SmartHomeMode.HUB) }
         binding.inputsChip.setOnClickListener { launchTvInputs() }
         binding.settingsChip.setOnClickListener { openSettingsOverlay() }
 
@@ -211,11 +211,13 @@ class MainActivity : AppCompatActivity() {
         )
 
         dockController.focusDefault()
+        binding.root.post { handleShortcutIntent(intent) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (handleShortcutIntent(intent)) return
         if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             exitAnyMoveMode()
             closeActiveOverlays()
@@ -388,7 +390,8 @@ class MainActivity : AppCompatActivity() {
             recentAppsStore = recentAppsStore,
             vpnActive = currentVpnActive,
             onInputs = ::launchTvInputs,
-            onCameras = ::openSmartHomeOverlay,
+            onSmartDevices = { openSmartHomeOverlay(SmartHomeOverlayView.SmartHomeMode.SMART_DEVICES_ONLY) },
+            onCameras = { openSmartHomeOverlay(SmartHomeOverlayView.SmartHomeMode.CAMERAS_ONLY) },
             onWallpapers = { openWallpapersOverlay(returnToSettings = false) },
             onVpn = ::openSurfsharkVpn,
             onAmbient = ::launchAmbientMode,
@@ -489,7 +492,9 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    internal fun openSmartHomeOverlay() {
+    internal fun openSmartHomeOverlay(
+        mode: SmartHomeOverlayView.SmartHomeMode = SmartHomeOverlayView.SmartHomeMode.HUB
+    ) {
         closeQuickSidebar(restoreFocus = false)
         reopenSettingsAfterWallpapers = false
         val overlay = SmartHomeOverlayView(this)
@@ -498,8 +503,35 @@ class MainActivity : AppCompatActivity() {
             store = cameraStore,
             monitor = networkStatusMonitor,
             onClose = ::closeActiveOverlays,
-            smartDeviceStore = smartDeviceStore
+            smartDeviceStore = smartDeviceStore,
+            mode = mode
         )
+    }
+
+    private fun handleShortcutIntent(intent: Intent?): Boolean {
+        val targetMode = when (intent?.action) {
+            ACTION_OPEN_SMART_HOME -> SmartHomeOverlayView.SmartHomeMode.HUB
+            ACTION_OPEN_SMART_DEVICES -> SmartHomeOverlayView.SmartHomeMode.SMART_DEVICES_ONLY
+            ACTION_OPEN_CAMERAS -> SmartHomeOverlayView.SmartHomeMode.CAMERAS_ONLY
+            else -> return false
+        }
+        intent.action = null
+
+        val existingSmartHome = binding.overlayHost.visibility == View.VISIBLE &&
+            (0 until binding.overlayHost.childCount).any {
+                binding.overlayHost.getChildAt(it) is SmartHomeOverlayView
+            }
+        if (existingSmartHome) {
+            closeActiveOverlays()
+            return true
+        }
+
+        exitAnyMoveMode()
+        closeActiveOverlays()
+        closeQuickSidebar(restoreFocus = false)
+        collapseAppDrawer(focusDock = false)
+        openSmartHomeOverlay(targetMode)
+        return true
     }
 
     private fun updateHomeChipLabel() {
@@ -1020,6 +1052,10 @@ class MainActivity : AppCompatActivity() {
             .getBoolean(KEY_LUNA_FALLBACK_ENABLED, true)
 
     companion object {
+        const val ACTION_OPEN_SMART_HOME = "com.dandroid.tv.action.OPEN_SMART_HOME"
+        const val ACTION_OPEN_SMART_DEVICES = "com.dandroid.tv.action.OPEN_SMART_DEVICES"
+        const val ACTION_OPEN_CAMERAS = "com.dandroid.tv.action.OPEN_CAMERAS"
+
         internal const val PREFS_LAUNCHER = "dandroid_launcher_prefs"
         internal const val KEY_LUNA_FALLBACK_ENABLED = "luna_fallback_enabled"
 
