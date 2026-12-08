@@ -314,13 +314,14 @@
 
                 <!-- Cameras Section -->
                 <TextView
+                    android:id="@+id/camerasSummaryText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:letterSpacing="0.08"
+                    android:layout_marginTop="0dp"
+                    android:paddingBottom="4dp"
                     android:text="@string/smart_home_section_cameras"
-                    android:textAllCaps="true"
-                    android:textColor="@color/text_muted_light"
-                    android:textSize="11sp"
+                    android:textColor="@color/text_primary_light"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
 
                 <!-- Empty State Setup Guide -->
@@ -350,12 +351,13 @@
                         android:textSize="13sp" />
                 </LinearLayout>
 
-                <LinearLayout
+                <GridLayout
                     android:id="@+id/camerasListContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="vertical" />
+                    android:layout_marginTop="4dp"
+                    android:columnCount="3"
+                    android:useDefaultMargins="false" />
 
                 </LinearLayout>
 
@@ -652,239 +654,240 @@
                     android:id="@+id/areaCamerasWatch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
                     android:orientation="vertical">
 
-                <!-- Baby Watch Mode (Auto-Alert PiP) Section -->
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:letterSpacing="0.08"
-                    android:text="@string/baby_watch_section_title"
-                    android:textAllCaps="true"
-                    android:textColor="@color/text_muted_light"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:id="@+id/babyWatchCard"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_overlay_card"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:id="@+id/watchStatusTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/baby_watch_off_title"
-                        android:textColor="@color/text_primary_light"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/watchStatusSubtitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="@string/baby_watch_off_subtitle"
-                        android:textColor="@color/text_secondary_light"
-                        android:textSize="12sp" />
-
-                    <HorizontalScrollView
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:descendantFocusability="afterDescendants"
-                        android:focusable="false"
-                        android:scrollbars="none">
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
 
+                        <!-- Left Card: Baby Watch Mode -->
                         <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal">
+                            android:id="@+id/babyWatchCard"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginEnd="5dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_overlay_card"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="8dp">
 
                             <TextView
-                                android:id="@+id/btnWatchToggle"
+                                android:id="@+id/watchStatusTitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:background="@drawable/bg_overlay_chip"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:focusableInTouchMode="true"
-                                android:paddingHorizontal="12dp"
-                                android:paddingVertical="8dp"
-                                android:text="@string/baby_watch_enable"
-                                android:textColor="@color/accent_cyan_bright"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/btnWatchMotion"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:background="@drawable/bg_overlay_chip"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:focusableInTouchMode="true"
-                                android:paddingHorizontal="12dp"
-                                android:paddingVertical="8dp"
+                                android:ellipsize="end"
+                                android:singleLine="true"
+                                android:text="@string/baby_watch_off_title"
                                 android:textColor="@color/text_primary_light"
-                                android:textSize="12sp"
+                                android:textSize="13sp"
                                 android:textStyle="bold" />
 
                             <TextView
-                                android:id="@+id/btnWatchSound"
+                                android:id="@+id/watchStatusSubtitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:background="@drawable/bg_overlay_chip"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:focusableInTouchMode="true"
-                                android:paddingHorizontal="12dp"
-                                android:paddingVertical="8dp"
-                                android:textColor="@color/text_primary_light"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:singleLine="true"
+                                android:text="@string/baby_watch_off_subtitle"
+                                android:textColor="@color/text_secondary_light"
+                                android:textSize="11sp" />
 
-                            <TextView
-                                android:id="@+id/btnWatchSensitivity"
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:background="@drawable/bg_overlay_chip"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:focusableInTouchMode="true"
-                                android:paddingHorizontal="12dp"
-                                android:paddingVertical="8dp"
-                                android:textColor="@color/text_primary_light"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
+                                android:layout_marginTop="6dp"
+                                android:orientation="horizontal">
 
-                            <TextView
-                                android:id="@+id/btnWatchAutoSound"
-                                android:layout_width="wrap_content"
+                                <TextView
+                                    android:id="@+id/btnWatchToggle"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_overlay_chip"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:focusableInTouchMode="true"
+                                    android:paddingHorizontal="10dp"
+                                    android:paddingVertical="5dp"
+                                    android:singleLine="true"
+                                    android:text="@string/baby_watch_enable"
+                                    android:textColor="@color/accent_cyan_bright"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/btnWatchMotion"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="5dp"
+                                    android:background="@drawable/bg_overlay_chip"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:focusableInTouchMode="true"
+                                    android:paddingHorizontal="10dp"
+                                    android:paddingVertical="5dp"
+                                    android:singleLine="true"
+                                    android:textColor="@color/text_primary_light"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/btnWatchSound"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="5dp"
+                                    android:background="@drawable/bg_overlay_chip"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:focusableInTouchMode="true"
+                                    android:paddingHorizontal="10dp"
+                                    android:paddingVertical="5dp"
+                                    android:singleLine="true"
+                                    android:textColor="@color/text_primary_light"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:background="@drawable/bg_overlay_chip"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:focusableInTouchMode="true"
-                                android:paddingHorizontal="12dp"
-                                android:paddingVertical="8dp"
-                                android:textColor="@color/text_primary_light"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
+                                android:layout_marginTop="4dp"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/btnWatchSensitivity"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_overlay_chip"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:focusableInTouchMode="true"
+                                    android:paddingHorizontal="10dp"
+                                    android:paddingVertical="5dp"
+                                    android:singleLine="true"
+                                    android:textColor="@color/text_primary_light"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/btnWatchAutoSound"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="5dp"
+                                    android:background="@drawable/bg_overlay_chip"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:focusableInTouchMode="true"
+                                    android:paddingHorizontal="10dp"
+                                    android:paddingVertical="5dp"
+                                    android:singleLine="true"
+                                    android:textColor="@color/text_primary_light"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
                         </LinearLayout>
-                    </HorizontalScrollView>
-                </LinearLayout>
 
-                <!-- Doorbell Ring Auto-PiP Section -->
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:letterSpacing="0.08"
-                    android:text="@string/doorbell_watch_section_title"
-                    android:textAllCaps="true"
-                    android:textColor="@color/text_muted_light"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:id="@+id/doorbellWatchCard"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_overlay_card"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:id="@+id/doorbellStatusTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/doorbell_watch_off_title"
-                        android:textColor="@color/text_primary_light"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/doorbellStatusSubtitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="@string/doorbell_watch_off_subtitle"
-                        android:textColor="@color/text_secondary_light"
-                        android:textSize="12sp" />
-
-                    <HorizontalScrollView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:descendantFocusability="afterDescendants"
-                        android:focusable="false"
-                        android:scrollbars="none">
-
+                        <!-- Right Card: Doorbell Ring Auto-PiP -->
                         <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal">
+                            android:id="@+id/doorbellWatchCard"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginStart="5dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_overlay_card"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="8dp">
 
                             <TextView
-                                android:id="@+id/btnDoorbellToggle"
+                                android:id="@+id/doorbellStatusTitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:background="@drawable/bg_overlay_chip"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:focusableInTouchMode="true"
-                                android:paddingHorizontal="12dp"
-                                android:paddingVertical="8dp"
-                                android:text="@string/doorbell_watch_enable"
-                                android:textColor="@color/accent_cyan_bright"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/btnDoorbellSound"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:background="@drawable/bg_overlay_chip"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:focusableInTouchMode="true"
-                                android:paddingHorizontal="12dp"
-                                android:paddingVertical="8dp"
+                                android:ellipsize="end"
+                                android:singleLine="true"
+                                android:text="@string/doorbell_watch_off_title"
                                 android:textColor="@color/text_primary_light"
-                                android:textSize="12sp"
+                                android:textSize="13sp"
                                 android:textStyle="bold" />
 
                             <TextView
-                                android:id="@+id/btnDoorbellTest"
+                                android:id="@+id/doorbellStatusSubtitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:background="@drawable/bg_overlay_chip"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:focusableInTouchMode="true"
-                                android:paddingHorizontal="12dp"
-                                android:paddingVertical="8dp"
-                                android:text="@string/doorbell_watch_test"
-                                android:textColor="@color/text_primary_light"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:singleLine="true"
+                                android:text="@string/doorbell_watch_off_subtitle"
+                                android:textColor="@color/text_secondary_light"
+                                android:textSize="11sp" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/btnDoorbellToggle"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_overlay_chip"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:focusableInTouchMode="true"
+                                    android:paddingHorizontal="10dp"
+                                    android:paddingVertical="5dp"
+                                    android:singleLine="true"
+                                    android:text="@string/doorbell_watch_enable"
+                                    android:textColor="@color/accent_cyan_bright"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/btnDoorbellSound"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="5dp"
+                                    android:background="@drawable/bg_overlay_chip"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:focusableInTouchMode="true"
+                                    android:paddingHorizontal="10dp"
+                                    android:paddingVertical="5dp"
+                                    android:singleLine="true"
+                                    android:textColor="@color/text_primary_light"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/btnDoorbellTest"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_overlay_chip"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:focusableInTouchMode="true"
+                                    android:paddingHorizontal="10dp"
+                                    android:paddingVertical="5dp"
+                                    android:singleLine="true"
+                                    android:text="@string/doorbell_watch_test"
+                                    android:textColor="@color/text_primary_light"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
                         </LinearLayout>
-                    </HorizontalScrollView>
-                </LinearLayout>
-
+                    </LinearLayout>
                 </LinearLayout>
 
                 <!-- LAN Devices Summary Card -->

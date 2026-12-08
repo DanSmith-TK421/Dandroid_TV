@@ -2,6 +2,7 @@ package com.dandroid.tv.model
 
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.util.Locale
 
 enum class CameraType {
     RTSP_TAPO,
@@ -140,6 +141,23 @@ data class CameraProfile(
         } else {
             "$trimmedHost:$safePort/$cleanPath"
         }
+    }
+
+    fun formatTypeBadge(): String {
+        val cleanModel = model.trim()
+        if (cleanModel.isNotEmpty()) return cleanModel.uppercase(Locale.US)
+        return when (type) {
+            CameraType.TAPO_HUB_DOORBELL -> "DOORBELL"
+            CameraType.TAPO_HUB_CAMERA -> "HUB CAM"
+            CameraType.RTSP_TAPO -> "TAPO"
+            CameraType.RTSP_GENERIC -> "RTSP"
+        }
+    }
+
+    fun formatSourceLabel(): String = when {
+        isDoorbell() -> "Tapo Doorbell"
+        isTapoHubDevice() -> "Tapo Hub Camera"
+        else -> "Local RTSP"
     }
 
     companion object {

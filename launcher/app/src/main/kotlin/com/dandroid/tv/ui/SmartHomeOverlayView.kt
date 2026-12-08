@@ -126,14 +126,17 @@ class SmartHomeOverlayView @JvmOverloads constructor(
 
     private val pipListener: (CameraPipState.Snapshot) -> Unit = { snapshot ->
         renderActivePipBar(snapshot)
+        if (isOpen) renderCameras()
     }
 
     private val watchListener: (BabyWatchState.Snapshot) -> Unit = { snapshot ->
         renderBabyWatchCard(snapshot)
+        if (isOpen) renderCameras()
     }
 
     private val doorbellListener: (DoorbellWatchState.Snapshot) -> Unit = { snapshot ->
         renderDoorbellWatchCard(snapshot)
+        if (isOpen) renderCameras()
     }
 
     init {
@@ -370,7 +373,49 @@ class SmartHomeOverlayView @JvmOverloads constructor(
     private fun renderCameras() {
         val store = cameraStore ?: return
         val cameras = store.getCameras()
+        val focusedChild = binding.camerasListContainer.findFocus()
+        var focusedCameraId: String? = null
+        var focusedChildId = View.NO_ID
+        if (focusedChild != null) {
+            focusedChildId = focusedChild.id
+            var cursor: View? = focusedChild
+            while (cursor != null && cursor.parent !== binding.camerasListContainer) {
+                cursor = cursor.parent as? View
+            }
+            focusedCameraId = cursor?.tag as? String
+        }
+
+        val pipSnap = CameraPipState.current
+        val watchSnap = BabyWatchState.current
+        val watchCfg = store.getWatchConfig()
+        val doorbellSnap = DoorbellWatchState.current
+        val doorbellCfg = store.getDoorbellWatchConfig()
+
+        val pipActive = pipSnap.isRunning && !pipSnap.cameraId.isNullOrBlank()
+        val babyWatchActive = watchSnap.isWatching || watchCfg.enabled
+        val doorbellActive = doorbellSnap.isWatching || doorbellCfg.enabled
+        val summary = formatCamerasSummary(cameras.size, pipActive, babyWatchActive, doorbellActive)
+        if (summary.isEmpty()) {
+            binding.camerasSummaryText.setText(R.string.smart_home_section_cameras)
+            binding.camerasSummaryText.setTextColor(
+                ContextCompat.getColor(context, R.color.text_secondary_light)
+            )
+        } else {
+            binding.camerasSummaryText.text = summary
+            binding.camerasSummaryText.setTextColor(
+                ContextCompat.getColor(
+                    context,
+                    if (pipActive || babyWatchActive || doorbellActive) {
+                        R.color.accent_cyan_bright
+                    } else {
+                        R.color.text_secondary_light
+                    }
+                )
+            )
+        }
+
         binding.camerasListContainer.removeAllViews()
+        updateLanSectionVisibility()
 
         if (cameras.isEmpty()) {
             binding.camerasEmptyGuide.visibility = View.VISIBLE
@@ -378,10 +423,42 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         }
 
         binding.camerasEmptyGuide.visibility = View.GONE
+        val columns = cameraGridColumns(cameras.size)
+        binding.camerasListContainer.columnCount = columns
         val inflater = LayoutInflater.from(context)
-        for (camera in cameras) {
+        var viewToRefocus: View? = null
+        for ((index, camera) in cameras.withIndex()) {
             val card = ItemCameraCardBinding.inflate(inflater, binding.camerasListContainer, false)
+            card.root.tag = camera.id
+            card.root.layoutParams = buildGridCardLayoutParams(index, cameras.size, columns)
+
+            val isPipHere = pipSnap.isRunning && pipSnap.cameraId == camera.id
+            val isBabyWatched = babyWatchActive && (watchSnap.cameraId ?: watchCfg.cameraId) == camera.id
+            val isDoorbellArmed = doorbellActive && (doorbellSnap.cameraId ?: doorbellCfg.doorbellCameraId) == camera.id
+
+            card.root.isSelected = isPipHere || isBabyWatched || isDoorbellArmed
+            when {
+                isPipHere -> {
+                    card.cameraStatusBadge.text = "LIVE PiP"
+                    card.cameraStatusBadge.setTextColor(ContextCompat.getColor(context, R.color.accent_cyan_bright))
+                }
+                isBabyWatched -> {
+                    card.cameraStatusBadge.text = "WATCHING"
+                    card.cameraStatusBadge.setTextColor(ContextCompat.getColor(context, R.color.vpn_emerald_text))
+                }
+                isDoorbellArmed -> {
+                    card.cameraStatusBadge.text = "ARMED"
+                    card.cameraStatusBadge.setTextColor(ContextCompat.getColor(context, R.color.vpn_emerald_text))
+                }
+                else -> {
+                    card.cameraStatusBadge.text = "READY"
+                    card.cameraStatusBadge.setTextColor(ContextCompat.getColor(context, R.color.text_muted_light))
+                }
+            }
+
             card.cameraCardName.text = camera.name
+            card.cameraTypeBadge.text = camera.formatTypeBadge()
+            card.cameraSourceLabel.text = camera.formatSourceLabel()
             card.cameraCardEndpoint.text = camera.redactedEndpoint()
 
             card.btnCameraFullscreen.setOnClickListener { launchFullscreenCamera(camera.id) }
@@ -389,7 +466,17 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             card.btnCameraRemove.setOnClickListener { confirmDeleteCamera(camera) }
 
             binding.camerasListContainer.addView(card.root)
+
+            if (camera.id == focusedCameraId) {
+                val match = if (focusedChildId != View.NO_ID) card.root.findViewById<View>(focusedChildId) else null
+                viewToRefocus = if (match != null && match.visibility == View.VISIBLE) {
+                    match
+                } else {
+                    card.btnCameraFullscreen
+                }
+            }
         }
+        viewToRefocus?.requestFocus()
     }
 
     private fun updateLanSectionVisibility() {
@@ -402,7 +489,13 @@ class SmartHomeOverlayView @JvmOverloads constructor(
                     View.GONE
                 }
             }
-            SmartHomeTab.CAMERAS -> View.VISIBLE
+            SmartHomeTab.CAMERAS -> {
+                if (isScanning || lastScannedDevices != null || cameraStore?.getCameras().isNullOrEmpty()) {
+                    View.VISIBLE
+                } else {
+                    View.GONE
+                }
+            }
         }
     }
 
@@ -1141,6 +1234,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         val store = cameraStore ?: return
         val config = store.getWatchConfig()
         val isActive = watchSnapshot.isWatching || config.enabled
+        binding.babyWatchCard.isSelected = isActive
 
         if (isActive) {
             val camName = watchSnapshot.cameraName.ifBlank {
@@ -1290,6 +1384,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         val cameras = store.getCameras()
         val doorbell = config.doorbellCameraId?.let { id -> cameras.firstOrNull { it.id == id } }
             ?: cameras.firstOrNull { it.isDoorbell() }
+        binding.doorbellWatchCard.isSelected = isArmed && doorbell != null
 
         if (isArmed && doorbell != null) {
             val label = snapshot.cameraName.ifBlank { doorbell.name }
@@ -1798,6 +1893,25 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         internal fun tadoGridColumns(roomCount: Int): Int = if (roomCount >= 5) 3 else 2
 
         internal fun smartDeviceGridColumns(deviceCount: Int): Int = if (deviceCount >= 5) 3 else 2
+
+        internal fun cameraGridColumns(cameraCount: Int): Int = if (cameraCount == 3 || cameraCount >= 5) 3 else 2
+
+        internal fun formatCamerasSummary(
+            totalCount: Int,
+            pipActive: Boolean,
+            babyWatchActive: Boolean,
+            doorbellActive: Boolean
+        ): String {
+            if (totalCount <= 0) return ""
+            val cameraLabel = if (totalCount == 1) "camera" else "cameras"
+            val parts = ArrayList<String>(4)
+            parts += "$totalCount $cameraLabel"
+            if (pipActive) parts += "PiP live"
+            if (babyWatchActive) parts += "Baby Watch ON"
+            if (doorbellActive) parts += "Doorbell armed"
+            if (parts.size == 1) parts += "Ready"
+            return parts.joinToString(" · ")
+        }
 
         internal fun formatSmartDevicesSummary(totalCount: Int, states: Map<String, TapoDeviceState>): String {
             if (totalCount <= 0) return ""
