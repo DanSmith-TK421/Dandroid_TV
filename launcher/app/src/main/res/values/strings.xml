@@ -36,7 +36,10 @@
 
     <string name="sidebar_hdmi_inputs">HDMI Inputs</string>
     <string name="sidebar_smart_devices">Smart Devices</string>
+    <string name="sidebar_heating">Heating</string>
     <string name="sidebar_cameras">Cameras</string>
+    <string name="heating_on">HEATING ON</string>
+    <string name="heating_off">HEATING OFF</string>
     <string name="sidebar_wallpapers">Wallpapers</string>
     <string name="sidebar_vpn">Surfshark VPN</string>
     <string name="sidebar_ambient">Ambient Mode</string>
@@ -232,6 +235,39 @@
     <string name="hub_link_empty">Hub connected, but no paired cameras or doorbells were returned</string>
     <string name="hub_link_failed_fmt">Hub link failed: %1$s</string>
     <string name="remote_shortcut_service_label">Dandroid TV Remote Shortcuts</string>
-    <string name="remote_shortcut_service_desc">Maps spare TCL remote buttons to TiviMate and Smart Home.</string>
+    <string name="remote_shortcut_service_desc">Maps spare TCL remote buttons to TiviMate and the floating Quick Sidebar.</string>
     <string name="remote_shortcut_tivimate_missing">TiviMate is not installed</string>
+
+    <string name="smart_home_tab_heating">Heating</string>
+    <string name="heating_overlay_title">Heating &amp; Hot Water</string>
+    <string name="heating_overlay_subtitle">Tado rooms, temperatures &amp; hot water</string>
+    <string name="tado_connect_title">Connect Tado Account</string>
+    <string name="tado_connect_subtitle">Sign in with your phone QR code — no TV password typing required. Uses frugal polling for free Tado accounts.</string>
+    <string name="tado_connect_action">Connect Tado</string>
+    <string name="tado_refresh">Refresh</string>
+    <string name="tado_select_room_fmt">TV Room: %1$s</string>
+    <string name="tado_select_room_none">TV Room: None</string>
+    <string name="tado_unlink">Sign Out</string>
+    <string name="tado_unlink_confirm_title">Disconnect Tado?</string>
+    <string name="tado_unlink_confirm_msg">This signs out Tado on this TV.</string>
+    <string name="tado_qr_title">Sign in to Tado</string>
+    <string name="tado_qr_instructions">Scan the QR code on your phone or open the link below, log into Tado, and tap Approve.</string>
+    <string name="tado_qr_code_fmt">Code: %1$s</string>
+    <string name="tado_qr_waiting">Waiting for approval on your phone…</string>
+    <string name="tado_qr_connected">Tado connected! Loading rooms…</string>
+    <string name="tado_qr_failed_fmt">Tado sign-in failed: %1$s</string>
+    <string name="tado_hot_water_title">Hot Water</string>
+    <string name="tado_hot_water_boost">Boost 30m</string>
+    <string name="tado_hot_water_off">Turn Off</string>
+    <string name="tado_temp_down">-0.5°</string>
+    <string name="tado_temp_up">+0.5°</string>
+    <string name="tado_turn_off">Off</string>
+    <string name="tado_resume_schedule">Schedule</string>
+    <string name="tado_this_tv_badge">This TV</string>
+    <string name="tado_section_hot_water">Hot Water</string>
+    <string name="tado_section_rooms">Rooms</string>
+    <string name="tado_command_failed_fmt">Tado error: %1$s</string>
+    <string name="tado_room_dialog_title">Select Room for This TV</string>
+    <string name="tado_room_none_option">None (hide indoor temp)</string>
+    <string name="tado_rate_limited">Cached · Tado daily limit cooldown</string>
 </resources>

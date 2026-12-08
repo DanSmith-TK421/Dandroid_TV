@@ -13,11 +13,11 @@ import java.util.EnumMap
 enum class ShortcutAction {
     NONE,
     LAUNCH_TIVIMATE,
-    OPEN_SMART_HOME
+    TOGGLE_SIDEBAR
 }
 
 /**
- * Resolves spare TCL RC833 remote keys and intent actions into TiviMate and Smart Home
+ * Resolves spare TCL RC833 remote keys and intent actions into TiviMate and floating Quick Sidebar
  * navigation commands with a 500 ms debounce against duplicate triggers.
  */
 object RemoteShortcutDispatcher {
@@ -35,7 +35,7 @@ object RemoteShortcutDispatcher {
     @Suppress("UNUSED_PARAMETER")
     fun resolveAction(keyCode: Int, scanCode: Int = 0): ShortcutAction = when (keyCode) {
         KEYCODE_TCL_TKEY -> ShortcutAction.LAUNCH_TIVIMATE
-        KEYCODE_TCL_DASHBOARD -> ShortcutAction.OPEN_SMART_HOME
+        KEYCODE_TCL_DASHBOARD -> ShortcutAction.TOGGLE_SIDEBAR
         else -> ShortcutAction.NONE
     }
 
@@ -55,6 +55,18 @@ object RemoteShortcutDispatcher {
         synchronized(lock) {
             lastDispatchMs.clear()
         }
+    }
+
+    fun openMainActivityAction(context: Context, action: String) {
+        val appContext = context.applicationContext ?: context
+        val intent = Intent(appContext, MainActivity::class.java)
+            .setAction(action)
+            .addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP
+            )
+        appContext.startActivity(intent)
     }
 
     fun dispatch(
@@ -85,15 +97,8 @@ object RemoteShortcutDispatcher {
                 }
             }
 
-            ShortcutAction.OPEN_SMART_HOME -> {
-                val smartHomeIntent = Intent(appContext, MainActivity::class.java)
-                    .setAction(MainActivity.ACTION_OPEN_SMART_HOME)
-                    .addFlags(
-                        Intent.FLAG_ACTIVITY_NEW_TASK or
-                            Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                            Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    )
-                appContext.startActivity(smartHomeIntent)
+            ShortcutAction.TOGGLE_SIDEBAR -> {
+                openMainActivityAction(appContext, MainActivity.ACTION_OPEN_SIDEBAR)
                 true
             }
 

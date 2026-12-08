@@ -249,6 +249,40 @@
                 android:orientation="horizontal">
 
                 <LinearLayout
+                    android:id="@+id/heatingPill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_vpn_pill_off"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:nextFocusDown="@+id/dockContainer"
+                    android:nextFocusLeft="@+id/brandLockup"
+                    android:nextFocusRight="@+id/vpnPill"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="6dp"
+                    android:visibility="gone">
+
+                    <View
+                        android:id="@+id/heatingPillDot"
+                        android:layout_width="7dp"
+                        android:layout_height="7dp"
+                        android:background="@drawable/bg_heating_dot" />
+
+                    <TextView
+                        android:id="@+id/heatingPillText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:text="@string/heating_off"
+                        android:textColor="@color/text_primary_light"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/vpnPill"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -257,7 +291,7 @@
                     android:focusable="true"
                     android:gravity="center_vertical"
                     android:nextFocusDown="@+id/dockContainer"
-                    android:nextFocusLeft="@+id/brandLockup"
+                    android:nextFocusLeft="@+id/heatingPill"
                     android:nextFocusRight="@+id/homeChipSlot"
                     android:orientation="horizontal"
                     android:paddingHorizontal="12dp"

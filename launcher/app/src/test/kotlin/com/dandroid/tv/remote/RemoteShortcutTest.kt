@@ -5,10 +5,19 @@ import android.content.Intent
 import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.TextView
 import com.dandroid.tv.R
 import com.dandroid.tv.data.CameraStore
 import com.dandroid.tv.data.NetworkStatusMonitor
 import com.dandroid.tv.data.SmartDeviceStore
+import com.dandroid.tv.data.WeatherLocation
+import com.dandroid.tv.data.WeatherSnapshot
+import com.dandroid.tv.data.WeatherStore
+import com.dandroid.tv.tado.TadoHomeSnapshot
+import com.dandroid.tv.tado.TadoStore
+import com.dandroid.tv.tado.TadoTokens
+import com.dandroid.tv.tado.TadoZoneState
+import com.dandroid.tv.tado.TadoZoneType
 import com.dandroid.tv.ui.MainActivity
 import com.dandroid.tv.ui.SmartHomeOverlayView
 import org.junit.Assert.assertEquals
@@ -32,6 +41,10 @@ class RemoteShortcutTest {
     fun setUp() {
         context = RuntimeEnvironment.getApplication()
         RemoteShortcutDispatcher.resetDebounceForTest()
+        context.getSharedPreferences(TadoStore.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().clear().commit()
+        context.getSharedPreferences(WeatherStore.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().clear().commit()
     }
 
     @Test
@@ -41,7 +54,7 @@ class RemoteShortcutTest {
             RemoteShortcutDispatcher.resolveAction(RemoteShortcutDispatcher.KEYCODE_TCL_TKEY)
         )
         assertEquals(
-            ShortcutAction.OPEN_SMART_HOME,
+            ShortcutAction.TOGGLE_SIDEBAR,
             RemoteShortcutDispatcher.resolveAction(RemoteShortcutDispatcher.KEYCODE_TCL_DASHBOARD)
         )
         assertEquals(
@@ -57,10 +70,10 @@ class RemoteShortcutTest {
     @Test
     fun shouldDispatch_enforces500msDebouncePerAction() {
         assertFalse(RemoteShortcutDispatcher.shouldDispatch(ShortcutAction.NONE, 0L))
-        assertTrue(RemoteShortcutDispatcher.shouldDispatch(ShortcutAction.OPEN_SMART_HOME, 100L))
-        assertFalse(RemoteShortcutDispatcher.shouldDispatch(ShortcutAction.OPEN_SMART_HOME, 450L))
+        assertTrue(RemoteShortcutDispatcher.shouldDispatch(ShortcutAction.TOGGLE_SIDEBAR, 100L))
+        assertFalse(RemoteShortcutDispatcher.shouldDispatch(ShortcutAction.TOGGLE_SIDEBAR, 450L))
         assertTrue(RemoteShortcutDispatcher.shouldDispatch(ShortcutAction.LAUNCH_TIVIMATE, 200L))
-        assertTrue(RemoteShortcutDispatcher.shouldDispatch(ShortcutAction.OPEN_SMART_HOME, 600L))
+        assertTrue(RemoteShortcutDispatcher.shouldDispatch(ShortcutAction.TOGGLE_SIDEBAR, 600L))
     }
 
     @Test
@@ -78,6 +91,77 @@ class RemoteShortcutTest {
 
         controller.newIntent(Intent(MainActivity.ACTION_OPEN_SMART_HOME))
         assertEquals(View.GONE, overlayHost.visibility)
+    }
+
+    @Test
+    fun mainActivity_actionOpenHeating_opensDedicatedHeatingOverlay() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val overlayHost = activity.findViewById<FrameLayout>(R.id.overlayHost)
+
+        controller.newIntent(Intent(MainActivity.ACTION_OPEN_HEATING))
+        assertEquals(View.VISIBLE, overlayHost.visibility)
+        val overlay = overlayHost.getChildAt(0) as SmartHomeOverlayView
+        assertEquals(View.GONE, overlay.findViewById<View>(R.id.smartHomeTabsRow).visibility)
+        assertEquals(View.VISIBLE, overlay.findViewById<View>(R.id.areaHeating).visibility)
+        assertEquals(View.GONE, overlay.findViewById<View>(R.id.areaSmartDevices).visibility)
+        assertEquals(View.GONE, overlay.findViewById<View>(R.id.areaCamerasList).visibility)
+    }
+
+    @Test
+    fun mainActivity_heatingPillAndIndoorWeatherReflectTadoHotWaterAndSelectedRoom() {
+        val weatherStore = WeatherStore(context)
+        weatherStore.saveLocation(WeatherLocation("Belfast", 54.5973, -5.9301))
+        weatherStore.saveSnapshot(
+            WeatherSnapshot(
+                tempC = 9.0,
+                weatherCode = 3,
+                isDay = true,
+                fetchedAtMs = System.currentTimeMillis()
+            )
+        )
+
+        val tadoStore = TadoStore(context)
+        tadoStore.saveTokens(TadoTokens("acc", "ref", System.currentTimeMillis() + 600_000L))
+        tadoStore.saveHomeInfo(42L, "Home")
+        tadoStore.setSelectedRoomZoneId(1)
+        tadoStore.saveSnapshot(
+            TadoHomeSnapshot(
+                homeId = 42L,
+                homeName = "Home",
+                zones = listOf(
+                    TadoZoneState(
+                        id = 0,
+                        name = "Hot Water",
+                        type = TadoZoneType.HOT_WATER,
+                        powerOn = true
+                    ),
+                    TadoZoneState(
+                        id = 1,
+                        name = "Living Room",
+                        type = TadoZoneType.HEATING,
+                        powerOn = true,
+                        insideTempC = 20.4,
+                        targetTempC = 20.5,
+                        heatingPowerPct = 0.0
+                    )
+                ),
+                fetchedAtMs = System.currentTimeMillis()
+            )
+        )
+
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+
+        val heatingPill = activity.findViewById<View>(R.id.heatingPill)
+        val heatingText = activity.findViewById<TextView>(R.id.heatingPillText).text.toString()
+        val weatherText = activity.findViewById<TextView>(R.id.weatherText).text.toString()
+
+        assertEquals(View.VISIBLE, heatingPill.visibility)
+        assertEquals("HEATING ON", heatingText)
+        assertTrue("Expected indoor temp in weather pill (was: $weatherText)", weatherText.contains("20.4"))
+        assertTrue("Expected room name in weather pill (was: $weatherText)", weatherText.contains("Living Room"))
+        assertTrue("Expected outdoor temp in weather pill (was: $weatherText)", weatherText.contains("9°C"))
     }
 
     @Test

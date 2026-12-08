@@ -34,6 +34,7 @@ import com.dandroid.tv.data.SmartDeviceStore
 import com.dandroid.tv.databinding.ItemCameraCardBinding
 import com.dandroid.tv.databinding.ItemLanDeviceBinding
 import com.dandroid.tv.databinding.ItemSmartDeviceCardBinding
+import com.dandroid.tv.databinding.ItemTadoZoneCardBinding
 import com.dandroid.tv.databinding.OverlaySmartHomeBinding
 import com.dandroid.tv.model.CameraProfile
 import com.dandroid.tv.model.CameraType
@@ -41,6 +42,11 @@ import com.dandroid.tv.model.SmartDeviceKind
 import com.dandroid.tv.model.SmartDeviceProfile
 import com.dandroid.tv.model.TapoDeviceState
 import com.dandroid.tv.smarthome.TapoTpapClient
+import com.dandroid.tv.tado.TadoClient
+import com.dandroid.tv.tado.TadoHomeSnapshot
+import com.dandroid.tv.tado.TadoStore
+import com.dandroid.tv.tado.TadoTokenPollResult
+import com.dandroid.tv.tado.TadoZoneState
 import com.dandroid.tv.upload.CameraSetupServer
 import com.dandroid.tv.upload.QrCodeRenderer
 import java.io.IOException
@@ -71,26 +77,43 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         Thread(r, "dandroid-smart-home-ctrl").apply { isDaemon = true }
     }
 
+    private val tadoExecutor = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "dandroid-tado-ctrl").apply { isDaemon = true }
+    }
+
     private var cameraStore: CameraStore? = null
     private var smartDeviceStore: SmartDeviceStore? = null
+    private var tadoStore: TadoStore? = null
     private var networkMonitor: NetworkStatusMonitor? = null
     private var onCloseCallback: (() -> Unit)? = null
+    private var onTadoUpdatedCallback: (() -> Unit)? = null
     private var bindHostOverride: String? = null
 
     enum class SmartHomeMode {
         HUB,
         SMART_DEVICES_ONLY,
+        HEATING_ONLY,
         CAMERAS_ONLY
+    }
+
+    enum class SmartHomeTab {
+        SMART_DEVICES,
+        HEATING,
+        CAMERAS
     }
 
     private var isOpen: Boolean = false
     private var currentMode: SmartHomeMode = SmartHomeMode.HUB
+    private var activeTab: SmartHomeTab = SmartHomeTab.SMART_DEVICES
     private var isScanning: Boolean = false
     private var isRefreshingSmart: Boolean = false
+    private var isRefreshingTado: Boolean = false
+    private var tadoLastError: String? = null
     private var sessionGeneration: Long = 0L
     private var lastScannedDevices: List<DiscoveredLanDevice>? = null
     private val smartDeviceStates = LinkedHashMap<String, TapoDeviceState>()
     private val smartBusyIds = HashSet<String>()
+    private val tadoBusyZoneIds = HashSet<Int>()
 
     internal var activeSetupServer: CameraSetupServer? = null
         private set
@@ -136,27 +159,59 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         binding.btnDoorbellSound.setOnClickListener { toggleDoorbellSound() }
         binding.btnDoorbellTest.setOnClickListener { testDoorbellPopup() }
         binding.btnRefreshSmartDevices.setOnClickListener { refreshSmartDevices() }
-        binding.tabCameras.setOnClickListener { showArea(smartDevices = false) }
-        binding.tabSmartDevices.setOnClickListener { showArea(smartDevices = true) }
-        showArea(smartDevices = false)
+
+        binding.btnConnectTado.setOnClickListener { startTadoSignIn() }
+        binding.btnTadoRefresh.setOnClickListener { refreshTado(ignoreFreshness = true) }
+        binding.btnTadoSelectRoom.setOnClickListener { showSelectTvRoomDialog() }
+        binding.btnTadoUnlink.setOnClickListener { confirmUnlinkTado() }
+        binding.btnHotWaterToggle.setOnClickListener { toggleHotWater() }
+        binding.btnHotWaterSchedule.setOnClickListener {
+            val hwZone = tadoStore?.getCachedSnapshot()?.hotWaterZone() ?: return@setOnClickListener
+            resumeTadoSchedule(hwZone.id)
+        }
+
+        binding.tabSmartDevices.setOnClickListener { showTab(SmartHomeTab.SMART_DEVICES) }
+        binding.tabHeating.setOnClickListener {
+            showTab(SmartHomeTab.HEATING)
+            maybeRefreshTadoOnTabEnter()
+        }
+        binding.tabCameras.setOnClickListener { showTab(SmartHomeTab.CAMERAS) }
+        showTab(SmartHomeTab.SMART_DEVICES)
     }
 
-    /** Switches between the Cameras area and the Smart Devices area. */
+    /** Switches between Smart Devices, Heating, and Cameras sections. */
     internal fun showArea(smartDevices: Boolean) {
-        val cameraVisibility = if (smartDevices) View.GONE else View.VISIBLE
+        showTab(if (smartDevices) SmartHomeTab.SMART_DEVICES else SmartHomeTab.CAMERAS)
+    }
+
+    internal fun showTab(tab: SmartHomeTab) {
+        activeTab = tab
+        binding.areaSmartDevices.visibility =
+            if (tab == SmartHomeTab.SMART_DEVICES) View.VISIBLE else View.GONE
+        binding.areaHeating.visibility =
+            if (tab == SmartHomeTab.HEATING) View.VISIBLE else View.GONE
+        val cameraVisibility = if (tab == SmartHomeTab.CAMERAS) View.VISIBLE else View.GONE
         binding.areaCamerasList.visibility = cameraVisibility
         binding.areaCamerasWatch.visibility = cameraVisibility
-        binding.areaSmartDevices.visibility = if (smartDevices) View.VISIBLE else View.GONE
-        binding.tabCameras.setTextColor(
-            ContextCompat.getColor(
-                context,
-                if (smartDevices) R.color.text_muted_light else R.color.accent_cyan_bright
-            )
-        )
+        binding.lanDiscoverySection.visibility =
+            if (tab == SmartHomeTab.HEATING) View.GONE else View.VISIBLE
+
         binding.tabSmartDevices.setTextColor(
             ContextCompat.getColor(
                 context,
-                if (smartDevices) R.color.accent_cyan_bright else R.color.text_muted_light
+                if (tab == SmartHomeTab.SMART_DEVICES) R.color.accent_cyan_bright else R.color.text_muted_light
+            )
+        )
+        binding.tabHeating.setTextColor(
+            ContextCompat.getColor(
+                context,
+                if (tab == SmartHomeTab.HEATING) R.color.heating_amber_text else R.color.text_muted_light
+            )
+        )
+        binding.tabCameras.setTextColor(
+            ContextCompat.getColor(
+                context,
+                if (tab == SmartHomeTab.CAMERAS) R.color.accent_cyan_bright else R.color.text_muted_light
             )
         )
     }
@@ -167,12 +222,16 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         onClose: () -> Unit,
         bindHostOverride: String? = null,
         smartDeviceStore: SmartDeviceStore = SmartDeviceStore(context.applicationContext),
-        mode: SmartHomeMode = SmartHomeMode.HUB
+        mode: SmartHomeMode = SmartHomeMode.HUB,
+        tadoStore: TadoStore = TadoStore(context.applicationContext),
+        onTadoUpdated: () -> Unit = {}
     ) {
         this.cameraStore = store
         this.smartDeviceStore = smartDeviceStore
+        this.tadoStore = tadoStore
         this.networkMonitor = monitor
         this.onCloseCallback = onClose
+        this.onTadoUpdatedCallback = onTadoUpdated
         this.bindHostOverride = bindHostOverride
         this.currentMode = mode
         this.isOpen = true
@@ -182,14 +241,18 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         DoorbellWatchState.registerListener(doorbellListener)
         renderCameras()
         renderSmartDevices()
+        renderHeating()
         applyModeUi()
         renderActivePipBar(CameraPipState.current)
         renderBabyWatchCard(BabyWatchState.current)
         renderDoorbellWatchCard(DoorbellWatchState.current)
         renderLanSummary(lastScannedDevices)
         closeQrModal(restoreFocus = false)
-        if (mode != SmartHomeMode.CAMERAS_ONLY) {
+        if (mode == SmartHomeMode.HUB || mode == SmartHomeMode.SMART_DEVICES_ONLY) {
             refreshSmartDevices()
+        }
+        if (mode == SmartHomeMode.HEATING_ONLY) {
+            maybeRefreshTadoOnTabEnter()
         }
 
         binding.smartHomePanel.post { requestInitialFocusForMode() }
@@ -201,21 +264,28 @@ class SmartHomeOverlayView @JvmOverloads constructor(
                 binding.smartHomeTitleText.setText(R.string.smart_home_title)
                 binding.smartHomeSubtitleText.setText(R.string.smart_home_subtitle)
                 binding.smartHomeTabsRow.visibility = View.VISIBLE
-                showArea(smartDevices = true)
+                showTab(SmartHomeTab.SMART_DEVICES)
             }
 
             SmartHomeMode.SMART_DEVICES_ONLY -> {
                 binding.smartHomeTitleText.setText(R.string.smart_devices_overlay_title)
                 binding.smartHomeSubtitleText.setText(R.string.smart_devices_overlay_subtitle)
                 binding.smartHomeTabsRow.visibility = View.GONE
-                showArea(smartDevices = true)
+                showTab(SmartHomeTab.SMART_DEVICES)
+            }
+
+            SmartHomeMode.HEATING_ONLY -> {
+                binding.smartHomeTitleText.setText(R.string.heating_overlay_title)
+                binding.smartHomeSubtitleText.setText(R.string.heating_overlay_subtitle)
+                binding.smartHomeTabsRow.visibility = View.GONE
+                showTab(SmartHomeTab.HEATING)
             }
 
             SmartHomeMode.CAMERAS_ONLY -> {
                 binding.smartHomeTitleText.setText(R.string.cameras_overlay_title)
                 binding.smartHomeSubtitleText.setText(R.string.cameras_overlay_subtitle)
                 binding.smartHomeTabsRow.visibility = View.GONE
-                showArea(smartDevices = false)
+                showTab(SmartHomeTab.CAMERAS)
             }
         }
     }
@@ -231,6 +301,19 @@ class SmartHomeOverlayView @JvmOverloads constructor(
                 val firstToggle = binding.smartDevicesListContainer.getChildAt(0)
                     ?.findViewById<View>(R.id.btnSmartToggle)
                 (firstToggle ?: binding.btnScanLanDevices).requestFocus()
+            }
+
+            SmartHomeMode.HEATING_ONLY -> {
+                val linked = tadoStore?.isLinked() == true
+                val focusTarget: View = if (!linked) {
+                    binding.btnConnectTado
+                } else {
+                    binding.tadoZonesListContainer.getChildAt(0)
+                        ?.findViewById<View>(R.id.btnTadoTempUp)
+                        ?: binding.btnHotWaterToggle.takeIf { binding.tadoHotWaterSection.visibility == View.VISIBLE }
+                        ?: binding.btnTadoRefresh
+                }
+                focusTarget.requestFocus()
             }
 
             SmartHomeMode.CAMERAS_ONLY -> {
@@ -250,7 +333,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         binding.smartHomePanel.descendantFocusability = FOCUS_AFTER_DESCENDANTS
         releaseQrBitmap()
         if (restoreFocus && isOpen) {
-            binding.btnAddCameraQr.post { binding.btnAddCameraQr.requestFocus() }
+            binding.smartHomePanel.post { requestInitialFocusForMode() }
         }
     }
 
@@ -273,6 +356,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         releaseQrBitmap()
         scanExecutor.shutdownNow()
         smartExecutor.shutdownNow()
+        tadoExecutor.shutdownNow()
         super.onDetachedFromWindow()
     }
 
@@ -489,8 +573,384 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             .show()
     }
 
+    private fun maybeRefreshTadoOnTabEnter() {
+        val store = tadoStore ?: return
+        if (!store.isLinked()) return
+        if (!store.isCacheFresh(TadoStore.OVERLAY_REFRESH_INTERVAL_MS)) {
+            refreshTado(ignoreFreshness = false)
+        }
+    }
+
+    private fun refreshTado(ignoreFreshness: Boolean) {
+        val store = tadoStore ?: return
+        if (!store.isLinked() || isRefreshingTado) return
+        isRefreshingTado = true
+        tadoLastError = null
+        renderHeating()
+        try {
+            tadoExecutor.execute {
+                val result = TadoClient.refreshZoneStates(store, ignoreFreshness = ignoreFreshness)
+                mainHandler.post {
+                    isRefreshingTado = false
+                    if (!isOpen) return@post
+                    result.onSuccess {
+                        tadoLastError = null
+                        onTadoUpdatedCallback?.invoke()
+                    }.onFailure { err ->
+                        tadoLastError = err.message
+                        if (err !is TadoClient.RateLimitedException) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.tado_command_failed_fmt, err.message ?: "error"),
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                    renderHeating()
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            isRefreshingTado = false
+        }
+    }
+
+    private fun renderHeating() {
+        val store = tadoStore ?: return
+        val linked = store.isLinked()
+        binding.tadoNotLinkedCard.visibility = if (linked) View.GONE else View.VISIBLE
+        binding.tadoLinkedContainer.visibility = if (linked) View.VISIBLE else View.GONE
+        if (!linked) return
+
+        val snap = store.getCachedSnapshot()
+        val selectedRoomId = store.getSelectedRoomZoneId()
+        val selectedRoom = snap?.roomById(selectedRoomId)
+        binding.btnTadoSelectRoom.text = if (selectedRoom != null) {
+            context.getString(R.string.tado_select_room_fmt, selectedRoom.name)
+        } else {
+            context.getString(R.string.tado_select_room_none)
+        }
+
+        binding.tadoHomeStatusText.text = when {
+            isRefreshingTado -> "${snap?.homeName ?: "Tado"} · ${context.getString(R.string.smart_device_querying)}"
+            store.isRateLimited() -> context.getString(R.string.tado_rate_limited)
+            tadoLastError != null -> tadoLastError
+            snap != null -> {
+                val timeStr = SimpleDateFormat("HH:mm", Locale.UK).format(Date(snap.fetchedAtMs))
+                val stateLabel = if (snap.isHeatingOn) {
+                    context.getString(R.string.heating_on)
+                } else {
+                    context.getString(R.string.heating_off)
+                }
+                "${snap.homeName} · $stateLabel · Updated $timeStr"
+            }
+            else -> store.getHomeName().ifBlank { "Tado" }
+        }
+
+        // Hot Water Card
+        val hw = snap?.hotWaterZone()
+        if (hw == null) {
+            binding.tadoHotWaterSection.visibility = View.GONE
+        } else {
+            binding.tadoHotWaterSection.visibility = View.VISIBLE
+            binding.tadoHotWaterTitle.text = hw.name.ifBlank { context.getString(R.string.tado_hot_water_title) }
+            binding.tadoHotWaterStatus.text = hw.formatHotWaterStatus()
+            binding.btnHotWaterToggle.setText(
+                if (hw.powerOn) R.string.tado_hot_water_off else R.string.tado_hot_water_boost
+            )
+            binding.btnHotWaterToggle.setTextColor(
+                ContextCompat.getColor(
+                    context,
+                    if (hw.powerOn) R.color.text_primary_light else R.color.heating_amber_text
+                )
+            )
+            binding.btnHotWaterSchedule.visibility = if (hw.hasManualOverlay) View.VISIBLE else View.GONE
+        }
+
+        // Rooms List with Focus Preservation
+        val focusedChild = binding.tadoZonesListContainer.findFocus()
+        var focusedZoneId: Int? = null
+        var focusedChildViewId = View.NO_ID
+        if (focusedChild != null) {
+            focusedChildViewId = focusedChild.id
+            var cursor: View? = focusedChild
+            while (cursor != null && cursor.parent !== binding.tadoZonesListContainer) {
+                cursor = cursor.parent as? View
+            }
+            focusedZoneId = cursor?.tag as? Int
+        }
+
+        binding.tadoZonesListContainer.removeAllViews()
+        val rooms = snap?.heatingZones().orEmpty()
+        val inflater = LayoutInflater.from(context)
+        var viewToRefocus: View? = null
+
+        for (zone in rooms) {
+            val card = ItemTadoZoneCardBinding.inflate(inflater, binding.tadoZonesListContainer, false)
+            card.root.tag = zone.id
+            card.tadoZoneName.text = zone.name
+            card.tadoZoneBadge.visibility = if (zone.id == selectedRoomId) View.VISIBLE else View.GONE
+            card.tadoZoneDetails.text = zone.formatRoomDetails()
+
+            val baseTarget = zone.targetTempC ?: zone.insideTempC ?: 20.0
+            card.btnTadoTempDown.setOnClickListener {
+                setTadoRoomTemp(zone, ((baseTarget - 0.5).coerceAtLeast(5.0)))
+            }
+            card.btnTadoTempUp.setOnClickListener {
+                setTadoRoomTemp(zone, ((baseTarget + 0.5).coerceAtMost(25.0)))
+            }
+            if (zone.hasManualOverlay) {
+                card.btnTadoSecondary.setText(R.string.tado_resume_schedule)
+                card.btnTadoSecondary.setTextColor(ContextCompat.getColor(context, R.color.accent_cyan_bright))
+                card.btnTadoSecondary.setOnClickListener { resumeTadoSchedule(zone.id) }
+            } else {
+                card.btnTadoSecondary.setText(R.string.tado_turn_off)
+                card.btnTadoSecondary.setTextColor(ContextCompat.getColor(context, R.color.text_secondary_light))
+                card.btnTadoSecondary.setOnClickListener { setTadoRoomOff(zone.id) }
+            }
+
+            binding.tadoZonesListContainer.addView(card.root)
+
+            if (zone.id == focusedZoneId) {
+                val match = if (focusedChildViewId != View.NO_ID) card.root.findViewById<View>(focusedChildViewId) else null
+                viewToRefocus = if (match != null && match.visibility == View.VISIBLE) {
+                    match
+                } else {
+                    card.btnTadoTempUp
+                }
+            }
+        }
+        viewToRefocus?.requestFocus()
+    }
+
+    private fun setTadoRoomTemp(zone: TadoZoneState, targetTempC: Double) {
+        val store = tadoStore ?: return
+        if (!tadoBusyZoneIds.add(zone.id)) return
+        try {
+            tadoExecutor.execute {
+                val result = TadoClient.setRoomTemperature(store, zone.id, targetTempC)
+                mainHandler.post {
+                    tadoBusyZoneIds.remove(zone.id)
+                    if (!isOpen) return@post
+                    handleTadoMutationResult(result)
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            tadoBusyZoneIds.remove(zone.id)
+        }
+    }
+
+    private fun setTadoRoomOff(zoneId: Int) {
+        val store = tadoStore ?: return
+        if (!tadoBusyZoneIds.add(zoneId)) return
+        try {
+            tadoExecutor.execute {
+                val result = TadoClient.setRoomOff(store, zoneId)
+                mainHandler.post {
+                    tadoBusyZoneIds.remove(zoneId)
+                    if (!isOpen) return@post
+                    handleTadoMutationResult(result)
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            tadoBusyZoneIds.remove(zoneId)
+        }
+    }
+
+    private fun toggleHotWater() {
+        val store = tadoStore ?: return
+        val hw = store.getCachedSnapshot()?.hotWaterZone() ?: return
+        if (!tadoBusyZoneIds.add(hw.id)) return
+        val nextOn = !hw.powerOn
+        try {
+            tadoExecutor.execute {
+                val result = TadoClient.setHotWaterPower(store, hw.id, powerOn = nextOn)
+                mainHandler.post {
+                    tadoBusyZoneIds.remove(hw.id)
+                    if (!isOpen) return@post
+                    handleTadoMutationResult(result)
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            tadoBusyZoneIds.remove(hw.id)
+        }
+    }
+
+    private fun resumeTadoSchedule(zoneId: Int) {
+        val store = tadoStore ?: return
+        if (!tadoBusyZoneIds.add(zoneId)) return
+        try {
+            tadoExecutor.execute {
+                val result = TadoClient.resumeSchedule(store, zoneId)
+                mainHandler.post {
+                    tadoBusyZoneIds.remove(zoneId)
+                    if (!isOpen) return@post
+                    handleTadoMutationResult(result)
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            tadoBusyZoneIds.remove(zoneId)
+        }
+    }
+
+    private fun handleTadoMutationResult(result: Result<TadoHomeSnapshot>) {
+        result.onSuccess {
+            tadoLastError = null
+            renderHeating()
+            onTadoUpdatedCallback?.invoke()
+        }.onFailure { err ->
+            Toast.makeText(
+                context,
+                context.getString(R.string.tado_command_failed_fmt, err.message ?: "error"),
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private fun showSelectTvRoomDialog() {
+        val store = tadoStore ?: return
+        val rooms = store.getCachedSnapshot()?.heatingZones().orEmpty()
+        if (rooms.isEmpty()) {
+            Toast.makeText(context, R.string.smart_device_querying, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val labels = mutableListOf(context.getString(R.string.tado_room_none_option))
+        val ids = mutableListOf(TadoStore.NO_ROOM_SELECTED)
+        for (room in rooms) {
+            labels += room.name
+            ids += room.id
+        }
+        AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
+            .setTitle(R.string.tado_room_dialog_title)
+            .setItems(labels.toTypedArray()) { _, which ->
+                val chosenId = ids.getOrNull(which) ?: TadoStore.NO_ROOM_SELECTED
+                store.setSelectedRoomZoneId(chosenId)
+                renderHeating()
+                onTadoUpdatedCallback?.invoke()
+            }
+            .show()
+    }
+
+    private fun confirmUnlinkTado() {
+        val store = tadoStore ?: return
+        AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
+            .setTitle(R.string.tado_unlink_confirm_title)
+            .setMessage(R.string.tado_unlink_confirm_msg)
+            .setPositiveButton(R.string.tado_unlink) { _, _ ->
+                store.clearAll()
+                tadoLastError = null
+                renderHeating()
+                onTadoUpdatedCallback?.invoke()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun startTadoSignIn() {
+        val store = tadoStore ?: return
+        stopSetupServer()
+        val generation = ++sessionGeneration
+
+        binding.cameraQrTitleText.setText(R.string.tado_qr_title)
+        binding.cameraQrInstructionsText.setText(R.string.tado_qr_instructions)
+        binding.cameraQrUrlText.text = "https://login.tado.com/oauth2/device"
+        binding.cameraQrStatusText.setText(R.string.tado_qr_waiting)
+        releaseQrBitmap()
+        binding.smartHomePanel.descendantFocusability = FOCUS_BLOCK_DESCENDANTS
+        binding.cameraQrModalOverlay.visibility = View.VISIBLE
+        binding.btnCloseCameraQrModal.post { binding.btnCloseCameraQrModal.requestFocus() }
+
+        Thread({
+            val startResult = TadoClient.startDeviceAuth()
+            val authStart = startResult.getOrNull()
+            if (authStart == null) {
+                val msg = startResult.exceptionOrNull()?.message ?: "Unable to contact Tado"
+                mainHandler.post {
+                    if (!isOpen || generation != sessionGeneration) return@post
+                    binding.cameraQrStatusText.text =
+                        context.getString(R.string.tado_qr_failed_fmt, msg)
+                }
+                return@Thread
+            }
+
+            val qrSizePx = AppTileRenderer.dpToPx(context, 210f).toInt().coerceAtLeast(210)
+            val bitmap = QrCodeRenderer.render(authStart.verificationUriComplete, sizePx = qrSizePx)
+            mainHandler.post {
+                if (!isOpen || generation != sessionGeneration) {
+                    bitmap.recycle()
+                    return@post
+                }
+                releaseQrBitmap()
+                activeQrBitmap = bitmap
+                binding.cameraQrCodeImage.setImageBitmap(bitmap)
+                binding.cameraQrUrlText.text = authStart.verificationUriComplete
+                binding.cameraQrStatusText.text =
+                    "${context.getString(R.string.tado_qr_code_fmt, authStart.userCode)} · ${context.getString(R.string.tado_qr_waiting)}"
+            }
+
+            var intervalMs = authStart.intervalSec * 1000L
+            val deadlineMs = System.currentTimeMillis() + authStart.expiresInSec * 1000L
+            while (isOpen && generation == sessionGeneration && System.currentTimeMillis() < deadlineMs) {
+                try {
+                    Thread.sleep(intervalMs)
+                } catch (_: InterruptedException) {
+                    return@Thread
+                }
+                if (!isOpen || generation != sessionGeneration) return@Thread
+
+                when (val poll = TadoClient.pollDeviceToken(authStart.deviceCode)) {
+                    is TadoTokenPollResult.Authorized -> {
+                        store.saveTokens(poll.tokens)
+                        mainHandler.post {
+                            if (!isOpen || generation != sessionGeneration) return@post
+                            binding.cameraQrStatusText.setText(R.string.tado_qr_connected)
+                        }
+                        val discoverResult = TadoClient.discoverHomeAndZones(store)
+                        mainHandler.post {
+                            if (!isOpen || generation != sessionGeneration) return@post
+                            closeQrModal(restoreFocus = true)
+                            discoverResult.onFailure { err ->
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.tado_command_failed_fmt, err.message ?: "error"),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                            renderHeating()
+                            onTadoUpdatedCallback?.invoke()
+                        }
+                        return@Thread
+                    }
+
+                    TadoTokenPollResult.Pending -> Unit
+                    TadoTokenPollResult.SlowDown -> intervalMs = (intervalMs + 3000L).coerceAtMost(15_000L)
+                    TadoTokenPollResult.Expired -> {
+                        mainHandler.post {
+                            if (!isOpen || generation != sessionGeneration) return@post
+                            binding.cameraQrStatusText.text =
+                                context.getString(R.string.tado_qr_failed_fmt, "Code expired — click Done and retry")
+                        }
+                        return@Thread
+                    }
+
+                    is TadoTokenPollResult.Error -> {
+                        mainHandler.post {
+                            if (!isOpen || generation != sessionGeneration) return@post
+                            binding.cameraQrStatusText.text =
+                                context.getString(R.string.tado_qr_failed_fmt, poll.message)
+                        }
+                        return@Thread
+                    }
+                }
+            }
+        }, "dandroid-tado-oauth").apply {
+            isDaemon = true
+            start()
+        }
+    }
+
     private fun renderActivePipBar(snapshot: CameraPipState.Snapshot) {
         if (currentMode == SmartHomeMode.SMART_DEVICES_ONLY ||
+            currentMode == SmartHomeMode.HEATING_ONLY ||
             !snapshot.isRunning ||
             snapshot.cameraName.isEmpty()
         ) {
@@ -1138,6 +1598,8 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         val bitmap = QrCodeRenderer.render(setupUrl, sizePx = qrSizePx)
         releaseQrBitmap()
         activeQrBitmap = bitmap
+        binding.cameraQrTitleText.setText(R.string.camera_qr_title)
+        binding.cameraQrInstructionsText.setText(R.string.camera_qr_instructions)
         binding.cameraQrCodeImage.setImageBitmap(bitmap)
         binding.cameraQrUrlText.text = setupUrl
         binding.cameraQrStatusText.setText(R.string.camera_qr_status_waiting)

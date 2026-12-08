@@ -16,6 +16,9 @@
     <color name="vpn_emerald">#34D399</color>
     <color name="vpn_emerald_text">#6EE7B7</color>
 
+    <color name="heating_amber">#FB923C</color>
+    <color name="heating_amber_text">#FDBA74</color>
+
     <color name="glass_border_subtle">#33FFFFFF</color>
     <color name="glass_border_focus">#EBFFFFFF</color>
 </resources>

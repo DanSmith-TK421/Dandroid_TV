@@ -142,12 +142,17 @@ class QuickSidebarViewTest {
         val catalog = AppCatalogRepository(context.packageManager, selfPackageName = "com.dandroid.tv")
         val sidebar = QuickSidebarView(context)
         var smartDevicesOpened = 0
+        var heatingOpened = 0
         var camerasOpened = 0
         var closedCount = 0
 
         assertEquals(
             "Smart Devices",
             sidebar.findViewById<TextView>(R.id.sidebarLabelSmartDevices).text.toString()
+        )
+        assertEquals(
+            "Heating",
+            sidebar.findViewById<TextView>(R.id.sidebarLabelHeating).text.toString()
         )
         assertEquals(
             "Cameras",
@@ -160,6 +165,7 @@ class QuickSidebarViewTest {
             vpnActive = false,
             onInputs = {},
             onSmartDevices = { smartDevicesOpened++ },
+            onHeating = { heatingOpened++ },
             onCameras = { camerasOpened++ },
             onWallpapers = {},
             onVpn = {},
@@ -170,6 +176,7 @@ class QuickSidebarViewTest {
         )
         sidebar.findViewById<View>(R.id.sidebarItemSmartDevices).performClick()
         assertEquals(1, smartDevicesOpened)
+        assertEquals(0, heatingOpened)
         assertEquals(0, camerasOpened)
         assertEquals(1, closedCount)
 
@@ -179,6 +186,28 @@ class QuickSidebarViewTest {
             vpnActive = false,
             onInputs = {},
             onSmartDevices = { smartDevicesOpened++ },
+            onHeating = { heatingOpened++ },
+            onCameras = { camerasOpened++ },
+            onWallpapers = {},
+            onVpn = {},
+            onAmbient = {},
+            onSettings = {},
+            onLaunchRecent = {},
+            onClose = { closedCount++ }
+        )
+        sidebar.findViewById<View>(R.id.sidebarItemHeating).performClick()
+        assertEquals(1, smartDevicesOpened)
+        assertEquals(1, heatingOpened)
+        assertEquals(0, camerasOpened)
+        assertEquals(2, closedCount)
+
+        sidebar.open(
+            catalog = catalog,
+            recentAppsStore = recentStore,
+            vpnActive = false,
+            onInputs = {},
+            onSmartDevices = { smartDevicesOpened++ },
+            onHeating = { heatingOpened++ },
             onCameras = { camerasOpened++ },
             onWallpapers = {},
             onVpn = {},
@@ -189,7 +218,8 @@ class QuickSidebarViewTest {
         )
         sidebar.findViewById<View>(R.id.sidebarItemCameras).performClick()
         assertEquals(1, smartDevicesOpened)
+        assertEquals(1, heatingOpened)
         assertEquals(1, camerasOpened)
-        assertEquals(2, closedCount)
+        assertEquals(3, closedCount)
     }
 }

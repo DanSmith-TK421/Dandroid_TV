@@ -42,6 +42,8 @@ import com.dandroid.tv.databinding.ActivityMainBinding
 import com.dandroid.tv.model.DockTileItem
 import com.dandroid.tv.model.InstalledApp
 import com.dandroid.tv.model.WallpaperConfig
+import com.dandroid.tv.tado.TadoClient
+import com.dandroid.tv.tado.TadoStore
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -65,9 +67,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var weatherStore: WeatherStore
     private lateinit var cameraStore: CameraStore
     private lateinit var smartDeviceStore: SmartDeviceStore
+    private lateinit var tadoStore: TadoStore
     private val weatherClient = WeatherClient()
     private val weatherExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "dandroid-weather").apply { isDaemon = true }
+    }
+    private val tadoExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "dandroid-tado-main").apply { isDaemon = true }
     }
     private val pipStateListener: (CameraPipState.Snapshot) -> Unit = { _ ->
         updateHomeChipLabel()
@@ -114,6 +120,7 @@ class MainActivity : AppCompatActivity() {
         weatherStore = WeatherStore(applicationContext)
         cameraStore = CameraStore(applicationContext)
         smartDeviceStore = SmartDeviceStore(applicationContext)
+        tadoStore = TadoStore(applicationContext)
 
         wallpaperController = WallpaperController(
             primaryView = binding.wallpaperPrimary,
@@ -158,6 +165,7 @@ class MainActivity : AppCompatActivity() {
 
         applyWallpaperConfig(wallpaperStore.getConfig())
         renderWeather()
+        applyTadoState()
         positionCollapsedSheetImmediate()
         binding.homeContent.post {
             if (!isAppDrawerExpanded) {
@@ -166,6 +174,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.brandLockup.setOnClickListener { openQuickSidebar() }
+        binding.heatingPill.setOnClickListener { openSmartHomeOverlay(SmartHomeOverlayView.SmartHomeMode.HEATING_ONLY) }
         binding.vpnPill.setOnClickListener { openSurfsharkVpn() }
         binding.homeChipSlot.setOnClickListener { openSmartHomeOverlay(SmartHomeOverlayView.SmartHomeMode.HUB) }
         binding.inputsChip.setOnClickListener { launchTvInputs() }
@@ -199,6 +208,7 @@ class MainActivity : AppCompatActivity() {
                         isAppDrawerExpanded ->
                             collapseAppDrawer(focusDock = true)
                         binding.brandLockup.isFocused ||
+                            binding.heatingPill.isFocused ||
                             binding.vpnPill.isFocused ||
                             binding.homeChipSlot.isFocused ||
                             binding.inputsChip.isFocused ||
@@ -241,6 +251,8 @@ class MainActivity : AppCompatActivity() {
             updateDateSubtitle()
         }
         refreshWeatherIfNeeded(force = false)
+        applyTadoState()
+        refreshTadoIfNeeded(force = false)
         CameraPipState.registerListener(pipStateListener)
         BabyWatchState.registerListener(watchStateListener)
         DoorbellWatchState.registerListener(doorbellStateListener)
@@ -267,6 +279,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         weatherExecutor.shutdownNow()
+        tadoExecutor.shutdownNow()
         isClosingOverlays = true
         isClosingSidebar = true
         try {
@@ -391,6 +404,7 @@ class MainActivity : AppCompatActivity() {
             vpnActive = currentVpnActive,
             onInputs = ::launchTvInputs,
             onSmartDevices = { openSmartHomeOverlay(SmartHomeOverlayView.SmartHomeMode.SMART_DEVICES_ONLY) },
+            onHeating = { openSmartHomeOverlay(SmartHomeOverlayView.SmartHomeMode.HEATING_ONLY) },
             onCameras = { openSmartHomeOverlay(SmartHomeOverlayView.SmartHomeMode.CAMERAS_ONLY) },
             onWallpapers = { openWallpapersOverlay(returnToSettings = false) },
             onVpn = ::openSurfsharkVpn,
@@ -504,24 +518,29 @@ class MainActivity : AppCompatActivity() {
             monitor = networkStatusMonitor,
             onClose = ::closeActiveOverlays,
             smartDeviceStore = smartDeviceStore,
-            mode = mode
+            mode = mode,
+            tadoStore = tadoStore,
+            onTadoUpdated = { applyTadoState() }
         )
     }
 
     private fun handleShortcutIntent(intent: Intent?): Boolean {
-        val targetMode = when (intent?.action) {
-            ACTION_OPEN_SMART_HOME -> SmartHomeOverlayView.SmartHomeMode.HUB
-            ACTION_OPEN_SMART_DEVICES -> SmartHomeOverlayView.SmartHomeMode.SMART_DEVICES_ONLY
-            ACTION_OPEN_CAMERAS -> SmartHomeOverlayView.SmartHomeMode.CAMERAS_ONLY
-            else -> return false
-        }
+        val action = intent?.action ?: return false
+        val isKnown = action == ACTION_OPEN_SMART_HOME ||
+            action == ACTION_OPEN_SMART_DEVICES ||
+            action == ACTION_OPEN_HEATING ||
+            action == ACTION_OPEN_CAMERAS ||
+            action == ACTION_OPEN_WALLPAPERS ||
+            action == ACTION_OPEN_SETTINGS ||
+            action == ACTION_OPEN_SIDEBAR
+        if (!isKnown) return false
         intent.action = null
 
         val existingSmartHome = binding.overlayHost.visibility == View.VISIBLE &&
             (0 until binding.overlayHost.childCount).any {
                 binding.overlayHost.getChildAt(it) is SmartHomeOverlayView
             }
-        if (existingSmartHome) {
+        if (action == ACTION_OPEN_SMART_HOME && existingSmartHome) {
             closeActiveOverlays()
             return true
         }
@@ -530,12 +549,69 @@ class MainActivity : AppCompatActivity() {
         closeActiveOverlays()
         closeQuickSidebar(restoreFocus = false)
         collapseAppDrawer(focusDock = false)
-        openSmartHomeOverlay(targetMode)
+
+        when (action) {
+            ACTION_OPEN_SMART_HOME -> openSmartHomeOverlay(SmartHomeOverlayView.SmartHomeMode.HUB)
+            ACTION_OPEN_SMART_DEVICES -> openSmartHomeOverlay(SmartHomeOverlayView.SmartHomeMode.SMART_DEVICES_ONLY)
+            ACTION_OPEN_HEATING -> openSmartHomeOverlay(SmartHomeOverlayView.SmartHomeMode.HEATING_ONLY)
+            ACTION_OPEN_CAMERAS -> openSmartHomeOverlay(SmartHomeOverlayView.SmartHomeMode.CAMERAS_ONLY)
+            ACTION_OPEN_WALLPAPERS -> openWallpapersOverlay(returnToSettings = false)
+            ACTION_OPEN_SETTINGS -> openSettingsOverlay()
+            ACTION_OPEN_SIDEBAR -> openQuickSidebar()
+        }
         return true
     }
 
     private fun updateHomeChipLabel() {
         binding.homeChipSlot.setText(R.string.chip_home)
+    }
+
+    internal fun applyTadoState() {
+        if (!tadoStore.isLinked()) {
+            binding.heatingPill.visibility = View.GONE
+            binding.brandLockup.nextFocusRightId = R.id.vpnPill
+            binding.vpnPill.nextFocusLeftId = R.id.brandLockup
+            renderWeather()
+            return
+        }
+
+        binding.heatingPill.visibility = View.VISIBLE
+        binding.brandLockup.nextFocusRightId = R.id.heatingPill
+        binding.vpnPill.nextFocusLeftId = R.id.heatingPill
+
+        val isHeatingOn = tadoStore.getCachedSnapshot()?.isHeatingOn == true
+        if (isHeatingOn) {
+            binding.heatingPill.setBackgroundResource(R.drawable.bg_heating_pill_on)
+            binding.heatingPillDot.alpha = 1.0f
+            binding.heatingPillText.setText(R.string.heating_on)
+            binding.heatingPillText.setTextColor(ContextCompat.getColor(this, R.color.heating_amber_text))
+        } else {
+            binding.heatingPill.setBackgroundResource(R.drawable.bg_vpn_pill_off)
+            binding.heatingPillDot.alpha = 0.35f
+            binding.heatingPillText.setText(R.string.heating_off)
+            binding.heatingPillText.setTextColor(ContextCompat.getColor(this, R.color.text_primary_light))
+        }
+        renderWeather()
+    }
+
+    internal fun refreshTadoIfNeeded(force: Boolean = false) {
+        if (!tadoStore.isLinked()) return
+        if (!force && tadoStore.isCacheFresh(TadoStore.AUTO_REFRESH_INTERVAL_MS)) {
+            return
+        }
+        try {
+            tadoExecutor.execute {
+                val result = TadoClient.refreshZoneStates(tadoStore, ignoreFreshness = force)
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (result.isSuccess) {
+                        applyTadoState()
+                    }
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // Activity shutting down.
+        }
     }
 
     private fun ensureBabyWatchIfEnabled() {
@@ -565,10 +641,26 @@ class MainActivity : AppCompatActivity() {
 
     internal fun renderWeather() {
         val location = weatherStore.getLocation()
-        if (location == null) {
+        val selectedRoom = if (::tadoStore.isInitialized && tadoStore.isLinked()) {
+            tadoStore.getCachedSnapshot()?.roomById(tadoStore.getSelectedRoomZoneId())
+        } else {
+            null
+        }
+        val insideTemp = selectedRoom?.insideTempC
+
+        if (location == null && insideTemp == null) {
             binding.weatherPill.visibility = View.GONE
             return
         }
+        if (location == null && insideTemp != null) {
+            binding.weatherPill.visibility = View.VISIBLE
+            binding.weatherIcon.setImageResource(R.drawable.ic_sidebar_heating)
+            val indoorStr = String.format(Locale.UK, "%.1f", insideTemp)
+            binding.weatherText.text = "In ${indoorStr}°C · ${selectedRoom.name}"
+            return
+        }
+
+        val loc = location ?: return
         val snapshot = weatherStore.getCachedSnapshot()
         binding.weatherPill.visibility = View.VISIBLE
         if (snapshot != null) {
@@ -576,10 +668,21 @@ class MainActivity : AppCompatActivity() {
                 WeatherClient.iconResForWeatherCode(snapshot.weatherCode, snapshot.isDay)
             )
             val condition = WeatherClient.describeWeatherCode(snapshot.weatherCode)
-            binding.weatherText.text = "${snapshot.tempC.roundToInt()}°C · $condition · ${location.name}"
+            if (insideTemp != null) {
+                val indoorStr = String.format(Locale.UK, "%.1f", insideTemp)
+                binding.weatherText.text =
+                    "In ${indoorStr}°C (${selectedRoom.name}) · Out ${snapshot.tempC.roundToInt()}°C $condition"
+            } else {
+                binding.weatherText.text = "${snapshot.tempC.roundToInt()}°C · $condition · ${loc.name}"
+            }
         } else {
             binding.weatherIcon.setImageResource(R.drawable.ic_weather_partly_cloudy)
-            binding.weatherText.text = location.name
+            binding.weatherText.text = if (insideTemp != null) {
+                val indoorStr = String.format(Locale.UK, "%.1f", insideTemp)
+                "In ${indoorStr}°C (${selectedRoom.name}) · ${loc.name}"
+            } else {
+                loc.name
+            }
         }
     }
 
@@ -1054,7 +1157,11 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val ACTION_OPEN_SMART_HOME = "com.dandroid.tv.action.OPEN_SMART_HOME"
         const val ACTION_OPEN_SMART_DEVICES = "com.dandroid.tv.action.OPEN_SMART_DEVICES"
+        const val ACTION_OPEN_HEATING = "com.dandroid.tv.action.OPEN_HEATING"
         const val ACTION_OPEN_CAMERAS = "com.dandroid.tv.action.OPEN_CAMERAS"
+        const val ACTION_OPEN_WALLPAPERS = "com.dandroid.tv.action.OPEN_WALLPAPERS"
+        const val ACTION_OPEN_SETTINGS = "com.dandroid.tv.action.OPEN_SETTINGS"
+        const val ACTION_OPEN_SIDEBAR = "com.dandroid.tv.action.OPEN_SIDEBAR"
 
         internal const val PREFS_LAUNCHER = "dandroid_launcher_prefs"
         internal const val KEY_LUNA_FALLBACK_ENABLED = "luna_fallback_enabled"
