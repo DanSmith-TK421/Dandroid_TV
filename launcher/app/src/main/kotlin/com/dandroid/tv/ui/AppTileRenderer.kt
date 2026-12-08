@@ -98,7 +98,12 @@ internal object AppTileRenderer {
         val cornerRadiusPx = dpToPx(context, CARD_CORNER_DP)
         applyRoundedOutline(bannerView, cornerRadiusPx)
 
-        val resolvedBanner = customBannerResForPackage(packageName)?.let {
+        val bannerRes = customBannerResForPackage(packageName) ?: when (spec?.id) {
+            DockItemId.PXPLAY -> R.drawable.banner_pxplay
+            DockItemId.LUNA -> R.drawable.banner_luna
+            else -> null
+        }
+        val resolvedBanner = bannerRes?.let {
             ContextCompat.getDrawable(context, it)
         } ?: bannerDrawable
 
@@ -175,7 +180,8 @@ internal object AppTileRenderer {
         dp * context.resources.displayMetrics.density
 
     internal fun customBannerResForPackage(packageName: String): Int? = when (packageName) {
-        "psplay.grill.com", "psplay.grill.com.free" -> R.drawable.banner_pxplay
+        "psplay.grill.com", "psplay.grill.com.free", "com.grill.psplay" -> R.drawable.banner_pxplay
+        "com.amazon.spiderpork", "com.amazon.luna" -> R.drawable.banner_luna
         else -> null
     }
 

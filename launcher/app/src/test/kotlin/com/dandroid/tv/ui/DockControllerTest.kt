@@ -133,6 +133,9 @@ class DockControllerTest {
     fun pxplayCustomBannerAndWallpapersLabels_areConfigured() {
         assertEquals(R.drawable.banner_pxplay, AppTileRenderer.customBannerResForPackage("psplay.grill.com"))
         assertEquals(R.drawable.banner_pxplay, AppTileRenderer.customBannerResForPackage("psplay.grill.com.free"))
+        assertEquals(R.drawable.banner_pxplay, AppTileRenderer.customBannerResForPackage("com.grill.psplay"))
+        assertEquals(R.drawable.banner_luna, AppTileRenderer.customBannerResForPackage("com.amazon.spiderpork"))
+        assertEquals(R.drawable.banner_luna, AppTileRenderer.customBannerResForPackage("com.amazon.luna"))
         assertEquals("Wallpapers", context.getString(R.string.sidebar_wallpapers))
         assertEquals("Wallpapers", context.getString(R.string.settings_wallpapers))
     }
