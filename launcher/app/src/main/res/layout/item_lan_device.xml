@@ -19,7 +19,7 @@
             android:id="@+id/lanDeviceTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/text_primary_light"
+            android:textColor="?attr/dandroidTextPrimary"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -28,7 +28,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:textColor="@color/text_muted_light"
+            android:textColor="?attr/dandroidTextMuted"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -42,7 +42,7 @@
         android:focusableInTouchMode="true"
         android:paddingHorizontal="12dp"
         android:paddingVertical="7dp"
-        android:textColor="@color/accent_cyan_bright"
+        android:textColor="?attr/dandroidAccentPrimary"
         android:textSize="12sp"
         android:textStyle="bold"
         android:visibility="gone" />
@@ -58,7 +58,7 @@
         android:focusableInTouchMode="true"
         android:paddingHorizontal="12dp"
         android:paddingVertical="7dp"
-        android:textColor="@color/text_primary_light"
+        android:textColor="?attr/dandroidTextPrimary"
         android:textSize="12sp"
         android:textStyle="bold"
         android:visibility="gone" />

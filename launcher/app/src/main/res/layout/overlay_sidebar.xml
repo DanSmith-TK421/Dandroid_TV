@@ -3,7 +3,7 @@
     android:id="@+id/sidebarRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#66040812"
+    android:background="?attr/dandroidOverlayBackdrop"
     android:clickable="true"
     android:focusable="false"
     android:padding="20dp">
@@ -29,7 +29,7 @@
                 android:layout_width="26dp"
                 android:layout_height="26dp"
                 android:contentDescription="@string/app_name"
-                android:src="@drawable/ic_dandroid_mark" />
+                android:src="?attr/dandroidBrandMark" />
 
             <TextView
                 android:layout_width="0dp"
@@ -38,7 +38,7 @@
                 android:layout_weight="1"
                 android:letterSpacing="0.05"
                 android:text="@string/app_name"
-                android:textColor="@color/text_primary_light"
+                android:textColor="?attr/dandroidTextPrimary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -47,7 +47,7 @@
                 android:layout_height="wrap_content"
                 android:format12Hour="HH:mm"
                 android:format24Hour="HH:mm"
-                android:textColor="@color/text_muted_light"
+                android:textColor="?attr/dandroidTextMuted"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -91,7 +91,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
                         android:text="@string/sidebar_hdmi_inputs"
-                        android:textColor="@color/text_secondary_light"
+                        android:textColor="?attr/dandroidTextSecondary"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -121,7 +121,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
                         android:text="@string/sidebar_smart_devices"
-                        android:textColor="@color/text_secondary_light"
+                        android:textColor="?attr/dandroidTextSecondary"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -151,7 +151,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
                         android:text="@string/sidebar_heating"
-                        android:textColor="@color/text_secondary_light"
+                        android:textColor="?attr/dandroidTextSecondary"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -181,7 +181,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
                         android:text="@string/sidebar_cameras"
-                        android:textColor="@color/text_secondary_light"
+                        android:textColor="?attr/dandroidTextSecondary"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -211,7 +211,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
                         android:text="@string/sidebar_wallpapers"
-                        android:textColor="@color/text_secondary_light"
+                        android:textColor="?attr/dandroidTextSecondary"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -242,7 +242,7 @@
                         android:layout_marginStart="10dp"
                         android:layout_weight="1"
                         android:text="@string/sidebar_vpn"
-                        android:textColor="@color/text_secondary_light"
+                        android:textColor="?attr/dandroidTextSecondary"
                         android:textSize="13sp" />
 
                     <TextView
@@ -250,7 +250,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/vpn_off"
-                        android:textColor="@color/text_muted_light"
+                        android:textColor="?attr/dandroidTextMuted"
                         android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -281,7 +281,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
                         android:text="@string/sidebar_ambient"
-                        android:textColor="@color/text_secondary_light"
+                        android:textColor="?attr/dandroidTextSecondary"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -311,7 +311,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
                         android:text="@string/sidebar_settings"
-                        android:textColor="@color/text_secondary_light"
+                        android:textColor="?attr/dandroidTextSecondary"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -320,7 +320,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:layout_marginHorizontal="6dp"
-                    android:background="#26FFFFFF" />
+                    android:background="?attr/dandroidDivider" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -331,7 +331,7 @@
                     android:letterSpacing="0.08"
                     android:text="@string/sidebar_section_recents"
                     android:textAllCaps="true"
-                    android:textColor="@color/text_muted_light"
+                    android:textColor="?attr/dandroidTextMuted"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -348,7 +348,7 @@
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="6dp"
                     android:text="@string/sidebar_no_recents"
-                    android:textColor="@color/text_muted_light"
+                    android:textColor="?attr/dandroidTextMuted"
                     android:textSize="12sp"
                     android:visibility="gone" />
             </LinearLayout>

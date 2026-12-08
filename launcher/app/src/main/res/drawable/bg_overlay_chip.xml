@@ -3,37 +3,37 @@
     <item android:state_focused="true">
         <shape android:shape="rectangle">
             <corners android:radius="999dp" />
-            <solid android:color="#D91E293B" />
+            <solid android:color="?attr/dandroidChipBgFocus" />
             <stroke
                 android:width="2dp"
-                android:color="@color/accent_cyan_bright" />
+                android:color="?attr/dandroidChipBorderFocus" />
         </shape>
     </item>
     <item android:state_selected="true">
         <shape android:shape="rectangle">
             <corners android:radius="999dp" />
-            <solid android:color="#3D38BDF8" />
+            <solid android:color="?attr/dandroidChipBgSelected" />
             <stroke
                 android:width="1.5dp"
-                android:color="@color/accent_cyan" />
+                android:color="?attr/dandroidAccentSecondary" />
         </shape>
     </item>
     <item android:state_enabled="false">
         <shape android:shape="rectangle">
             <corners android:radius="999dp" />
-            <solid android:color="#400F172A" />
+            <solid android:color="?attr/dandroidChipBgDisabled" />
             <stroke
                 android:width="1dp"
-                android:color="#1FFFFFFF" />
+                android:color="?attr/dandroidChipBorder" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="999dp" />
-            <solid android:color="#991E293B" />
+            <solid android:color="?attr/dandroidChipBg" />
             <stroke
                 android:width="1dp"
-                android:color="#33FFFFFF" />
+                android:color="?attr/dandroidChipBorder" />
         </shape>
     </item>
 </selector>

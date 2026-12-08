@@ -14,6 +14,7 @@ object LauncherStateBus {
     private val tadoListeners = CopyOnWriteArraySet<() -> Unit>()
     private val wallpaperListeners = CopyOnWriteArraySet<() -> Unit>()
     private val tilesListeners = CopyOnWriteArraySet<() -> Unit>()
+    private val themeListeners = CopyOnWriteArraySet<() -> Unit>()
 
     fun registerTadoListener(listener: () -> Unit) {
         tadoListeners.add(listener)
@@ -54,6 +55,20 @@ object LauncherStateBus {
     fun notifyTilesReset() {
         mainHandler.post {
             for (listener in tilesListeners) listener()
+        }
+    }
+
+    fun registerThemeListener(listener: () -> Unit) {
+        themeListeners.add(listener)
+    }
+
+    fun unregisterThemeListener(listener: () -> Unit) {
+        themeListeners.remove(listener)
+    }
+
+    fun notifyThemeChanged() {
+        mainHandler.post {
+            for (listener in themeListeners) listener()
         }
     }
 }

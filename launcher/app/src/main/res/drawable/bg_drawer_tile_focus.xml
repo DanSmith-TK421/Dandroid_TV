@@ -4,7 +4,7 @@
         <shape android:shape="rectangle">
             <corners android:radius="14dp" />
             <solid android:color="#1AFFFFFF" />
-            <stroke android:width="2.5dp" android:color="@color/glass_border_focus" />
+            <stroke android:width="2.5dp" android:color="?attr/dandroidFocusHalo" />
         </shape>
     </item>
     <item>

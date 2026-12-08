@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="dandroidBrandMark" format="reference" />
+    <attr name="dandroidBgBase" format="color" />
+    <attr name="dandroidOverlayBackdrop" format="color" />
+    <attr name="dandroidDrawerScrim" format="color" />
+    <attr name="dandroidPanelBg" format="color" />
+    <attr name="dandroidPanelBorder" format="color" />
+    <attr name="dandroidSidebarBgStart" format="color" />
+    <attr name="dandroidSidebarBgEnd" format="color" />
+    <attr name="dandroidSidebarItemFocusBg" format="color" />
+    <attr name="dandroidSidebarFocusText" format="color" />
+    <attr name="dandroidDockBg" format="color" />
+    <attr name="dandroidDockBorder" format="color" />
+    <attr name="dandroidCardBg" format="color" />
+    <attr name="dandroidCardBgFocus" format="color" />
+    <attr name="dandroidCardBgSelected" format="color" />
+    <attr name="dandroidCardBorder" format="color" />
+    <attr name="dandroidCardBorderFocus" format="color" />
+    <attr name="dandroidCardBorderSelected" format="color" />
+    <attr name="dandroidChipBg" format="color" />
+    <attr name="dandroidChipBgFocus" format="color" />
+    <attr name="dandroidChipBgSelected" format="color" />
+    <attr name="dandroidChipBgDisabled" format="color" />
+    <attr name="dandroidChipBorder" format="color" />
+    <attr name="dandroidChipBorderFocus" format="color" />
+    <attr name="dandroidGlassPillBg" format="color" />
+    <attr name="dandroidGlassPillBgFocus" format="color" />
+    <attr name="dandroidGlassPillBorder" format="color" />
+    <attr name="dandroidTvBadgeBg" format="color" />
+    <attr name="dandroidTvBadgeText" format="color" />
+    <attr name="dandroidTextPrimary" format="color" />
+    <attr name="dandroidTextSecondary" format="color" />
+    <attr name="dandroidTextMuted" format="color" />
+    <attr name="dandroidAccentPrimary" format="color" />
+    <attr name="dandroidAccentSecondary" format="color" />
+    <attr name="dandroidStatusPositive" format="color" />
+    <attr name="dandroidStatusWarm" format="color" />
+    <attr name="dandroidStatusDanger" format="color" />
+    <attr name="dandroidDivider" format="color" />
+    <attr name="dandroidFocusHalo" format="color" />
+    <attr name="dandroidProgressTrack" format="color" />
+    <attr name="dandroidProgressStart" format="color" />
+    <attr name="dandroidProgressEnd" format="color" />
+</resources>

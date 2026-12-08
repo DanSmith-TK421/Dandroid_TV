@@ -10,10 +10,10 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import com.dandroid.tv.R
 import com.dandroid.tv.data.AppCatalogRepository
 import com.dandroid.tv.data.RecentAppsStore
+import com.dandroid.tv.data.ThemeStore
 import com.dandroid.tv.databinding.ItemSidebarRecentBinding
 import com.dandroid.tv.databinding.OverlaySidebarBinding
 import com.dandroid.tv.model.InstalledApp
@@ -25,9 +25,9 @@ import com.dandroid.tv.model.InstalledApp
 class QuickSidebarView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
-) : FrameLayout(context, attrs) {
+) : FrameLayout(ThemeStore.ensureThemedContext(context), attrs) {
 
-    private val binding = OverlaySidebarBinding.inflate(LayoutInflater.from(context), this, true)
+    private val binding = OverlaySidebarBinding.inflate(LayoutInflater.from(getContext()), this, true)
     private val slideInterpolator = DecelerateInterpolator()
 
     private var onInputsCallback: (() -> Unit)? = null
@@ -218,8 +218,8 @@ class QuickSidebarView @JvmOverloads constructor(
 
         val inflater = LayoutInflater.from(context)
         val pm = context.packageManager
-        val darkFocusColor = ContextCompat.getColor(context, R.color.bg_obsidian_card)
-        val normalColor = ContextCompat.getColor(context, R.color.text_secondary_light)
+        val focusedColor = ThemeStore.resolveAttrColor(context, R.attr.dandroidSidebarFocusText, R.color.bg_obsidian_card)
+        val normalColor = ThemeStore.resolveAttrColor(context, R.attr.dandroidTextSecondary, R.color.text_secondary_light)
 
         for (app in recentApps) {
             val rowBinding = ItemSidebarRecentBinding.inflate(inflater, container, false)
@@ -236,7 +236,7 @@ class QuickSidebarView @JvmOverloads constructor(
             rowBinding.sidebarAppLabel.text = app.label
             rowBinding.root.tag = app.packageName
             rowBinding.root.setOnFocusChangeListener { _, hasFocus ->
-                rowBinding.sidebarAppLabel.setTextColor(if (hasFocus) darkFocusColor else normalColor)
+                rowBinding.sidebarAppLabel.setTextColor(if (hasFocus) focusedColor else normalColor)
             }
             rowBinding.root.setOnClickListener {
                 val launchCb = onLaunchRecentCallback
@@ -255,13 +255,13 @@ class QuickSidebarView @JvmOverloads constructor(
         extraLabel: TextView? = null,
         onClick: () -> Unit
     ) {
-        val darkFocusColor = ContextCompat.getColor(context, R.color.bg_obsidian_card)
-        val normalTextColor = ContextCompat.getColor(context, R.color.text_secondary_light)
+        val focusedColor = ThemeStore.resolveAttrColor(context, R.attr.dandroidSidebarFocusText, R.color.bg_obsidian_card)
+        val normalTextColor = ThemeStore.resolveAttrColor(context, R.attr.dandroidTextSecondary, R.color.text_secondary_light)
         icon.setColorFilter(normalTextColor)
 
         row.setOnFocusChangeListener { _, hasFocus ->
-            icon.setColorFilter(if (hasFocus) darkFocusColor else normalTextColor)
-            label.setTextColor(if (hasFocus) darkFocusColor else normalTextColor)
+            icon.setColorFilter(if (hasFocus) focusedColor else normalTextColor)
+            label.setTextColor(if (hasFocus) focusedColor else normalTextColor)
             if (extraLabel != null) {
                 val vpnOn = (extraLabel.tag as? Boolean) == true
                 applyVpnStatusTint(hasFocus, vpnOn)
@@ -272,12 +272,12 @@ class QuickSidebarView @JvmOverloads constructor(
     }
 
     private fun applyVpnStatusTint(hasFocus: Boolean, vpnActive: Boolean) {
-        val colorRes = when {
-            hasFocus -> R.color.bg_obsidian_card
-            vpnActive -> R.color.vpn_emerald_text
-            else -> R.color.text_muted_light
+        val color = when {
+            hasFocus -> ThemeStore.resolveAttrColor(context, R.attr.dandroidSidebarFocusText, R.color.bg_obsidian_card)
+            vpnActive -> ThemeStore.resolveAttrColor(context, R.attr.dandroidStatusPositive, R.color.vpn_emerald_text)
+            else -> ThemeStore.resolveAttrColor(context, R.attr.dandroidTextMuted, R.color.text_muted_light)
         }
-        binding.sidebarVpnStatus.setTextColor(ContextCompat.getColor(context, colorRes))
+        binding.sidebarVpnStatus.setTextColor(color)
     }
 
     private fun attachCloseOnRightKey(view: View) {

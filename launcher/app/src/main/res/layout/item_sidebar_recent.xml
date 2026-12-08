@@ -26,6 +26,6 @@
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="@color/text_secondary_light"
+        android:textColor="?attr/dandroidTextSecondary"
         android:textSize="13sp" />
 </LinearLayout>

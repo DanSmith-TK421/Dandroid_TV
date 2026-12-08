@@ -1,8 +1,11 @@
 package com.dandroid.tv.ui
 
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -17,7 +20,6 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import com.dandroid.tv.R
 import com.dandroid.tv.camera.BabyWatchService
 import com.dandroid.tv.camera.BabyWatchState
@@ -32,7 +34,9 @@ import com.dandroid.tv.data.NetworkState
 import com.dandroid.tv.data.NetworkStatusMonitor
 import com.dandroid.tv.data.NetworkTransport
 import com.dandroid.tv.data.RecentAppsStore
+import com.dandroid.tv.data.ResolvedPalette
 import com.dandroid.tv.data.SmartDeviceStore
+import com.dandroid.tv.data.ThemeStore
 import com.dandroid.tv.data.TileLayoutStore
 import com.dandroid.tv.data.WallpaperStore
 import com.dandroid.tv.data.WeatherClient
@@ -91,6 +95,12 @@ class MainActivity : AppCompatActivity() {
         applyWallpaperConfig(wallpaperStore.getConfig())
     }
     private val busTilesListener: () -> Unit = { rebindTileLists() }
+    private val busThemeListener: () -> Unit = { syncThemeIfChanged() }
+    private val timeTickReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            syncThemeIfChanged()
+        }
+    }
 
     internal lateinit var wallpaperController: WallpaperController
         private set
@@ -104,6 +114,8 @@ class MainActivity : AppCompatActivity() {
 
     private var currentWallpaperConfig: WallpaperConfig = WallpaperConfig()
     private var currentVpnActive: Boolean = false
+    private var appliedPalette: ResolvedPalette = ResolvedPalette.SONATA
+    private var isTimeTickReceiverRegistered: Boolean = false
     private var activeAppDialog: AlertDialog? = null
     private var isClosingOverlays: Boolean = false
     private var isClosingSidebar: Boolean = false
@@ -111,6 +123,9 @@ class MainActivity : AppCompatActivity() {
     private val drawerInterpolator = DecelerateInterpolator()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val activePalette = ThemeStore(applicationContext).resolveActivePalette()
+        setTheme(activePalette.themeResId)
+        appliedPalette = activePalette
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -246,6 +261,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        syncThemeIfChanged()
         applyNetworkState(networkStatusMonitor.currentState())
         networkStatusMonitor.registerListener(::applyNetworkState)
         rebindTileLists()
@@ -266,6 +282,11 @@ class MainActivity : AppCompatActivity() {
         LauncherStateBus.registerTadoListener(busTadoListener)
         LauncherStateBus.registerWallpaperListener(busWallpaperListener)
         LauncherStateBus.registerTilesListener(busTilesListener)
+        LauncherStateBus.registerThemeListener(busThemeListener)
+        if (!isTimeTickReceiverRegistered) {
+            registerReceiver(timeTickReceiver, IntentFilter(Intent.ACTION_TIME_TICK))
+            isTimeTickReceiverRegistered = true
+        }
         ensureBabyWatchIfEnabled()
         ensureDoorbellWatchIfEnabled()
     }
@@ -276,6 +297,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        if (isTimeTickReceiverRegistered) {
+            runCatching { unregisterReceiver(timeTickReceiver) }
+            isTimeTickReceiverRegistered = false
+        }
+        LauncherStateBus.unregisterThemeListener(busThemeListener)
         LauncherStateBus.unregisterTilesListener(busTilesListener)
         LauncherStateBus.unregisterWallpaperListener(busWallpaperListener)
         LauncherStateBus.unregisterTadoListener(busTadoListener)
@@ -510,6 +536,7 @@ class MainActivity : AppCompatActivity() {
             wallpaperStore = wallpaperStore,
             inputsComponent = AppCatalogRepository.DEFAULT_INPUTS_COMPONENT,
             onOpenWallpapers = { openWallpapersOverlay(returnToSettings = true) },
+            onThemeChanged = { syncThemeIfChanged() },
             onConfigureWeather = ::showWeatherLocationDialog,
             onResetTileOrder = {
                 tileLayoutStore.resetDefaults()
@@ -579,6 +606,13 @@ class MainActivity : AppCompatActivity() {
         binding.homeChipSlot.setText(R.string.chip_home)
     }
 
+    private fun syncThemeIfChanged() {
+        val nextPalette = ThemeStore(applicationContext).resolveActivePalette()
+        if (nextPalette != appliedPalette && !isFinishing && !isDestroyed) {
+            recreate()
+        }
+    }
+
     internal fun applyTadoState() {
         if (!tadoStore.isLinked()) {
             binding.heatingPill.visibility = View.GONE
@@ -592,27 +626,29 @@ class MainActivity : AppCompatActivity() {
         binding.brandLockup.nextFocusRightId = R.id.heatingPill
         binding.vpnPill.nextFocusLeftId = R.id.heatingPill
 
+        val warmColor = ThemeStore.resolveAttrColor(this, R.attr.dandroidStatusWarm, R.color.heating_amber_text)
+        val primaryTextColor = ThemeStore.resolveAttrColor(this, R.attr.dandroidTextPrimary, R.color.text_primary_light)
         val status = tadoStore.getCachedSnapshot()?.boilerStatus ?: TadoBoilerStatus.OFF
         when (status) {
             TadoBoilerStatus.HEATING_ON -> {
                 binding.heatingPill.setBackgroundResource(R.drawable.bg_heating_pill_on)
                 binding.heatingPillDot.alpha = 1.0f
                 binding.heatingPillText.setText(R.string.heating_on)
-                binding.heatingPillText.setTextColor(ContextCompat.getColor(this, R.color.heating_amber_text))
+                binding.heatingPillText.setTextColor(warmColor)
             }
 
             TadoBoilerStatus.HOT_WATER_ON -> {
                 binding.heatingPill.setBackgroundResource(R.drawable.bg_heating_pill_on)
                 binding.heatingPillDot.alpha = 1.0f
                 binding.heatingPillText.setText(R.string.hot_water_on)
-                binding.heatingPillText.setTextColor(ContextCompat.getColor(this, R.color.heating_amber_text))
+                binding.heatingPillText.setTextColor(warmColor)
             }
 
             TadoBoilerStatus.OFF -> {
                 binding.heatingPill.setBackgroundResource(R.drawable.bg_vpn_pill_off)
                 binding.heatingPillDot.alpha = 0.35f
                 binding.heatingPillText.setText(R.string.heating_off)
-                binding.heatingPillText.setTextColor(ContextCompat.getColor(this, R.color.text_primary_light))
+                binding.heatingPillText.setTextColor(primaryTextColor)
             }
         }
         renderWeather()
@@ -779,8 +815,8 @@ class MainActivity : AppCompatActivity() {
             hint = getString(R.string.weather_search_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
             setSingleLine(true)
-            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary_light))
-            setHintTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_muted_light))
+            setTextColor(ThemeStore.resolveAttrColor(this@MainActivity, R.attr.dandroidTextPrimary, R.color.text_primary_light))
+            setHintTextColor(ThemeStore.resolveAttrColor(this@MainActivity, R.attr.dandroidTextMuted, R.color.text_muted_light))
         }
         val wrapper = android.widget.FrameLayout(this).apply {
             setPadding(dp18, dp18 / 2, dp18, 0)
@@ -788,7 +824,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         activeAppDialog?.dismiss()
-        activeAppDialog = AlertDialog.Builder(this, R.style.Theme_DandroidTv_Dialog)
+        activeAppDialog = AlertDialog.Builder(this, ThemeStore.resolveDialogTheme(this))
             .setTitle(R.string.weather_search_city)
             .setView(wrapper)
             .setPositiveButton(android.R.string.ok) { _, _ ->
@@ -1078,7 +1114,7 @@ class MainActivity : AppCompatActivity() {
         }.toTypedArray()
 
         activeAppDialog?.dismiss()
-        activeAppDialog = AlertDialog.Builder(this, R.style.Theme_DandroidTv_Dialog)
+        activeAppDialog = AlertDialog.Builder(this, ThemeStore.resolveDialogTheme(this))
             .setTitle("${app.label} → Dock")
             .setItems(labels) { _, slotIndex ->
                 tileLayoutStore.pinToDock(app.packageName, replaceSlotIndex = slotIndex)
@@ -1127,7 +1163,7 @@ class MainActivity : AppCompatActivity() {
         actions: List<() -> Unit>
     ) {
         activeAppDialog?.dismiss()
-        activeAppDialog = AlertDialog.Builder(this, R.style.Theme_DandroidTv_Dialog)
+        activeAppDialog = AlertDialog.Builder(this, ThemeStore.resolveDialogTheme(this))
             .setTitle(title)
             .setItems(labels.toTypedArray()) { _, which ->
                 actions.getOrNull(which)?.invoke()
@@ -1158,13 +1194,17 @@ class MainActivity : AppCompatActivity() {
             binding.vpnPillDot.setBackgroundResource(R.drawable.bg_vpn_dot)
             binding.vpnPillDot.alpha = 1.0f
             binding.vpnPillText.setText(R.string.vpn_on)
-            binding.vpnPillText.setTextColor(ContextCompat.getColor(this, R.color.vpn_emerald_text))
+            binding.vpnPillText.setTextColor(
+                ThemeStore.resolveAttrColor(this, R.attr.dandroidStatusPositive, R.color.vpn_emerald_text)
+            )
         } else {
             binding.vpnPill.setBackgroundResource(R.drawable.bg_vpn_pill_off)
             binding.vpnPillDot.setBackgroundResource(R.drawable.bg_vpn_dot)
             binding.vpnPillDot.alpha = 0.35f
             binding.vpnPillText.setText(R.string.vpn_off)
-            binding.vpnPillText.setTextColor(ContextCompat.getColor(this, R.color.text_primary_light))
+            binding.vpnPillText.setTextColor(
+                ThemeStore.resolveAttrColor(this, R.attr.dandroidTextPrimary, R.color.text_primary_light)
+            )
         }
     }
 

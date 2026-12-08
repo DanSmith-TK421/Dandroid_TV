@@ -6,7 +6,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -20,7 +19,6 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.Toast
-import androidx.core.content.ContextCompat
 import com.dandroid.tv.R
 import com.dandroid.tv.camera.BabyWatchService
 import com.dandroid.tv.camera.BabyWatchState
@@ -35,6 +33,7 @@ import com.dandroid.tv.camera.TapoLanScanner
 import com.dandroid.tv.data.CameraStore
 import com.dandroid.tv.data.NetworkStatusMonitor
 import com.dandroid.tv.data.SmartDeviceStore
+import com.dandroid.tv.data.ThemeStore
 import com.dandroid.tv.databinding.ItemCameraCardBinding
 import com.dandroid.tv.databinding.ItemLanDeviceBinding
 import com.dandroid.tv.databinding.ItemSmartDeviceCardBinding
@@ -71,9 +70,9 @@ import kotlin.math.roundToInt
 class SmartHomeOverlayView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
-) : FrameLayout(context, attrs) {
+) : FrameLayout(ThemeStore.ensureThemedContext(context), attrs) {
 
-    private val binding = OverlaySmartHomeBinding.inflate(LayoutInflater.from(context), this, true)
+    private val binding = OverlaySmartHomeBinding.inflate(LayoutInflater.from(getContext()), this, true)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val scanExecutor = Executors.newSingleThreadExecutor { r ->
         Thread(r, "dandroid-smart-home-scan").apply { isDaemon = true }
@@ -207,24 +206,27 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         binding.btnScanLanDevices.visibility = if (showDeviceSetupButtons) View.VISIBLE else View.GONE
 
         binding.tabSmartDevices.setTextColor(
-            ContextCompat.getColor(
-                context,
+            themeColor(
+                if (tab == SmartHomeTab.SMART_DEVICES) R.attr.dandroidAccentPrimary else R.attr.dandroidTextMuted,
                 if (tab == SmartHomeTab.SMART_DEVICES) R.color.accent_cyan_bright else R.color.text_muted_light
             )
         )
         binding.tabHeating.setTextColor(
-            ContextCompat.getColor(
-                context,
+            themeColor(
+                if (tab == SmartHomeTab.HEATING) R.attr.dandroidStatusWarm else R.attr.dandroidTextMuted,
                 if (tab == SmartHomeTab.HEATING) R.color.heating_amber_text else R.color.text_muted_light
             )
         )
         binding.tabCameras.setTextColor(
-            ContextCompat.getColor(
-                context,
+            themeColor(
+                if (tab == SmartHomeTab.CAMERAS) R.attr.dandroidAccentPrimary else R.attr.dandroidTextMuted,
                 if (tab == SmartHomeTab.CAMERAS) R.color.accent_cyan_bright else R.color.text_muted_light
             )
         )
     }
+
+    private fun themeColor(attrRes: Int, fallbackColorRes: Int): Int =
+        ThemeStore.resolveAttrColor(context, attrRes, fallbackColorRes)
 
     fun open(
         store: CameraStore,
@@ -398,19 +400,16 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         if (summary.isEmpty()) {
             binding.camerasSummaryText.setText(R.string.smart_home_section_cameras)
             binding.camerasSummaryText.setTextColor(
-                ContextCompat.getColor(context, R.color.text_secondary_light)
+                themeColor(R.attr.dandroidTextSecondary, R.color.text_secondary_light)
             )
         } else {
             binding.camerasSummaryText.text = summary
             binding.camerasSummaryText.setTextColor(
-                ContextCompat.getColor(
-                    context,
-                    if (pipActive || babyWatchActive || doorbellActive) {
-                        R.color.accent_cyan_bright
-                    } else {
-                        R.color.text_secondary_light
-                    }
-                )
+                if (pipActive || babyWatchActive || doorbellActive) {
+                    themeColor(R.attr.dandroidAccentPrimary, R.color.accent_cyan_bright)
+                } else {
+                    themeColor(R.attr.dandroidTextSecondary, R.color.text_secondary_light)
+                }
             )
         }
 
@@ -440,19 +439,19 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             when {
                 isPipHere -> {
                     card.cameraStatusBadge.text = "LIVE PiP"
-                    card.cameraStatusBadge.setTextColor(ContextCompat.getColor(context, R.color.accent_cyan_bright))
+                    card.cameraStatusBadge.setTextColor(themeColor(R.attr.dandroidAccentPrimary, R.color.accent_cyan_bright))
                 }
                 isBabyWatched -> {
                     card.cameraStatusBadge.text = "WATCHING"
-                    card.cameraStatusBadge.setTextColor(ContextCompat.getColor(context, R.color.vpn_emerald_text))
+                    card.cameraStatusBadge.setTextColor(themeColor(R.attr.dandroidStatusPositive, R.color.vpn_emerald_text))
                 }
                 isDoorbellArmed -> {
                     card.cameraStatusBadge.text = "ARMED"
-                    card.cameraStatusBadge.setTextColor(ContextCompat.getColor(context, R.color.vpn_emerald_text))
+                    card.cameraStatusBadge.setTextColor(themeColor(R.attr.dandroidStatusPositive, R.color.vpn_emerald_text))
                 }
                 else -> {
                     card.cameraStatusBadge.text = "READY"
-                    card.cameraStatusBadge.setTextColor(ContextCompat.getColor(context, R.color.text_muted_light))
+                    card.cameraStatusBadge.setTextColor(themeColor(R.attr.dandroidTextMuted, R.color.text_muted_light))
                 }
             }
 
@@ -534,16 +533,17 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         if (summary.isEmpty()) {
             binding.smartDevicesSummaryText.setText(R.string.smart_home_section_smart_devices)
             binding.smartDevicesSummaryText.setTextColor(
-                ContextCompat.getColor(context, R.color.text_secondary_light)
+                themeColor(R.attr.dandroidTextSecondary, R.color.text_secondary_light)
             )
         } else {
             binding.smartDevicesSummaryText.text = summary
             val anyOn = smartDeviceStates.values.any { it.online && it.isOn }
             binding.smartDevicesSummaryText.setTextColor(
-                ContextCompat.getColor(
-                    context,
-                    if (anyOn) R.color.accent_cyan_bright else R.color.text_secondary_light
-                )
+                if (anyOn) {
+                    themeColor(R.attr.dandroidAccentPrimary, R.color.accent_cyan_bright)
+                } else {
+                    themeColor(R.attr.dandroidTextSecondary, R.color.text_secondary_light)
+                }
             )
         }
 
@@ -578,23 +578,20 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             if (state == null) {
                 card.smartDeviceHeroState.text = "…"
                 card.smartDeviceHeroState.textSize = 22f
-                card.smartDeviceHeroState.setTextColor(ContextCompat.getColor(context, R.color.text_muted_light))
+                card.smartDeviceHeroState.setTextColor(themeColor(R.attr.dandroidTextMuted, R.color.text_muted_light))
             } else if (!state.online) {
                 card.smartDeviceHeroState.text = "OFFLINE"
                 card.smartDeviceHeroState.textSize = 16f
-                card.smartDeviceHeroState.setTextColor(Color.parseColor("#FFFCA5A5"))
+                card.smartDeviceHeroState.setTextColor(themeColor(R.attr.dandroidStatusDanger, android.R.color.holo_red_light))
             } else {
                 card.smartDeviceHeroState.text = state.formatHeroLabel()
                 card.smartDeviceHeroState.textSize = 24f
                 card.smartDeviceHeroState.setTextColor(
-                    ContextCompat.getColor(
-                        context,
-                        when {
-                            isOn && isBulb -> R.color.accent_cyan_bright
-                            isOn -> R.color.vpn_emerald_text
-                            else -> R.color.text_muted_light
-                        }
-                    )
+                    when {
+                        isOn && isBulb -> themeColor(R.attr.dandroidAccentPrimary, R.color.accent_cyan_bright)
+                        isOn -> themeColor(R.attr.dandroidStatusPositive, R.color.vpn_emerald_text)
+                        else -> themeColor(R.attr.dandroidTextMuted, R.color.text_muted_light)
+                    }
                 )
             }
 
@@ -602,10 +599,11 @@ class SmartHomeOverlayView @JvmOverloads constructor(
                 card.smartDeviceStatus.text = state.formatPrimaryMetric()
                 val drawingPower = state.online && (state.currentPowerMw ?: 0) > 0
                 card.smartDeviceStatus.setTextColor(
-                    ContextCompat.getColor(
-                        context,
-                        if (drawingPower) R.color.heating_amber_text else R.color.text_secondary_light
-                    )
+                    if (drawingPower) {
+                        themeColor(R.attr.dandroidStatusWarm, R.color.heating_amber_text)
+                    } else {
+                        themeColor(R.attr.dandroidTextSecondary, R.color.text_secondary_light)
+                    }
                 )
                 card.smartDeviceSubStatus.text = state.formatSecondaryMetric()
             } else {
@@ -614,7 +612,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
                 } else {
                     dev.model.ifBlank { if (isBulb) "Smart Light" else "Smart Plug" }
                 }
-                card.smartDeviceStatus.setTextColor(ContextCompat.getColor(context, R.color.text_secondary_light))
+                card.smartDeviceStatus.setTextColor(themeColor(R.attr.dandroidTextSecondary, R.color.text_secondary_light))
                 card.smartDeviceSubStatus.text = dev.redactedSummary()
             }
 
@@ -622,10 +620,11 @@ class SmartHomeOverlayView @JvmOverloads constructor(
                 if (isOn) R.string.smart_device_action_turn_off else R.string.smart_device_action_turn_on
             )
             card.btnSmartToggle.setTextColor(
-                ContextCompat.getColor(
-                    context,
-                    if (isOn) R.color.text_primary_light else R.color.accent_cyan_bright
-                )
+                if (isOn) {
+                    themeColor(R.attr.dandroidTextPrimary, R.color.text_primary_light)
+                } else {
+                    themeColor(R.attr.dandroidAccentPrimary, R.color.accent_cyan_bright)
+                }
             )
             card.btnSmartToggle.setOnClickListener {
                 toggleSmartDevicePower(dev, !isOn)
@@ -765,7 +764,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
     private fun confirmDeleteSmartDevice(device: SmartDeviceProfile) {
         val store = smartDeviceStore ?: return
         showOverlaySafeDialog(
-            AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
+            AlertDialog.Builder(context, ThemeStore.resolveDialogTheme(context))
                 .setTitle(context.getString(R.string.smart_device_remove_confirm_title_fmt, device.name))
                 .setMessage(R.string.smart_device_remove_confirm_message)
                 .setPositiveButton(R.string.camera_action_remove) { _, _ ->
@@ -835,11 +834,13 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             context.getString(R.string.tado_select_room_none)
         }
 
-        val statusColorRes = when (snap?.boilerStatus) {
-            TadoBoilerStatus.HEATING_ON, TadoBoilerStatus.HOT_WATER_ON -> R.color.heating_amber_text
-            else -> R.color.text_secondary_light
-        }
-        binding.tadoHomeStatusText.setTextColor(ContextCompat.getColor(context, statusColorRes))
+        binding.tadoHomeStatusText.setTextColor(
+            when (snap?.boilerStatus) {
+                TadoBoilerStatus.HEATING_ON, TadoBoilerStatus.HOT_WATER_ON ->
+                    themeColor(R.attr.dandroidStatusWarm, R.color.heating_amber_text)
+                else -> themeColor(R.attr.dandroidTextSecondary, R.color.text_secondary_light)
+            }
+        )
         binding.tadoHomeStatusText.text = when {
             isRefreshingTado -> "${snap?.homeName ?: "Tado"} · ${context.getString(R.string.smart_device_querying)}"
             store.isRateLimited() -> context.getString(R.string.tado_rate_limited)
@@ -868,10 +869,11 @@ class SmartHomeOverlayView @JvmOverloads constructor(
                 if (hw.powerOn) R.string.tado_hot_water_off else R.string.tado_hot_water_boost
             )
             binding.btnHotWaterToggle.setTextColor(
-                ContextCompat.getColor(
-                    context,
-                    if (hw.powerOn) R.color.text_primary_light else R.color.heating_amber_text
-                )
+                if (hw.powerOn) {
+                    themeColor(R.attr.dandroidTextPrimary, R.color.text_primary_light)
+                } else {
+                    themeColor(R.attr.dandroidStatusWarm, R.color.heating_amber_text)
+                }
             )
             binding.btnHotWaterSchedule.visibility = if (hw.hasManualOverlay) View.VISIBLE else View.GONE
         }
@@ -908,24 +910,22 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             val activelyHeating = hotWaterActive && zone.heatingPowerPct > 0.0
             card.tadoZoneStatusBadge.text = zone.formatStatusBadge(hotWaterActive)
             card.tadoZoneStatusBadge.setTextColor(
-                ContextCompat.getColor(
-                    context,
-                    when {
-                        activelyHeating -> R.color.heating_amber_text
-                        zone.hasManualOverlay -> R.color.accent_cyan_bright
-                        else -> R.color.text_muted_light
-                    }
-                )
+                when {
+                    activelyHeating -> themeColor(R.attr.dandroidStatusWarm, R.color.heating_amber_text)
+                    zone.hasManualOverlay -> themeColor(R.attr.dandroidAccentPrimary, R.color.accent_cyan_bright)
+                    else -> themeColor(R.attr.dandroidTextMuted, R.color.text_muted_light)
+                }
             )
 
             card.tadoZoneCurrentTemp.text = zone.insideTempC?.let {
                 "${TadoZoneState.formatTemp(it)}°"
             } ?: "--°"
             card.tadoZoneCurrentTemp.setTextColor(
-                ContextCompat.getColor(
-                    context,
-                    if (activelyHeating) R.color.heating_amber_text else R.color.text_primary_light
-                )
+                if (activelyHeating) {
+                    themeColor(R.attr.dandroidStatusWarm, R.color.heating_amber_text)
+                } else {
+                    themeColor(R.attr.dandroidTextPrimary, R.color.text_primary_light)
+                }
             )
 
             card.tadoZoneTargetText.text = when {
@@ -953,11 +953,11 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             }
             if (zone.hasManualOverlay) {
                 card.btnTadoSecondary.setText(R.string.tado_resume_schedule)
-                card.btnTadoSecondary.setTextColor(ContextCompat.getColor(context, R.color.accent_cyan_bright))
+                card.btnTadoSecondary.setTextColor(themeColor(R.attr.dandroidAccentPrimary, R.color.accent_cyan_bright))
                 card.btnTadoSecondary.setOnClickListener { resumeTadoSchedule(zone.id) }
             } else {
                 card.btnTadoSecondary.setText(R.string.tado_turn_off)
-                card.btnTadoSecondary.setTextColor(ContextCompat.getColor(context, R.color.text_secondary_light))
+                card.btnTadoSecondary.setTextColor(themeColor(R.attr.dandroidTextSecondary, R.color.text_secondary_light))
                 card.btnTadoSecondary.setOnClickListener { setTadoRoomOff(zone.id) }
             }
 
@@ -1073,7 +1073,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             ids += room.id
         }
         showOverlaySafeDialog(
-            AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
+            AlertDialog.Builder(context, ThemeStore.resolveDialogTheme(context))
                 .setTitle(R.string.tado_room_dialog_title)
                 .setItems(labels.toTypedArray()) { _, which ->
                     val chosenId = ids.getOrNull(which) ?: TadoStore.NO_ROOM_SELECTED
@@ -1087,7 +1087,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
     private fun confirmUnlinkTado() {
         val store = tadoStore ?: return
         showOverlaySafeDialog(
-            AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
+            AlertDialog.Builder(context, ThemeStore.resolveDialogTheme(context))
                 .setTitle(R.string.tado_unlink_confirm_title)
                 .setMessage(R.string.tado_unlink_confirm_msg)
                 .setPositiveButton(R.string.tado_unlink) { _, _ ->
@@ -1222,10 +1222,11 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             if (snapshot.muted) R.string.camera_action_sound_off else R.string.camera_action_sound_on
         )
         binding.btnActivePipMute.setTextColor(
-            ContextCompat.getColor(
-                context,
-                if (snapshot.muted) R.color.text_primary_light else R.color.accent_cyan_bright
-            )
+            if (snapshot.muted) {
+                themeColor(R.attr.dandroidTextPrimary, R.color.text_primary_light)
+            } else {
+                themeColor(R.attr.dandroidAccentPrimary, R.color.accent_cyan_bright)
+            }
         )
         binding.btnActivePipPin.visibility = if (snapshot.isAutoAlert) View.VISIBLE else View.GONE
     }
@@ -1247,7 +1248,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
                 if (config.soundEnabled) add("Sound/Cry")
             }.joinToString(" + ").ifEmpty { "Idle" }
             binding.watchStatusTitle.text = context.getString(R.string.baby_watch_on_title_fmt, camName, modes)
-            binding.watchStatusTitle.setTextColor(ContextCompat.getColor(context, R.color.accent_cyan_bright))
+            binding.watchStatusTitle.setTextColor(themeColor(R.attr.dandroidAccentPrimary, R.color.accent_cyan_bright))
 
             val lastAlert = watchSnapshot.lastAlertText
             binding.watchStatusSubtitle.text = if (!lastAlert.isNullOrBlank() && watchSnapshot.lastAlertTimeMs > 0L) {
@@ -1274,13 +1275,13 @@ class SmartHomeOverlayView @JvmOverloads constructor(
                 }
             }
             binding.btnWatchToggle.setText(R.string.baby_watch_disable)
-            binding.btnWatchToggle.setTextColor(ContextCompat.getColor(context, android.R.color.holo_red_light))
+            binding.btnWatchToggle.setTextColor(themeColor(R.attr.dandroidStatusDanger, android.R.color.holo_red_light))
         } else {
             binding.watchStatusTitle.setText(R.string.baby_watch_off_title)
-            binding.watchStatusTitle.setTextColor(ContextCompat.getColor(context, R.color.text_primary_light))
+            binding.watchStatusTitle.setTextColor(themeColor(R.attr.dandroidTextPrimary, R.color.text_primary_light))
             binding.watchStatusSubtitle.setText(R.string.baby_watch_off_subtitle)
             binding.btnWatchToggle.setText(R.string.baby_watch_enable)
-            binding.btnWatchToggle.setTextColor(ContextCompat.getColor(context, R.color.accent_cyan_bright))
+            binding.btnWatchToggle.setTextColor(themeColor(R.attr.dandroidAccentPrimary, R.color.accent_cyan_bright))
         }
 
         binding.btnWatchMotion.text = context.getString(
@@ -1389,7 +1390,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         if (isArmed && doorbell != null) {
             val label = snapshot.cameraName.ifBlank { doorbell.name }
             binding.doorbellStatusTitle.text = context.getString(R.string.doorbell_watch_on_title_fmt, label)
-            binding.doorbellStatusTitle.setTextColor(ContextCompat.getColor(context, R.color.accent_cyan_bright))
+            binding.doorbellStatusTitle.setTextColor(themeColor(R.attr.dandroidAccentPrimary, R.color.accent_cyan_bright))
             binding.doorbellStatusSubtitle.text = if (snapshot.lastRingTimeMs > 0L) {
                 val timeStr = SimpleDateFormat("HH:mm", Locale.UK).format(Date(snapshot.lastRingTimeMs))
                 context.getString(R.string.doorbell_watch_last_ring_fmt, timeStr)
@@ -1397,13 +1398,13 @@ class SmartHomeOverlayView @JvmOverloads constructor(
                 context.getString(R.string.doorbell_watch_ready_subtitle)
             }
             binding.btnDoorbellToggle.setText(R.string.doorbell_watch_disable)
-            binding.btnDoorbellToggle.setTextColor(ContextCompat.getColor(context, android.R.color.holo_red_light))
+            binding.btnDoorbellToggle.setTextColor(themeColor(R.attr.dandroidStatusDanger, android.R.color.holo_red_light))
         } else {
             binding.doorbellStatusTitle.setText(R.string.doorbell_watch_off_title)
-            binding.doorbellStatusTitle.setTextColor(ContextCompat.getColor(context, R.color.text_primary_light))
+            binding.doorbellStatusTitle.setTextColor(themeColor(R.attr.dandroidTextPrimary, R.color.text_primary_light))
             binding.doorbellStatusSubtitle.setText(R.string.doorbell_watch_off_subtitle)
             binding.btnDoorbellToggle.setText(R.string.doorbell_watch_enable)
-            binding.btnDoorbellToggle.setTextColor(ContextCompat.getColor(context, R.color.accent_cyan_bright))
+            binding.btnDoorbellToggle.setTextColor(themeColor(R.attr.dandroidAccentPrimary, R.color.accent_cyan_bright))
         }
 
         binding.btnDoorbellSound.text = context.getString(
@@ -1505,7 +1506,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
     private fun confirmDeleteCamera(camera: CameraProfile) {
         val store = cameraStore ?: return
         showOverlaySafeDialog(
-            AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
+            AlertDialog.Builder(context, ThemeStore.resolveDialogTheme(context))
                 .setTitle(context.getString(R.string.camera_remove_confirm_title_fmt, camera.name))
                 .setMessage(R.string.camera_remove_confirm_message)
                 .setPositiveButton(R.string.camera_action_remove) { _, _ ->
@@ -1646,8 +1647,8 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             }
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setSingleLine(true)
-            setTextColor(ContextCompat.getColor(context, R.color.text_primary_light))
-            setHintTextColor(ContextCompat.getColor(context, R.color.text_muted_light))
+            setTextColor(themeColor(R.attr.dandroidTextPrimary, R.color.text_primary_light))
+            setHintTextColor(themeColor(R.attr.dandroidTextMuted, R.color.text_muted_light))
         }
         val wrapper = FrameLayout(context).apply {
             setPadding(dp18, dp18 / 2, dp18, 0)
@@ -1655,7 +1656,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         }
 
         showOverlaySafeDialog(
-            AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
+            AlertDialog.Builder(context, ThemeStore.resolveDialogTheme(context))
                 .setTitle(context.getString(R.string.smart_device_link_dialog_title_fmt, deviceIp))
                 .setView(wrapper)
                 .setPositiveButton(R.string.lan_action_link_device) { _, _ ->
@@ -1719,8 +1720,8 @@ class SmartHomeOverlayView @JvmOverloads constructor(
             hint = context.getString(R.string.hub_link_password_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setSingleLine(true)
-            setTextColor(ContextCompat.getColor(context, R.color.text_primary_light))
-            setHintTextColor(ContextCompat.getColor(context, R.color.text_muted_light))
+            setTextColor(themeColor(R.attr.dandroidTextPrimary, R.color.text_primary_light))
+            setHintTextColor(themeColor(R.attr.dandroidTextMuted, R.color.text_muted_light))
         }
         val wrapper = FrameLayout(context).apply {
             setPadding(dp18, dp18 / 2, dp18, 0)
@@ -1728,7 +1729,7 @@ class SmartHomeOverlayView @JvmOverloads constructor(
         }
 
         showOverlaySafeDialog(
-            AlertDialog.Builder(context, R.style.Theme_DandroidTv_Dialog)
+            AlertDialog.Builder(context, ThemeStore.resolveDialogTheme(context))
                 .setTitle(context.getString(R.string.hub_link_dialog_title_fmt, hubIp))
                 .setView(wrapper)
                 .setPositiveButton(R.string.lan_action_link_hub) { _, _ ->

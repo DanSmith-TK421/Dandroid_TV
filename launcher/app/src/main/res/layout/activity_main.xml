@@ -3,7 +3,7 @@
     android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_obsidian_deep"
+    android:background="?attr/dandroidBgBase"
     android:clipChildren="false"
     android:clipToPadding="false">
 
@@ -40,7 +40,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:alpha="0"
-        android:background="#CC050914"
+        android:background="?attr/dandroidDrawerScrim"
         android:visibility="gone" />
 
     <FrameLayout
@@ -111,10 +111,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="7dp"
                     android:letterSpacing="0.03"
-                    android:shadowColor="#80000000"
-                    android:shadowDy="1"
-                    android:shadowRadius="4"
-                    android:textColor="#F1F5F9"
+                    android:textColor="?attr/dandroidTextPrimary"
                     android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
@@ -207,7 +204,7 @@
                     android:layout_width="26dp"
                     android:layout_height="26dp"
                     android:contentDescription="@string/app_name"
-                    android:src="@drawable/ic_dandroid_mark" />
+                    android:src="?attr/dandroidBrandMark" />
 
                 <TextView
                     android:id="@+id/brandWordmarkPrimary"
@@ -216,7 +213,7 @@
                     android:layout_marginStart="8dp"
                     android:letterSpacing="0.08"
                     android:text="@string/brand_dandroid"
-                    android:textColor="@color/text_primary_light"
+                    android:textColor="?attr/dandroidTextPrimary"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -231,7 +228,7 @@
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="2dp"
                     android:text="@string/brand_tv"
-                    android:textColor="#FFE2E8F0"
+                    android:textColor="?attr/dandroidTvBadgeText"
                     android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -277,7 +274,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:text="@string/heating_off"
-                        android:textColor="@color/text_primary_light"
+                        android:textColor="?attr/dandroidTextPrimary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -309,7 +306,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:text="@string/vpn_off"
-                        android:textColor="@color/text_primary_light"
+                        android:textColor="?attr/dandroidTextPrimary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -329,7 +326,7 @@
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="6dp"
                     android:text="@string/chip_home"
-                    android:textColor="@color/text_primary_light"
+                    android:textColor="?attr/dandroidTextPrimary"
                     android:textSize="12sp"
                     android:visibility="visible" />
 
@@ -347,7 +344,7 @@
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="6dp"
                     android:text="@string/chip_inputs"
-                    android:textColor="@color/text_primary_light"
+                    android:textColor="?attr/dandroidTextPrimary"
                     android:textSize="12sp" />
 
                 <TextView
@@ -363,7 +360,7 @@
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="6dp"
                     android:text="@string/chip_settings"
-                    android:textColor="@color/text_primary_light"
+                    android:textColor="?attr/dandroidTextPrimary"
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
@@ -379,7 +376,7 @@
             android:paddingHorizontal="16dp"
             android:paddingVertical="6dp"
             android:text="@string/move_mode_hint"
-            android:textColor="@color/text_primary_light"
+            android:textColor="?attr/dandroidTextPrimary"
             android:textSize="12sp"
             android:textStyle="bold"
             android:visibility="gone" />

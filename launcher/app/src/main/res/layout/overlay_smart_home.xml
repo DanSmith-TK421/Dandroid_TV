@@ -2,7 +2,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#B3050811"
+    android:background="?attr/dandroidOverlayBackdrop"
     android:clickable="true"
     android:focusable="false"
     android:padding="28dp">
@@ -34,7 +34,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/smart_home_title"
-                    android:textColor="@color/text_primary_light"
+                    android:textColor="?attr/dandroidTextPrimary"
                     android:textSize="22sp"
                     android:textStyle="bold" />
 
@@ -44,7 +44,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="@string/smart_home_subtitle"
-                    android:textColor="@color/text_muted_light"
+                    android:textColor="?attr/dandroidTextMuted"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -59,7 +59,7 @@
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="9dp"
                 android:text="@string/camera_add_via_qr"
-                android:textColor="@color/accent_cyan_bright"
+                android:textColor="?attr/dandroidAccentPrimary"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -75,7 +75,7 @@
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="9dp"
                 android:text="@string/smart_home_scan_lan"
-                android:textColor="@color/text_primary_light"
+                android:textColor="?attr/dandroidTextPrimary"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -91,7 +91,7 @@
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="9dp"
                 android:text="@string/overlay_close"
-                android:textColor="@color/text_primary_light"
+                android:textColor="?attr/dandroidTextPrimary"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -116,7 +116,7 @@
                 android:paddingHorizontal="18dp"
                 android:paddingVertical="9dp"
                 android:text="@string/smart_home_tab_smart_devices"
-                android:textColor="@color/accent_cyan_bright"
+                android:textColor="?attr/dandroidAccentPrimary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -132,7 +132,7 @@
                 android:paddingHorizontal="18dp"
                 android:paddingVertical="9dp"
                 android:text="@string/smart_home_tab_heating"
-                android:textColor="@color/text_muted_light"
+                android:textColor="?attr/dandroidTextMuted"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -148,7 +148,7 @@
                 android:paddingHorizontal="18dp"
                 android:paddingVertical="9dp"
                 android:text="@string/smart_home_tab_cameras"
-                android:textColor="@color/text_muted_light"
+                android:textColor="?attr/dandroidTextMuted"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -182,7 +182,7 @@
                         android:id="@+id/activePipTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/accent_cyan_bright"
+                        android:textColor="?attr/dandroidAccentPrimary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -191,7 +191,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:textColor="@color/text_secondary_light"
+                        android:textColor="?attr/dandroidTextSecondary"
                         android:textSize="12sp" />
 
                     <HorizontalScrollView
@@ -218,7 +218,7 @@
                                 android:paddingHorizontal="12dp"
                                 android:paddingVertical="8dp"
                                 android:text="@string/camera_action_fullscreen"
-                                android:textColor="@color/text_primary_light"
+                                android:textColor="?attr/dandroidTextPrimary"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
@@ -234,7 +234,7 @@
                                 android:paddingHorizontal="12dp"
                                 android:paddingVertical="8dp"
                                 android:text="@string/camera_action_move_corner"
-                                android:textColor="@color/text_primary_light"
+                                android:textColor="?attr/dandroidTextPrimary"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
@@ -250,7 +250,7 @@
                                 android:paddingHorizontal="12dp"
                                 android:paddingVertical="8dp"
                                 android:text="@string/camera_action_size_fmt"
-                                android:textColor="@color/text_primary_light"
+                                android:textColor="?attr/dandroidTextPrimary"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
@@ -266,7 +266,7 @@
                                 android:paddingHorizontal="12dp"
                                 android:paddingVertical="8dp"
                                 android:text="@string/camera_action_sound_off"
-                                android:textColor="@color/text_primary_light"
+                                android:textColor="?attr/dandroidTextPrimary"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
@@ -282,7 +282,7 @@
                                 android:paddingHorizontal="12dp"
                                 android:paddingVertical="8dp"
                                 android:text="@string/camera_action_keep_open"
-                                android:textColor="@color/accent_cyan_bright"
+                                android:textColor="?attr/dandroidAccentPrimary"
                                 android:textSize="12sp"
                                 android:textStyle="bold"
                                 android:visibility="gone" />
@@ -299,7 +299,7 @@
                                 android:paddingHorizontal="12dp"
                                 android:paddingVertical="8dp"
                                 android:text="@string/camera_action_stop_pip"
-                                android:textColor="#FFFCA5A5"
+                                android:textColor="?attr/dandroidStatusDanger"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -320,7 +320,7 @@
                     android:layout_marginTop="0dp"
                     android:paddingBottom="4dp"
                     android:text="@string/smart_home_section_cameras"
-                    android:textColor="@color/text_primary_light"
+                    android:textColor="?attr/dandroidTextPrimary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
@@ -338,7 +338,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/camera_empty_title"
-                        android:textColor="@color/text_primary_light"
+                        android:textColor="?attr/dandroidTextPrimary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -347,7 +347,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:text="@string/camera_empty_steps"
-                        android:textColor="@color/text_secondary_light"
+                        android:textColor="?attr/dandroidTextSecondary"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -383,7 +383,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/smart_home_section_smart_devices"
-                        android:textColor="@color/text_primary_light"
+                        android:textColor="?attr/dandroidTextPrimary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -398,7 +398,7 @@
                         android:paddingHorizontal="12dp"
                         android:paddingVertical="6dp"
                         android:text="@string/smart_device_refresh"
-                        android:textColor="@color/accent_cyan_bright"
+                        android:textColor="?attr/dandroidAccentPrimary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -411,7 +411,7 @@
                     android:background="@drawable/bg_overlay_card"
                     android:padding="14dp"
                     android:text="@string/smart_device_empty_hint"
-                    android:textColor="@color/text_secondary_light"
+                    android:textColor="?attr/dandroidTextSecondary"
                     android:textSize="12sp" />
 
                 <GridLayout
@@ -452,7 +452,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/tado_connect_title"
-                                android:textColor="@color/text_primary_light"
+                                android:textColor="?attr/dandroidTextPrimary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
 
@@ -461,7 +461,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
                                 android:text="@string/tado_connect_subtitle"
-                                android:textColor="@color/text_secondary_light"
+                                android:textColor="?attr/dandroidTextSecondary"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -477,7 +477,7 @@
                             android:paddingHorizontal="16dp"
                             android:paddingVertical="10dp"
                             android:text="@string/tado_connect_action"
-                            android:textColor="@color/heating_amber_text"
+                            android:textColor="?attr/dandroidStatusWarm"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -501,7 +501,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:textColor="@color/text_primary_light"
+                                android:textColor="?attr/dandroidTextPrimary"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
 
@@ -516,7 +516,7 @@
                                 android:paddingHorizontal="12dp"
                                 android:paddingVertical="6dp"
                                 android:text="@string/tado_refresh"
-                                android:textColor="@color/accent_cyan_bright"
+                                android:textColor="?attr/dandroidAccentPrimary"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
@@ -532,7 +532,7 @@
                                 android:paddingHorizontal="12dp"
                                 android:paddingVertical="6dp"
                                 android:text="@string/tado_select_room_none"
-                                android:textColor="@color/text_primary_light"
+                                android:textColor="?attr/dandroidTextPrimary"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
@@ -548,7 +548,7 @@
                                 android:paddingHorizontal="12dp"
                                 android:paddingVertical="6dp"
                                 android:text="@string/tado_unlink"
-                                android:textColor="#FFFCA5A5"
+                                android:textColor="?attr/dandroidStatusDanger"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -583,7 +583,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="@string/tado_hot_water_title"
-                                        android:textColor="@color/text_primary_light"
+                                        android:textColor="?attr/dandroidTextPrimary"
                                         android:textSize="14sp"
                                         android:textStyle="bold" />
 
@@ -593,7 +593,7 @@
                                         android:layout_height="wrap_content"
                                         android:layout_marginStart="10dp"
                                         android:layout_marginTop="0dp"
-                                        android:textColor="@color/text_secondary_light"
+                                        android:textColor="?attr/dandroidTextSecondary"
                                         android:textSize="12sp" />
                                 </LinearLayout>
 
@@ -608,7 +608,7 @@
                                     android:paddingHorizontal="14dp"
                                     android:paddingVertical="6dp"
                                     android:text="@string/tado_hot_water_boost"
-                                    android:textColor="@color/heating_amber_text"
+                                    android:textColor="?attr/dandroidStatusWarm"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
 
@@ -624,7 +624,7 @@
                                     android:paddingHorizontal="12dp"
                                     android:paddingVertical="6dp"
                                     android:text="@string/tado_resume_schedule"
-                                    android:textColor="@color/text_secondary_light"
+                                    android:textColor="?attr/dandroidTextSecondary"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
@@ -636,7 +636,7 @@
                             android:letterSpacing="0.08"
                             android:text="@string/tado_section_rooms"
                             android:textAllCaps="true"
-                            android:textColor="@color/text_muted_light"
+                            android:textColor="?attr/dandroidTextMuted"
                             android:textSize="11sp"
                             android:textStyle="bold" />
 
@@ -682,7 +682,7 @@
                                 android:ellipsize="end"
                                 android:singleLine="true"
                                 android:text="@string/baby_watch_off_title"
-                                android:textColor="@color/text_primary_light"
+                                android:textColor="?attr/dandroidTextPrimary"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
 
@@ -694,7 +694,7 @@
                                 android:ellipsize="end"
                                 android:singleLine="true"
                                 android:text="@string/baby_watch_off_subtitle"
-                                android:textColor="@color/text_secondary_light"
+                                android:textColor="?attr/dandroidTextSecondary"
                                 android:textSize="11sp" />
 
                             <LinearLayout
@@ -715,7 +715,7 @@
                                     android:paddingVertical="5dp"
                                     android:singleLine="true"
                                     android:text="@string/baby_watch_enable"
-                                    android:textColor="@color/accent_cyan_bright"
+                                    android:textColor="?attr/dandroidAccentPrimary"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
 
@@ -731,7 +731,7 @@
                                     android:paddingHorizontal="10dp"
                                     android:paddingVertical="5dp"
                                     android:singleLine="true"
-                                    android:textColor="@color/text_primary_light"
+                                    android:textColor="?attr/dandroidTextPrimary"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
 
@@ -747,7 +747,7 @@
                                     android:paddingHorizontal="10dp"
                                     android:paddingVertical="5dp"
                                     android:singleLine="true"
-                                    android:textColor="@color/text_primary_light"
+                                    android:textColor="?attr/dandroidTextPrimary"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
@@ -769,7 +769,7 @@
                                     android:paddingHorizontal="10dp"
                                     android:paddingVertical="5dp"
                                     android:singleLine="true"
-                                    android:textColor="@color/text_primary_light"
+                                    android:textColor="?attr/dandroidTextPrimary"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
 
@@ -785,7 +785,7 @@
                                     android:paddingHorizontal="10dp"
                                     android:paddingVertical="5dp"
                                     android:singleLine="true"
-                                    android:textColor="@color/text_primary_light"
+                                    android:textColor="?attr/dandroidTextPrimary"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
@@ -810,7 +810,7 @@
                                 android:ellipsize="end"
                                 android:singleLine="true"
                                 android:text="@string/doorbell_watch_off_title"
-                                android:textColor="@color/text_primary_light"
+                                android:textColor="?attr/dandroidTextPrimary"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
 
@@ -822,7 +822,7 @@
                                 android:ellipsize="end"
                                 android:singleLine="true"
                                 android:text="@string/doorbell_watch_off_subtitle"
-                                android:textColor="@color/text_secondary_light"
+                                android:textColor="?attr/dandroidTextSecondary"
                                 android:textSize="11sp" />
 
                             <LinearLayout
@@ -843,7 +843,7 @@
                                     android:paddingVertical="5dp"
                                     android:singleLine="true"
                                     android:text="@string/doorbell_watch_enable"
-                                    android:textColor="@color/accent_cyan_bright"
+                                    android:textColor="?attr/dandroidAccentPrimary"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
 
@@ -859,7 +859,7 @@
                                     android:paddingHorizontal="10dp"
                                     android:paddingVertical="5dp"
                                     android:singleLine="true"
-                                    android:textColor="@color/text_primary_light"
+                                    android:textColor="?attr/dandroidTextPrimary"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
@@ -882,7 +882,7 @@
                                     android:paddingVertical="5dp"
                                     android:singleLine="true"
                                     android:text="@string/doorbell_watch_test"
-                                    android:textColor="@color/text_primary_light"
+                                    android:textColor="?attr/dandroidTextPrimary"
                                     android:textSize="11sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
@@ -904,7 +904,7 @@
                     android:letterSpacing="0.08"
                     android:text="@string/smart_home_section_lan"
                     android:textAllCaps="true"
-                    android:textColor="@color/text_muted_light"
+                    android:textColor="?attr/dandroidTextMuted"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -922,7 +922,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/smart_home_lan_idle_title"
-                        android:textColor="@color/text_primary_light"
+                        android:textColor="?attr/dandroidTextPrimary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -933,7 +933,7 @@
                         android:layout_marginTop="6dp"
                         android:lineSpacingExtra="3dp"
                         android:text="@string/smart_home_lan_idle_details"
-                        android:textColor="@color/text_secondary_light"
+                        android:textColor="?attr/dandroidTextSecondary"
                         android:textSize="12sp" />
 
                     <LinearLayout
@@ -953,7 +953,7 @@
         android:id="@+id/cameraQrModalOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#D9040812"
+        android:background="?attr/dandroidOverlayBackdrop"
         android:clickable="true"
         android:focusable="false"
         android:visibility="gone">
@@ -973,7 +973,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/camera_qr_title"
-                android:textColor="@color/text_primary_light"
+                android:textColor="?attr/dandroidTextPrimary"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
@@ -984,7 +984,7 @@
                 android:layout_marginTop="6dp"
                 android:gravity="center"
                 android:text="@string/camera_qr_instructions"
-                android:textColor="@color/text_secondary_light"
+                android:textColor="?attr/dandroidTextSecondary"
                 android:textSize="13sp" />
 
             <FrameLayout
@@ -1008,7 +1008,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:gravity="center"
-                android:textColor="@color/accent_cyan_bright"
+                android:textColor="?attr/dandroidAccentPrimary"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -1019,7 +1019,7 @@
                 android:layout_marginTop="6dp"
                 android:gravity="center"
                 android:text="@string/camera_qr_status_waiting"
-                android:textColor="@color/vpn_emerald_text"
+                android:textColor="?attr/dandroidStatusPositive"
                 android:textSize="12sp" />
 
             <TextView
@@ -1038,7 +1038,7 @@
                 android:paddingHorizontal="28dp"
                 android:paddingVertical="10dp"
                 android:text="@string/overlay_done"
-                android:textColor="@color/text_primary_light"
+                android:textColor="?attr/dandroidTextPrimary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>

@@ -12,6 +12,7 @@ import android.widget.ImageView
 import android.widget.Toast
 import com.dandroid.tv.R
 import com.dandroid.tv.data.NetworkStatusMonitor
+import com.dandroid.tv.data.ThemeStore
 import com.dandroid.tv.data.WallpaperStore
 import com.dandroid.tv.databinding.ItemWallpaperThumbBinding
 import com.dandroid.tv.databinding.OverlayWallpapersBinding
@@ -30,9 +31,9 @@ import java.io.IOException
 class WallpaperOverlayView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
-) : FrameLayout(context, attrs) {
+) : FrameLayout(ThemeStore.ensureThemedContext(context), attrs) {
 
-    private val binding = OverlayWallpapersBinding.inflate(LayoutInflater.from(context), this, true)
+    private val binding = OverlayWallpapersBinding.inflate(LayoutInflater.from(getContext()), this, true)
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private var wallpaperStore: WallpaperStore? = null

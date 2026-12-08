@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.DandroidTv" parent="Theme.AppCompat.NoActionBar">
+    <style name="Theme.DandroidTv" parent="Theme.DandroidTv.Sonata" />
+
+    <style name="Theme.DandroidTv.Fullscreen" parent="Theme.DandroidTv" />
+
+    <!-- Palette 01 · Sunbank Navy & Gold -->
+    <style name="Theme.DandroidTv.Sunbank" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/bg_obsidian_deep</item>
         <item name="android:colorBackground">@color/bg_obsidian_deep</item>
         <item name="android:windowNoTitle">true</item>
@@ -8,15 +13,182 @@
         <item name="android:windowActionBar">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:textColorPrimary">@color/text_primary_light</item>
-        <item name="colorAccent">@color/accent_cyan</item>
+        <item name="android:textColorPrimary">#FFFFFFFF</item>
+        <item name="colorAccent">#FFFDF5A6</item>
+
+        <item name="dandroidBrandMark">@drawable/ic_dandroid_mark_sunbank</item>
+        <item name="dandroidBgBase">#FF072C50</item>
+        <item name="dandroidOverlayBackdrop">#A604172B</item>
+        <item name="dandroidDrawerScrim">#D4072C50</item>
+        <item name="dandroidPanelBg">#F0072C50</item>
+        <item name="dandroidPanelBorder">#4DFDF5A6</item>
+        <item name="dandroidSidebarBgStart">#F20A3866</item>
+        <item name="dandroidSidebarBgEnd">#ED05203C</item>
+        <item name="dandroidSidebarItemFocusBg">#FFFDF5A6</item>
+        <item name="dandroidSidebarFocusText">#FF072C50</item>
+        <item name="dandroidDockBg">#C20A355E</item>
+        <item name="dandroidDockBorder">#4DFDF5A6</item>
+        <item name="dandroidCardBg">#B30C3B66</item>
+        <item name="dandroidCardBgFocus">#DF124B80</item>
+        <item name="dandroidCardBgSelected">#4DB88746</item>
+        <item name="dandroidCardBorder">#38FFFFFF</item>
+        <item name="dandroidCardBorderFocus">#FFFDF5A6</item>
+        <item name="dandroidCardBorderSelected">#FFE8B85C</item>
+        <item name="dandroidChipBg">#AD0E406E</item>
+        <item name="dandroidChipBgFocus">#E016538A</item>
+        <item name="dandroidChipBgSelected">#4DB88746</item>
+        <item name="dandroidChipBgDisabled">#4D072C50</item>
+        <item name="dandroidChipBorder">#4DFDF5A6</item>
+        <item name="dandroidChipBorderFocus">#FFFDF5A6</item>
+        <item name="dandroidGlassPillBg">#9E09335C</item>
+        <item name="dandroidGlassPillBgFocus">#D9144A7D</item>
+        <item name="dandroidGlassPillBorder">#4DFDF5A6</item>
+        <item name="dandroidTvBadgeBg">#FFB88746</item>
+        <item name="dandroidTvBadgeText">#FFFFFFFF</item>
+        <item name="dandroidTextPrimary">#FFFFFFFF</item>
+        <item name="dandroidTextSecondary">#FFD8E4F0</item>
+        <item name="dandroidTextMuted">#FF9BB5CE</item>
+        <item name="dandroidAccentPrimary">#FFFDF5A6</item>
+        <item name="dandroidAccentSecondary">#FFB88746</item>
+        <item name="dandroidStatusPositive">#FF6EE7B7</item>
+        <item name="dandroidStatusWarm">#FFFDF5A6</item>
+        <item name="dandroidStatusDanger">#FFFCA5A5</item>
+        <item name="dandroidDivider">#33FDF5A6</item>
+        <item name="dandroidFocusHalo">#FFFDF5A6</item>
+        <item name="dandroidProgressTrack">#2EE2E8F0</item>
+        <item name="dandroidProgressStart">#FFB88746</item>
+        <item name="dandroidProgressEnd">#FFFDF5A6</item>
     </style>
 
-    <style name="Theme.DandroidTv.Fullscreen" parent="Theme.DandroidTv" />
+    <!-- Palette 02 · Apollo Crimson & Cream (Light) -->
+    <style name="Theme.DandroidTv.Apollo" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">#FFF4EFEA</item>
+        <item name="android:colorBackground">#FFF4EFEA</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:textColorPrimary">#FF1D1B1B</item>
+        <item name="colorAccent">#FFFF1E27</item>
 
-    <style name="Theme.DandroidTv.Dialog" parent="Theme.AppCompat.Dialog.Alert">
-        <item name="android:windowBackground">@color/bg_obsidian_card</item>
-        <item name="android:textColorPrimary">@color/text_primary_light</item>
-        <item name="colorAccent">@color/accent_cyan</item>
+        <item name="dandroidBrandMark">@drawable/ic_dandroid_mark_apollo</item>
+        <item name="dandroidBgBase">#FFF4EFEA</item>
+        <item name="dandroidOverlayBackdrop">#991D1B1B</item>
+        <item name="dandroidDrawerScrim">#EBF4EFEA</item>
+        <item name="dandroidPanelBg">#F7F4EFEA</item>
+        <item name="dandroidPanelBorder">#3B7D141D</item>
+        <item name="dandroidSidebarBgStart">#FAF7F4F0</item>
+        <item name="dandroidSidebarBgEnd">#F2EAE1D8</item>
+        <item name="dandroidSidebarItemFocusBg">#FFFF1E27</item>
+        <item name="dandroidSidebarFocusText">#FFFFFFFF</item>
+        <item name="dandroidDockBg">#EBFFFFFF</item>
+        <item name="dandroidDockBorder">#381D1B1B</item>
+        <item name="dandroidCardBg">#EBFFFFFF</item>
+        <item name="dandroidCardBgFocus">#FFFFFFFF</item>
+        <item name="dandroidCardBgSelected">#24FF1E27</item>
+        <item name="dandroidCardBorder">#2E1D1B1B</item>
+        <item name="dandroidCardBorderFocus">#FFFF1E27</item>
+        <item name="dandroidCardBorderSelected">#FF7D141D</item>
+        <item name="dandroidChipBg">#FFEAE2D9</item>
+        <item name="dandroidChipBgFocus">#FFFFFFFF</item>
+        <item name="dandroidChipBgSelected">#26FF1E27</item>
+        <item name="dandroidChipBgDisabled">#80EAE2D9</item>
+        <item name="dandroidChipBorder">#387D141D</item>
+        <item name="dandroidChipBorderFocus">#FFFF1E27</item>
+        <item name="dandroidGlassPillBg">#EBFFFFFF</item>
+        <item name="dandroidGlassPillBgFocus">#FFFFFFFF</item>
+        <item name="dandroidGlassPillBorder">#401D1B1B</item>
+        <item name="dandroidTvBadgeBg">#FFFF1E27</item>
+        <item name="dandroidTvBadgeText">#FFFFFFFF</item>
+        <item name="dandroidTextPrimary">#FF1D1B1B</item>
+        <item name="dandroidTextSecondary">#FF4A4340</item>
+        <item name="dandroidTextMuted">#FF756B67</item>
+        <item name="dandroidAccentPrimary">#FFFF1E27</item>
+        <item name="dandroidAccentSecondary">#FF7D141D</item>
+        <item name="dandroidStatusPositive">#FF047857</item>
+        <item name="dandroidStatusWarm">#FFC2410C</item>
+        <item name="dandroidStatusDanger">#FFB91C1C</item>
+        <item name="dandroidDivider">#241D1B1B</item>
+        <item name="dandroidFocusHalo">#FFFF1E27</item>
+        <item name="dandroidProgressTrack">#241D1B1B</item>
+        <item name="dandroidProgressStart">#FF7D141D</item>
+        <item name="dandroidProgressEnd">#FFFF1E27</item>
+    </style>
+
+    <!-- Palette 04 · Sonata Coral & Charcoal (Dark) -->
+    <style name="Theme.DandroidTv.Sonata" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#FF1D1B1B</item>
+        <item name="android:colorBackground">#FF1D1B1B</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:textColorPrimary">#FFFFFFFF</item>
+        <item name="colorAccent">#FFEC4D37</item>
+
+        <item name="dandroidBrandMark">@drawable/ic_dandroid_mark_sonata</item>
+        <item name="dandroidBgBase">#FF1D1B1B</item>
+        <item name="dandroidOverlayBackdrop">#B30E0D0D</item>
+        <item name="dandroidDrawerScrim">#D91D1B1B</item>
+        <item name="dandroidPanelBg">#F21D1B1B</item>
+        <item name="dandroidPanelBorder">#3DEC4D37</item>
+        <item name="dandroidSidebarBgStart">#F5252222</item>
+        <item name="dandroidSidebarBgEnd">#F0171515</item>
+        <item name="dandroidSidebarItemFocusBg">#FFEC4D37</item>
+        <item name="dandroidSidebarFocusText">#FFFFFFFF</item>
+        <item name="dandroidDockBg">#C8262323</item>
+        <item name="dandroidDockBorder">#3BFFFFFF</item>
+        <item name="dandroidCardBg">#B82A2727</item>
+        <item name="dandroidCardBgFocus">#E6363232</item>
+        <item name="dandroidCardBgSelected">#33EC4D37</item>
+        <item name="dandroidCardBorder">#2EFFFFFF</item>
+        <item name="dandroidCardBorderFocus">#FFEC4D37</item>
+        <item name="dandroidCardBorderSelected">#FFEC4D37</item>
+        <item name="dandroidChipBg">#B32E2B2B</item>
+        <item name="dandroidChipBgFocus">#E63E3A3A</item>
+        <item name="dandroidChipBgSelected">#3DEC4D37</item>
+        <item name="dandroidChipBgDisabled">#4D1D1B1B</item>
+        <item name="dandroidChipBorder">#38FFFFFF</item>
+        <item name="dandroidChipBorderFocus">#FFEC4D37</item>
+        <item name="dandroidGlassPillBg">#9E292626</item>
+        <item name="dandroidGlassPillBgFocus">#DE383434</item>
+        <item name="dandroidGlassPillBorder">#38FFFFFF</item>
+        <item name="dandroidTvBadgeBg">#FFEC4D37</item>
+        <item name="dandroidTvBadgeText">#FFFFFFFF</item>
+        <item name="dandroidTextPrimary">#FFFFFFFF</item>
+        <item name="dandroidTextSecondary">#FFE2DCD9</item>
+        <item name="dandroidTextMuted">#FFA39B97</item>
+        <item name="dandroidAccentPrimary">#FFFF7A66</item>
+        <item name="dandroidAccentSecondary">#FFEC4D37</item>
+        <item name="dandroidStatusPositive">#FF6EE7B7</item>
+        <item name="dandroidStatusWarm">#FFFF9F7A</item>
+        <item name="dandroidStatusDanger">#FFFCA5A5</item>
+        <item name="dandroidDivider">#29FFFFFF</item>
+        <item name="dandroidFocusHalo">#FFEC4D37</item>
+        <item name="dandroidProgressTrack">#29FFFFFF</item>
+        <item name="dandroidProgressStart">#FFEC4D37</item>
+        <item name="dandroidProgressEnd">#FFFF8A75</item>
+    </style>
+
+    <style name="Theme.DandroidTv.Dialog" parent="Theme.DandroidTv.Dialog.Sonata" />
+
+    <style name="Theme.DandroidTv.Dialog.Sunbank" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">#FF072C50</item>
+        <item name="android:textColorPrimary">#FFFFFFFF</item>
+        <item name="colorAccent">#FFFDF5A6</item>
+    </style>
+
+    <style name="Theme.DandroidTv.Dialog.Apollo" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="android:windowBackground">#FFF4EFEA</item>
+        <item name="android:textColorPrimary">#FF1D1B1B</item>
+        <item name="colorAccent">#FFFF1E27</item>
+    </style>
+
+    <style name="Theme.DandroidTv.Dialog.Sonata" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">#FF1D1B1B</item>
+        <item name="android:textColorPrimary">#FFFFFFFF</item>
+        <item name="colorAccent">#FFEC4D37</item>
     </style>
 </resources>

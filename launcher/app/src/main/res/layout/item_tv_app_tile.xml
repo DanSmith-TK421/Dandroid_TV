@@ -79,6 +79,6 @@
         android:shadowColor="#99000000"
         android:shadowDy="1"
         android:shadowRadius="4"
-        android:textColor="#B8CBD5E1"
+        android:textColor="?attr/dandroidTextSecondary"
         android:textSize="12sp" />
 </LinearLayout>

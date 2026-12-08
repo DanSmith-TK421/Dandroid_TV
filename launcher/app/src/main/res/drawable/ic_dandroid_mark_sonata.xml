@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="88dp"
+    android:height="88dp"
+    android:viewportWidth="88"
+    android:viewportHeight="88">
+
+    <!-- Left TV antenna -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M35,19 L25,7"
+        android:strokeColor="#FFEC4D37"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.2" />
+    <path
+        android:fillColor="#FFFF6B52"
+        android:pathData="M24.5,6.5 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+
+    <!-- Right TV antenna -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M53,19 L63,7"
+        android:strokeColor="#FFEC4D37"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.2" />
+    <path
+        android:fillColor="#FFEC4D37"
+        android:pathData="M63.5,6.5 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+
+    <!-- Folded rounded D mark (Palette 04 Sonata Coral) -->
+    <path
+        android:fillType="evenOdd"
+        android:pathData="M24,18 L47,18 C66.5,18 77,31 77,50 C77,69 66.5,82 47,82 L24,82 C19.6,82 16,78.4 16,74 L16,26 C16,21.6 19.6,18 24,18 Z M35,34 L60,50 L35,66 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="74"
+                android:endY="80"
+                android:startX="18"
+                android:startY="18"
+                android:type="linear">
+                <item
+                    android:color="#FFFF6B52"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FFEC4D37"
+                    android:offset="0.5" />
+                <item
+                    android:color="#FFB53020"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Crisp diagonal coral depth fold along lower rim -->
+    <path android:pathData="M18,76 C21,80 25,82 32,82 L47,82 C58,82 67,77 72,68 L28,60 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="68"
+                android:endY="78"
+                android:startX="22"
+                android:startY="64"
+                android:type="linear">
+                <item
+                    android:color="#44B53020"
+                    android:offset="0.0" />
+                <item
+                    android:color="#888C2115"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Pure white Play triangle -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M35.5,34.5 L59.5,50 L35.5,65.5 Z" />
+</vector>

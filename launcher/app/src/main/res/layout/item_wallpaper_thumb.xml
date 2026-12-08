@@ -16,7 +16,7 @@
             android:id="@+id/thumbImage"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@color/bg_obsidian_deep"
+            android:background="?attr/dandroidBgBase"
             android:contentDescription="@string/wp_section_uploaded"
             android:scaleType="centerCrop" />
 
@@ -30,7 +30,7 @@
             android:paddingHorizontal="8dp"
             android:paddingVertical="2dp"
             android:text="@string/wp_photo_active"
-            android:textColor="@color/vpn_emerald_text"
+            android:textColor="?attr/dandroidStatusPositive"
             android:textSize="10sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -54,7 +54,7 @@
             android:gravity="center"
             android:paddingVertical="6dp"
             android:text="@string/wp_photo_use"
-            android:textColor="@color/text_primary_light"
+            android:textColor="?attr/dandroidTextPrimary"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -71,7 +71,7 @@
             android:gravity="center"
             android:paddingVertical="6dp"
             android:text="@string/wp_photo_delete"
-            android:textColor="@color/text_secondary_light"
+            android:textColor="?attr/dandroidTextSecondary"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>

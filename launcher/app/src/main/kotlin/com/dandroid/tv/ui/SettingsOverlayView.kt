@@ -1,19 +1,24 @@
 package com.dandroid.tv.ui
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.util.AttributeSet
 import android.view.LayoutInflater
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.Toast
 import com.dandroid.tv.R
 import com.dandroid.tv.data.AppCatalogRepository
+import com.dandroid.tv.data.LauncherStateBus
 import com.dandroid.tv.data.NetworkStatusMonitor
 import com.dandroid.tv.data.NetworkTransport
 import com.dandroid.tv.data.SystemStatsProvider
+import com.dandroid.tv.data.ThemeSelection
+import com.dandroid.tv.data.ThemeStore
 import com.dandroid.tv.data.WallpaperStore
 import com.dandroid.tv.databinding.OverlaySettingsBinding
 import com.dandroid.tv.model.WallpaperMode
@@ -25,9 +30,9 @@ import com.dandroid.tv.model.WallpaperMode
 class SettingsOverlayView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
-) : FrameLayout(context, attrs) {
+) : FrameLayout(ThemeStore.ensureThemedContext(context), attrs) {
 
-    private val binding = OverlaySettingsBinding.inflate(LayoutInflater.from(context), this, true)
+    private val binding = OverlaySettingsBinding.inflate(LayoutInflater.from(getContext()), this, true)
 
     private var catalog: AppCatalogRepository? = null
     private var networkMonitor: NetworkStatusMonitor? = null
@@ -35,6 +40,7 @@ class SettingsOverlayView @JvmOverloads constructor(
     private var statsProvider: SystemStatsProvider? = null
     private var inputsComponent: String = AppCatalogRepository.DEFAULT_INPUTS_COMPONENT
     private var onOpenWallpapersCallback: (() -> Unit)? = null
+    private var onThemeChangedCallback: (() -> Unit)? = null
     private var onConfigureWeatherCallback: (() -> Unit)? = null
     private var onResetTileOrderCallback: (() -> Unit)? = null
     private var onCloseCallback: (() -> Unit)? = null
@@ -42,6 +48,10 @@ class SettingsOverlayView @JvmOverloads constructor(
     init {
         binding.chipOpenWallpapers.setOnClickListener {
             onOpenWallpapersCallback?.invoke()
+        }
+
+        binding.chipThemePalette.setOnClickListener {
+            showThemePickerDialog()
         }
 
         binding.chipWeatherLocation.setOnClickListener {
@@ -90,6 +100,7 @@ class SettingsOverlayView @JvmOverloads constructor(
         wallpaperStore: WallpaperStore,
         inputsComponent: String,
         onOpenWallpapers: () -> Unit,
+        onThemeChanged: () -> Unit = {},
         onConfigureWeather: () -> Unit = {},
         onResetTileOrder: () -> Unit = {},
         onClose: () -> Unit,
@@ -101,6 +112,7 @@ class SettingsOverlayView @JvmOverloads constructor(
         this.statsProvider = statsProvider
         this.inputsComponent = inputsComponent
         this.onOpenWallpapersCallback = onOpenWallpapers
+        this.onThemeChangedCallback = onThemeChanged
         this.onConfigureWeatherCallback = onConfigureWeather
         this.onResetTileOrderCallback = onResetTileOrder
         this.onCloseCallback = onClose
@@ -124,6 +136,7 @@ class SettingsOverlayView @JvmOverloads constructor(
     private fun clearRefs() {
         onCloseCallback = null
         onOpenWallpapersCallback = null
+        onThemeChangedCallback = null
         onConfigureWeatherCallback = null
         onResetTileOrderCallback = null
         catalog = null
@@ -140,6 +153,11 @@ class SettingsOverlayView @JvmOverloads constructor(
         val stats = provider.collect(activeCatalog, activeStore)
         val wpConfig = activeStore.getConfig()
         val netState = networkMonitor?.currentState()
+        val themeStore = ThemeStore(context.applicationContext)
+        binding.chipThemePalette.text = context.getString(
+            R.string.settings_theme_fmt,
+            themeStore.formatCurrentLabel()
+        )
 
         binding.statMemoryPrimary.text = context.getString(
             R.string.stat_memory_primary_fmt,
@@ -210,6 +228,41 @@ class SettingsOverlayView @JvmOverloads constructor(
             stats.installedAppsCount,
             stats.appVersion
         )
+    }
+
+    private fun showThemePickerDialog() {
+        val store = ThemeStore(context.applicationContext)
+        val current = store.getSelection()
+        val options = listOf(
+            ThemeSelection.AUTO to context.getString(R.string.theme_option_auto),
+            ThemeSelection.SUNBANK to context.getString(R.string.theme_option_sunbank),
+            ThemeSelection.APOLLO to context.getString(R.string.theme_option_apollo),
+            ThemeSelection.SONATA to context.getString(R.string.theme_option_sonata)
+        )
+        val labels = options.map { (sel, text) ->
+            if (sel == current) "✓ $text" else text
+        }.toTypedArray()
+
+        val dialog = AlertDialog.Builder(context, ThemeStore.resolveDialogTheme(context))
+            .setTitle(R.string.theme_dialog_title)
+            .setItems(labels) { _, which ->
+                val chosen = options.getOrNull(which)?.first ?: return@setItems
+                store.setSelection(chosen)
+                renderDashboard()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.theme_updated_fmt, store.formatCurrentLabel()),
+                    Toast.LENGTH_SHORT
+                ).show()
+                LauncherStateBus.notifyThemeChanged()
+                onThemeChangedCallback?.invoke()
+            }
+            .create()
+        if (context !is Activity) {
+            @Suppress("DEPRECATION")
+            dialog.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+        }
+        dialog.show()
     }
 
     private fun startSystemIntent(intent: Intent, label: String) {

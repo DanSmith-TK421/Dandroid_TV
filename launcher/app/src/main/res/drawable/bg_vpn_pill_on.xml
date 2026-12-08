@@ -3,19 +3,19 @@
     <item android:state_focused="true">
         <shape android:shape="rectangle">
             <corners android:radius="999dp" />
-            <solid android:color="#4D10B981" />
+            <solid android:color="#4010B981" />
             <stroke
                 android:width="1.5dp"
-                android:color="#E6FFFFFF" />
+                android:color="?attr/dandroidFocusHalo" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="999dp" />
-            <solid android:color="#3810B981" />
+            <solid android:color="#2910B981" />
             <stroke
                 android:width="1dp"
-                android:color="#8034D399" />
+                android:color="?attr/dandroidStatusPositive" />
         </shape>
     </item>
 </selector>

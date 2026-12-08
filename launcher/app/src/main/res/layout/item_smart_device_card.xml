@@ -21,7 +21,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:singleLine="true"
-            android:textColor="@color/text_primary_light"
+            android:textColor="?attr/dandroidTextPrimary"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -34,7 +34,7 @@
             android:paddingHorizontal="6dp"
             android:paddingVertical="1dp"
             android:singleLine="true"
-            android:textColor="@color/text_muted_light"
+            android:textColor="?attr/dandroidTextMuted"
             android:textSize="9sp"
             android:textStyle="bold" />
 
@@ -52,7 +52,7 @@
             android:paddingHorizontal="7dp"
             android:paddingVertical="2dp"
             android:text="×"
-            android:textColor="#FFFCA5A5"
+            android:textColor="?attr/dandroidStatusDanger"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -70,7 +70,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:singleLine="true"
-            android:textColor="@color/text_muted_light"
+            android:textColor="?attr/dandroidTextMuted"
             android:textSize="24sp"
             android:textStyle="bold" />
 
@@ -87,7 +87,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:singleLine="true"
-                android:textColor="@color/text_secondary_light"
+                android:textColor="?attr/dandroidTextSecondary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -98,7 +98,7 @@
                 android:layout_marginTop="1dp"
                 android:ellipsize="end"
                 android:singleLine="true"
-                android:textColor="@color/text_muted_light"
+                android:textColor="?attr/dandroidTextMuted"
                 android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
@@ -123,7 +123,7 @@
             android:paddingVertical="6dp"
             android:singleLine="true"
             android:text="@string/smart_device_action_turn_on"
-            android:textColor="@color/accent_cyan_bright"
+            android:textColor="?attr/dandroidAccentPrimary"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -141,7 +141,7 @@
             android:paddingVertical="6dp"
             android:singleLine="true"
             android:text="@string/smart_device_dim_down"
-            android:textColor="@color/text_primary_light"
+            android:textColor="?attr/dandroidTextPrimary"
             android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -160,7 +160,7 @@
             android:paddingVertical="6dp"
             android:singleLine="true"
             android:text="@string/smart_device_dim_up"
-            android:textColor="@color/accent_cyan_bright"
+            android:textColor="?attr/dandroidAccentPrimary"
             android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />

@@ -2,7 +2,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#B3050811"
+    android:background="?attr/dandroidOverlayBackdrop"
     android:clickable="true"
     android:focusable="false"
     android:padding="28dp">
@@ -32,7 +32,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/wp_title"
-                    android:textColor="@color/text_primary_light"
+                    android:textColor="?attr/dandroidTextPrimary"
                     android:textSize="22sp"
                     android:textStyle="bold" />
 
@@ -41,7 +41,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="@string/wp_subtitle"
-                    android:textColor="@color/text_muted_light"
+                    android:textColor="?attr/dandroidTextMuted"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -56,7 +56,7 @@
                 android:paddingHorizontal="16dp"
                 android:paddingVertical="9dp"
                 android:text="@string/wp_add_photos_phone"
-                android:textColor="@color/accent_cyan_bright"
+                android:textColor="?attr/dandroidAccentPrimary"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -72,7 +72,7 @@
                 android:paddingHorizontal="16dp"
                 android:paddingVertical="9dp"
                 android:text="@string/overlay_close"
-                android:textColor="@color/text_primary_light"
+                android:textColor="?attr/dandroidTextPrimary"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -109,7 +109,7 @@
                             android:letterSpacing="0.08"
                             android:text="@string/wp_section_mode"
                             android:textAllCaps="true"
-                            android:textColor="@color/text_muted_light"
+                            android:textColor="?attr/dandroidTextMuted"
                             android:textSize="11sp"
                             android:textStyle="bold" />
 
@@ -130,7 +130,7 @@
                                 android:paddingHorizontal="16dp"
                                 android:paddingVertical="8dp"
                                 android:text="@string/wp_mode_static"
-                                android:textColor="@color/text_primary_light"
+                                android:textColor="?attr/dandroidTextPrimary"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
 
@@ -146,7 +146,7 @@
                                 android:paddingHorizontal="16dp"
                                 android:paddingVertical="8dp"
                                 android:text="@string/wp_mode_rotation"
-                                android:textColor="@color/text_primary_light"
+                                android:textColor="?attr/dandroidTextPrimary"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -164,7 +164,7 @@
                             android:letterSpacing="0.08"
                             android:text="@string/wp_section_interval"
                             android:textAllCaps="true"
-                            android:textColor="@color/text_muted_light"
+                            android:textColor="?attr/dandroidTextMuted"
                             android:textSize="11sp"
                             android:textStyle="bold" />
 
@@ -185,7 +185,7 @@
                                 android:paddingHorizontal="14dp"
                                 android:paddingVertical="8dp"
                                 android:text="@string/wp_interval_1m"
-                                android:textColor="@color/text_primary_light"
+                                android:textColor="?attr/dandroidTextPrimary"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
 
@@ -201,7 +201,7 @@
                                 android:paddingHorizontal="14dp"
                                 android:paddingVertical="8dp"
                                 android:text="@string/wp_interval_5m"
-                                android:textColor="@color/text_primary_light"
+                                android:textColor="?attr/dandroidTextPrimary"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
 
@@ -217,7 +217,7 @@
                                 android:paddingHorizontal="14dp"
                                 android:paddingVertical="8dp"
                                 android:text="@string/wp_interval_15m"
-                                android:textColor="@color/text_primary_light"
+                                android:textColor="?attr/dandroidTextPrimary"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
 
@@ -233,7 +233,7 @@
                                 android:paddingHorizontal="14dp"
                                 android:paddingVertical="8dp"
                                 android:text="@string/wp_interval_30m"
-                                android:textColor="@color/text_primary_light"
+                                android:textColor="?attr/dandroidTextPrimary"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -248,7 +248,7 @@
                     android:letterSpacing="0.08"
                     android:text="@string/wp_section_presets"
                     android:textAllCaps="true"
-                    android:textColor="@color/text_muted_light"
+                    android:textColor="?attr/dandroidTextMuted"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -282,7 +282,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
                             android:text="@string/wp_preset_dark_aurora"
-                            android:textColor="@color/text_primary_light"
+                            android:textColor="?attr/dandroidTextPrimary"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -312,7 +312,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
                             android:text="@string/wp_preset_warm_sunset"
-                            android:textColor="@color/text_primary_light"
+                            android:textColor="?attr/dandroidTextPrimary"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -342,7 +342,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
                             android:text="@string/wp_preset_deep_horizon"
-                            android:textColor="@color/text_primary_light"
+                            android:textColor="?attr/dandroidTextPrimary"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -356,7 +356,7 @@
                     android:letterSpacing="0.08"
                     android:text="@string/wp_section_uploaded"
                     android:textAllCaps="true"
-                    android:textColor="@color/text_muted_light"
+                    android:textColor="?attr/dandroidTextMuted"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -368,7 +368,7 @@
                     android:background="@drawable/bg_overlay_card"
                     android:padding="16dp"
                     android:text="@string/wp_no_uploaded_photos"
-                    android:textColor="@color/text_secondary_light"
+                    android:textColor="?attr/dandroidTextSecondary"
                     android:textSize="13sp"
                     android:visibility="gone" />
 
@@ -396,7 +396,7 @@
         android:id="@+id/qrModalOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#D9040812"
+        android:background="?attr/dandroidOverlayBackdrop"
         android:clickable="true"
         android:focusable="false"
         android:visibility="gone">
@@ -415,7 +415,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/wp_qr_title"
-                android:textColor="@color/text_primary_light"
+                android:textColor="?attr/dandroidTextPrimary"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
@@ -425,7 +425,7 @@
                 android:layout_marginTop="6dp"
                 android:gravity="center"
                 android:text="@string/wp_qr_instructions"
-                android:textColor="@color/text_secondary_light"
+                android:textColor="?attr/dandroidTextSecondary"
                 android:textSize="13sp" />
 
             <FrameLayout
@@ -449,7 +449,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:gravity="center"
-                android:textColor="@color/accent_cyan_bright"
+                android:textColor="?attr/dandroidAccentPrimary"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -460,7 +460,7 @@
                 android:layout_marginTop="6dp"
                 android:gravity="center"
                 android:text="@string/wp_qr_status_waiting"
-                android:textColor="@color/vpn_emerald_text"
+                android:textColor="?attr/dandroidStatusPositive"
                 android:textSize="12sp" />
 
             <TextView
@@ -479,7 +479,7 @@
                 android:paddingHorizontal="28dp"
                 android:paddingVertical="10dp"
                 android:text="@string/overlay_done"
-                android:textColor="@color/text_primary_light"
+                android:textColor="?attr/dandroidTextPrimary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>

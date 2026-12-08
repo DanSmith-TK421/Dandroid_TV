@@ -15,6 +15,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.dandroid.tv.R
+import com.dandroid.tv.data.ThemeStore
 import com.dandroid.tv.model.DockAppSpec
 import com.dandroid.tv.model.DockItemId
 
@@ -27,7 +28,6 @@ internal object AppTileRenderer {
     private const val FOCUS_SCALE = 1.09f
     private const val FOCUS_ANIM_MS = 140L
     private const val CARD_CORNER_DP = 14f
-    private const val LABEL_UNFOCUSED_COLOR = 0xB8CBD5E1.toInt()
     private val focusInterpolator = DecelerateInterpolator()
 
     fun resolveLeanbackBanners(
@@ -82,8 +82,10 @@ internal object AppTileRenderer {
         isMovingTile: Boolean,
         onFocusChanged: (Boolean) -> Unit = {}
     ): View {
-        val tile = inflater.inflate(R.layout.item_tv_app_tile, parent, false)
-        val context = parent.context
+        val themedContext = ThemeStore.ensureThemedContext(parent.context)
+        val themedInflater = if (inflater.context === themedContext) inflater else inflater.cloneInContext(themedContext)
+        val tile = themedInflater.inflate(R.layout.item_tv_app_tile, parent, false)
+        val context = themedContext
         val cardContainer = tile.findViewById<View>(R.id.tileCardContainer)
         val bannerView = tile.findViewById<ImageView>(R.id.tileBanner)
         val iconView = tile.findViewById<ImageView>(R.id.tileIcon)
@@ -132,7 +134,15 @@ internal object AppTileRenderer {
         tile.contentDescription = if (spec != null) "$title. ${spec.subtitle}" else title
 
         val liftPx = -dpToPx(context, 4f)
-        val focusedColor = ContextCompat.getColor(context, R.color.text_primary_light)
+        val focusedColor = ThemeStore.resolveAttrColor(context, R.attr.dandroidTextPrimary, R.color.text_primary_light)
+        val unfocusedColor = ThemeStore.resolveAttrColor(context, R.attr.dandroidTextSecondary, R.color.text_secondary_light)
+        val isLight = ThemeStore(context.applicationContext).resolveActivePalette().isLight
+        labelView.setTextColor(unfocusedColor)
+        if (isLight) {
+            labelView.setShadowLayer(0f, 0f, 0f, 0)
+        } else {
+            labelView.setShadowLayer(4f, 0f, 1f, 0x99000000.toInt())
+        }
 
         tile.setOnFocusChangeListener { _, hasFocus ->
             onFocusChanged(hasFocus)
@@ -145,7 +155,7 @@ internal object AppTileRenderer {
                 .setInterpolator(focusInterpolator)
                 .start()
             tile.translationZ = if (hasFocus) dpToPx(context, 10f) else 0f
-            labelView.setTextColor(if (hasFocus) focusedColor else LABEL_UNFOCUSED_COLOR)
+            labelView.setTextColor(if (hasFocus) focusedColor else unfocusedColor)
             labelView.setTypeface(null, if (hasFocus) Typeface.BOLD else Typeface.NORMAL)
         }
 

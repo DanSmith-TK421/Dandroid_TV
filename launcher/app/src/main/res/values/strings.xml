@@ -274,4 +274,12 @@
     <string name="tado_target_fmt">Target %1$s°</string>
     <string name="tado_humidity_fmt">%1$d%% humidity</string>
     <string name="tado_humidity_short_fmt">· %1$d%%</string>
+
+    <string name="settings_theme_fmt">Theme: %1$s</string>
+    <string name="theme_dialog_title">Launcher Theme &amp; Palette</string>
+    <string name="theme_option_auto">Auto · Day/Night (Apollo Light 07:00–19:00 / Sonata Dark)</string>
+    <string name="theme_option_sunbank">Palette 01 · Sunbank Navy &amp; Gold</string>
+    <string name="theme_option_apollo">Palette 02 · Apollo Crimson &amp; Cream (Light)</string>
+    <string name="theme_option_sonata">Palette 04 · Sonata Coral &amp; Charcoal (Dark)</string>
+    <string name="theme_updated_fmt">Theme set to %1$s</string>
 </resources>

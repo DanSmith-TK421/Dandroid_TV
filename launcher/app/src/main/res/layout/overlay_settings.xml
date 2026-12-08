@@ -2,7 +2,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#B3050811"
+    android:background="?attr/dandroidOverlayBackdrop"
     android:clickable="true"
     android:focusable="false"
     android:padding="28dp">
@@ -20,7 +20,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/settings_title"
-            android:textColor="@color/text_primary_light"
+            android:textColor="?attr/dandroidTextPrimary"
             android:textSize="22sp"
             android:textStyle="bold" />
 
@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:text="@string/settings_subtitle"
-            android:textColor="@color/text_muted_light"
+            android:textColor="?attr/dandroidTextMuted"
             android:textSize="13sp" />
 
         <!-- Top Quick Actions Row (Wallpapers moved inside Settings) -->
@@ -58,7 +58,23 @@
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="8dp"
                     android:text="@string/settings_wallpapers"
-                    android:textColor="@color/accent_cyan_bright"
+                    android:textColor="?attr/dandroidAccentPrimary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/chipThemePalette"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_overlay_chip"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="8dp"
+                    android:text="@string/settings_theme_fmt"
+                    android:textColor="?attr/dandroidAccentPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -74,7 +90,7 @@
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="8dp"
                     android:text="@string/settings_weather"
-                    android:textColor="@color/text_primary_light"
+                    android:textColor="?attr/dandroidTextPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -90,7 +106,7 @@
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="8dp"
                     android:text="@string/settings_android_settings"
-                    android:textColor="@color/text_primary_light"
+                    android:textColor="?attr/dandroidTextPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -106,7 +122,7 @@
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="8dp"
                     android:text="@string/settings_tv_inputs"
-                    android:textColor="@color/text_primary_light"
+                    android:textColor="?attr/dandroidTextPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -122,7 +138,7 @@
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="8dp"
                     android:text="@string/settings_default_launcher"
-                    android:textColor="@color/text_primary_light"
+                    android:textColor="?attr/dandroidTextPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -138,7 +154,7 @@
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="8dp"
                     android:text="@string/settings_refresh_stats"
-                    android:textColor="@color/text_primary_light"
+                    android:textColor="?attr/dandroidTextPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -154,7 +170,7 @@
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="8dp"
                     android:text="@string/settings_reset_tiles"
-                    android:textColor="@color/text_primary_light"
+                    android:textColor="?attr/dandroidTextPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -170,7 +186,7 @@
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="8dp"
                     android:text="@string/overlay_close"
-                    android:textColor="@color/text_primary_light"
+                    android:textColor="?attr/dandroidTextPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -209,7 +225,7 @@
                         android:letterSpacing="0.08"
                         android:text="@string/stat_card_memory"
                         android:textAllCaps="true"
-                        android:textColor="@color/accent_cyan_soft"
+                        android:textColor="?attr/dandroidAccentPrimary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -218,7 +234,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:textColor="@color/text_primary_light"
+                        android:textColor="?attr/dandroidTextPrimary"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
@@ -237,7 +253,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="3dp"
-                        android:textColor="@color/text_secondary_light"
+                        android:textColor="?attr/dandroidTextSecondary"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -258,7 +274,7 @@
                         android:letterSpacing="0.08"
                         android:text="@string/stat_card_storage"
                         android:textAllCaps="true"
-                        android:textColor="@color/accent_cyan_soft"
+                        android:textColor="?attr/dandroidAccentPrimary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -267,7 +283,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:textColor="@color/text_primary_light"
+                        android:textColor="?attr/dandroidTextPrimary"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
@@ -286,7 +302,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="3dp"
-                        android:textColor="@color/text_secondary_light"
+                        android:textColor="?attr/dandroidTextSecondary"
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -316,7 +332,7 @@
                         android:letterSpacing="0.08"
                         android:text="@string/stat_card_network"
                         android:textAllCaps="true"
-                        android:textColor="@color/accent_cyan_soft"
+                        android:textColor="?attr/dandroidAccentPrimary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -325,7 +341,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:textColor="@color/text_primary_light"
+                        android:textColor="?attr/dandroidTextPrimary"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
@@ -335,7 +351,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="3dp"
-                        android:textColor="@color/text_secondary_light"
+                        android:textColor="?attr/dandroidTextSecondary"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -356,7 +372,7 @@
                         android:letterSpacing="0.08"
                         android:text="@string/stat_card_system"
                         android:textAllCaps="true"
-                        android:textColor="@color/accent_cyan_soft"
+                        android:textColor="?attr/dandroidAccentPrimary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -365,7 +381,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:textColor="@color/text_primary_light"
+                        android:textColor="?attr/dandroidTextPrimary"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
@@ -375,7 +391,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="3dp"
-                        android:textColor="@color/text_secondary_light"
+                        android:textColor="?attr/dandroidTextSecondary"
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>

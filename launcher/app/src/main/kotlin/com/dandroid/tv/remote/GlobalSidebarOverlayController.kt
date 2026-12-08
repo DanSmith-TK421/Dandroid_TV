@@ -22,6 +22,7 @@ import com.dandroid.tv.data.NetworkStatusMonitor
 import com.dandroid.tv.data.RecentAppsStore
 import com.dandroid.tv.data.SmartDeviceStore
 import com.dandroid.tv.data.TileLayoutStore
+import com.dandroid.tv.data.ThemeStore
 import com.dandroid.tv.data.WallpaperStore
 import com.dandroid.tv.tado.TadoStore
 import com.dandroid.tv.ui.MainActivity
@@ -57,8 +58,13 @@ class GlobalSidebarOverlayController(
 
     fun show() = showSidebar()
 
+    private fun themedOverlayContext(): ContextThemeWrapper {
+        val activeThemeResId = ThemeStore(service.applicationContext).resolveActivePalette().themeResId
+        return ContextThemeWrapper(service, activeThemeResId)
+    }
+
     fun showSidebar() {
-        val themedContext = ContextThemeWrapper(service, R.style.Theme_DandroidTv)
+        val themedContext = themedOverlayContext()
         val sidebar = QuickSidebarView(themedContext)
         attachFloatingView(sidebar)
 
@@ -103,7 +109,7 @@ class GlobalSidebarOverlayController(
     private fun showSmartHomeOverlay(mode: SmartHomeOverlayView.SmartHomeMode) {
         returnToSettingsFromWallpapers = false
         val appCtx = service.applicationContext
-        val themedContext = ContextThemeWrapper(service, R.style.Theme_DandroidTv)
+        val themedContext = themedOverlayContext()
         val overlay = SmartHomeOverlayView(themedContext)
         attachFloatingView(overlay)
 
@@ -125,7 +131,7 @@ class GlobalSidebarOverlayController(
     private fun showWallpapersOverlay(returnToSettings: Boolean) {
         returnToSettingsFromWallpapers = returnToSettings
         val appCtx = service.applicationContext
-        val themedContext = ContextThemeWrapper(service, R.style.Theme_DandroidTv)
+        val themedContext = themedOverlayContext()
         val overlay = WallpaperOverlayView(themedContext)
         attachFloatingView(overlay)
 
@@ -148,7 +154,7 @@ class GlobalSidebarOverlayController(
     private fun showSettingsOverlay() {
         returnToSettingsFromWallpapers = false
         val appCtx = service.applicationContext
-        val themedContext = ContextThemeWrapper(service, R.style.Theme_DandroidTv)
+        val themedContext = themedOverlayContext()
         val overlay = SettingsOverlayView(themedContext)
         attachFloatingView(overlay)
 
@@ -158,6 +164,10 @@ class GlobalSidebarOverlayController(
             wallpaperStore = WallpaperStore(appCtx),
             inputsComponent = AppCatalogRepository.DEFAULT_INPUTS_COMPONENT,
             onOpenWallpapers = { showWallpapersOverlay(returnToSettings = true) },
+            onThemeChanged = {
+                LauncherStateBus.notifyThemeChanged()
+                showSettingsOverlay()
+            },
             onConfigureWeather = {
                 hide()
                 RemoteShortcutDispatcher.openMainActivityAction(service, MainActivity.ACTION_OPEN_SETTINGS)
@@ -193,7 +203,7 @@ class GlobalSidebarOverlayController(
                 return
             }
 
-            val themedContext = ContextThemeWrapper(service, R.style.Theme_DandroidTv)
+            val themedContext = themedOverlayContext()
             val newContainer = object : FrameLayout(themedContext) {
                 override fun dispatchKeyEvent(event: KeyEvent): Boolean {
                     if (event.keyCode == RemoteShortcutDispatcher.KEYCODE_TCL_DASHBOARD) {

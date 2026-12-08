@@ -10,9 +10,11 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
+import com.dandroid.tv.R
+import com.dandroid.tv.data.ThemeStore
 
 /**
- * Stateful rounded-rect focus outline using the Dandroid TV cyan-to-indigo prism gradient
+ * Stateful rounded-rect focus outline using the active palette's focus halo and secondary accent
  * paired with a subtle inner contrast hairline so focused bright banners stay crisp.
  */
 class PrismFocusRingDrawable(context: Context) : Drawable() {
@@ -22,13 +24,19 @@ class PrismFocusRingDrawable(context: Context) : Drawable() {
     private val outerStrokePx = OUTER_STROKE_DP * density
     private val innerStrokePx = INNER_STROKE_DP * density
 
+    private val haloColor = ThemeStore.resolveAttrColor(context, R.attr.dandroidFocusHalo, R.color.accent_cyan_bright)
+    private val secondaryColor = ThemeStore.resolveAttrColor(context, R.attr.dandroidAccentSecondary, R.color.accent_indigo)
+    private val bgBase = ThemeStore.resolveAttrColor(context, R.attr.dandroidBgBase, R.color.bg_obsidian_deep)
+    private val sheenTopColor = (0x14 shl 24) or (haloColor and 0x00FFFFFF)
+    private val prismColors = intArrayOf(haloColor, secondaryColor, haloColor)
+
     private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
     private val innerContrastPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = innerStrokePx
-        color = INNER_CONTRAST_COLOR
+        color = (0xCC shl 24) or (bgBase and 0x00FFFFFF)
     }
     private val prismStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -81,7 +89,7 @@ class PrismFocusRingDrawable(context: Context) : Drawable() {
             cardRect.top,
             cardRect.right,
             cardRect.bottom,
-            PRISM_COLORS,
+            prismColors,
             PRISM_STOPS,
             Shader.TileMode.CLAMP
         )
@@ -90,7 +98,7 @@ class PrismFocusRingDrawable(context: Context) : Drawable() {
             cardRect.top,
             cardRect.left,
             cardRect.top + height * 0.45f,
-            SHEEN_TOP_COLOR,
+            sheenTopColor,
             0x00000000,
             Shader.TileMode.CLAMP
         )
@@ -130,15 +138,6 @@ class PrismFocusRingDrawable(context: Context) : Drawable() {
         private const val CORNER_RADIUS_DP = 14f
         private const val OUTER_STROKE_DP = 3.4f
         private const val INNER_STROKE_DP = 1.5f
-        private const val INNER_CONTRAST_COLOR = 0xCC060911.toInt()
-        private const val SHEEN_TOP_COLOR = 0x0D67E8F9
-
-        private val PRISM_COLORS = intArrayOf(
-            0xFF67E8F9.toInt(), // accent_cyan_bright
-            0xFF38BDF8.toInt(), // accent_cyan
-            0xFF818CF8.toInt(), // soft indigo
-            0xFF6366F1.toInt()  // accent_indigo
-        )
-        private val PRISM_STOPS = floatArrayOf(0f, 0.35f, 0.72f, 1f)
+        private val PRISM_STOPS = floatArrayOf(0f, 0.55f, 1f)
     }
 }
