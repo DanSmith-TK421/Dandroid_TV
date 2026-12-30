@@ -243,4 +243,113 @@ class RemoteShortcutTest {
         assertEquals(View.VISIBLE, camOverlay.findViewById<View>(R.id.areaCamerasList).visibility)
         camOverlay.close()
     }
+
+    @Test
+    fun accessibilityService_suspendsKeyFilteringForSettingsPairingAndLunaOnly() {
+        assertTrue(
+            RemoteShortcutAccessibilityService.shouldSuspendKeyFiltering(
+                "com.android.tv.settings",
+                "com.android.tv.settings.accessories.BluetoothPairingDialog"
+            )
+        )
+        assertTrue(
+            RemoteShortcutAccessibilityService.shouldSuspendKeyFiltering(
+                "com.android.tv.settings",
+                "com.android.tv.settings.accessories.AddAccessoryActivity"
+            )
+        )
+        assertTrue(
+            RemoteShortcutAccessibilityService.shouldSuspendKeyFiltering(
+                "com.android.bluetooth",
+                "com.android.bluetooth.btservice.AdapterService"
+            )
+        )
+        assertTrue(
+            RemoteShortcutAccessibilityService.shouldSuspendKeyFiltering(
+                "com.android.permissioncontroller",
+                "com.android.packageinstaller.permission.ui.GrantPermissionsActivity"
+            )
+        )
+        assertTrue(
+            RemoteShortcutAccessibilityService.shouldSuspendKeyFiltering(
+                "com.google.android.packageinstaller",
+                "com.android.packageinstaller.InstallStart"
+            )
+        )
+        assertTrue(
+            RemoteShortcutAccessibilityService.shouldSuspendKeyFiltering(
+                "com.dandroid.tv",
+                "com.dandroid.tv.ui.LunaFallbackActivity"
+            )
+        )
+
+        assertFalse(
+            RemoteShortcutAccessibilityService.shouldSuspendKeyFiltering(
+                "com.dandroid.tv",
+                "com.dandroid.tv.ui.MainActivity"
+            )
+        )
+        assertFalse(
+            RemoteShortcutAccessibilityService.shouldSuspendKeyFiltering(
+                "ar.tvplayer.tv",
+                "ar.tvplayer.tv.ui.MainActivity"
+            )
+        )
+        assertFalse(
+            RemoteShortcutAccessibilityService.shouldSuspendKeyFiltering(
+                "com.google.android.youtube.tv",
+                "com.google.android.apps.youtube.tv.activity.MainActivity"
+            )
+        )
+    }
+
+    @Test
+    fun accessibilityService_ignoresTransientWindowsAndKeepsRealActivities() {
+        assertTrue(RemoteShortcutAccessibilityService.isTransientWindow(null, "SomeClass"))
+        assertTrue(RemoteShortcutAccessibilityService.isTransientWindow("", "SomeClass"))
+        assertTrue(RemoteShortcutAccessibilityService.isTransientWindow("android", "android.app.Dialog"))
+        assertTrue(
+            RemoteShortcutAccessibilityService.isTransientWindow(
+                "com.android.systemui",
+                "com.android.systemui.volume.VolumeDialogImpl"
+            )
+        )
+        assertTrue(
+            RemoteShortcutAccessibilityService.isTransientWindow(
+                "com.dandroid.tv",
+                "android.widget.Toast"
+            )
+        )
+        assertTrue(
+            RemoteShortcutAccessibilityService.isTransientWindow(
+                "com.dandroid.tv",
+                "android.widget.PopupWindow"
+            )
+        )
+        assertTrue(
+            RemoteShortcutAccessibilityService.isTransientWindow(
+                "com.google.android.inputmethod.latin",
+                "com.android.inputmethod.latin.LatinIME"
+            )
+        )
+
+        assertFalse(
+            RemoteShortcutAccessibilityService.isTransientWindow(
+                "com.android.tv.settings",
+                "com.android.tv.settings.accessories.BluetoothPairingDialog"
+            )
+        )
+        assertFalse(
+            RemoteShortcutAccessibilityService.isTransientWindow(
+                "com.dandroid.tv",
+                "com.dandroid.tv.ui.LunaFallbackActivity"
+            )
+        )
+        assertFalse(
+            RemoteShortcutAccessibilityService.isTransientWindow(
+                "com.dandroid.tv",
+                "com.dandroid.tv.ui.MainActivity"
+            )
+        )
+    }
 }

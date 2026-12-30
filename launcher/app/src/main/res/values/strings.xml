@@ -17,6 +17,18 @@
     <string name="chip_settings">Settings</string>
 
     <string name="luna_fallback_title">Amazon Luna</string>
+    <string name="luna_options_title">Amazon Luna Options</string>
+    <string name="luna_option_display_mode_fmt">Display Mode: %1$s</string>
+    <string name="luna_option_reload">Reload Page</string>
+    <string name="luna_option_clear_session">Clear Session &amp; Sign Out</string>
+    <string name="luna_option_exit">Exit Luna</string>
+    <string name="luna_display_mode_title">Luna Display Mode</string>
+    <string name="luna_error_title">Unable to load Amazon Luna</string>
+    <string name="luna_error_default">Check your TV internet connection or switch Display Mode and try again.</string>
+    <string name="luna_action_retry">Retry</string>
+    <string name="luna_action_display_mode">Display Mode</string>
+    <string name="luna_action_exit">Exit Luna</string>
+    <string name="luna_session_cleared">Luna session cleared — reloading sign-in page</string>
 
     <string name="msg_missing_app_fmt">%1$s is not installed (%2$s)</string>
     <string name="msg_launch_failed_fmt">Unable to open %1$s</string>

@@ -264,7 +264,13 @@ class MainActivityTest {
         assertTrue(webView.settings.javaScriptEnabled)
         assertTrue(webView.settings.domStorageEnabled)
         assertFalse(webView.settings.mediaPlaybackRequiresUserGesture)
-        assertEquals(LunaFallbackActivity.DEFAULT_LUNA_URL, shadowOf(webView).lastLoadedUrl)
+        val loadedUrl = shadowOf(webView).lastLoadedUrl.orEmpty()
+        assertTrue("Expected LG Smart TV Luna URL, got $loadedUrl", loadedUrl.startsWith("${LunaFallbackActivity.DEFAULT_LUNA_URL}?"))
+        assertTrue(loadedUrl.contains("isLGTV=true"))
+        assertTrue(loadedUrl.contains("deviceModel=${LunaWebConfig.LG_DEVICE_MODEL}"))
+        assertTrue(loadedUrl.contains("deviceOSVersion=${LunaWebConfig.LG_OS_VERSION}"))
+        assertTrue(loadedUrl.contains("deviceSoftwareVersion=${LunaWebConfig.LG_SOFTWARE_VERSION}"))
+        assertTrue(loadedUrl.contains("deviceSerial="))
     }
 
     @Test
