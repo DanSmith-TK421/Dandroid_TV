@@ -4,7 +4,7 @@ Thank you for helping improve **Dandroid TV**! This project targets resource-con
 
 ## Development Principles
 
-- **Native Android Views only:** Avoid heavy UI frameworks or native `.so` bloat so the R8 release APK stays pure DEX under **5 MB** (`~1.1 MB` today) and memory footprint stays minimal.
+- **Native Android Views only:** Avoid heavy UI frameworks or native `.so` bloat so the R8 release APK stays pure DEX under **5 MB** (`~3.0 MB` today) and memory footprint stays minimal.
 - **Test-first & strict verification:** Add or update Robolectric unit tests under `launcher/app/src/test/` for launcher changes, and update `tests/Run-ScriptTests.ps1` for PowerShell ADB tooling changes.
 - **No destructive TV commands in scripts:** All ADB debloat tooling must remain strictly reversible (`pm disable-user --user 0`), enforce the protected package denylist (`Assert-SafeToDisable`), and update the generated `restore.ps1`.
 - **Keep secrets & device artifacts untracked:** Never commit `*.apk`, `*.tmb` backups, `*.jks` / `*.keystore` signing keys, `launcher/local.properties`, or `backups/`.

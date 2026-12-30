@@ -1,6 +1,7 @@
 backups/
 .superpowers/
 launcher/.gradle/
+launcher/.kotlin/
 launcher/**/build/
 launcher/local.properties
 launcher/keystore/
